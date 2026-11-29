@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.39.0] - 2026-11-29
+
+### Added
+
+- **وب‌هوک‌های خروجی با امضای HMAC-SHA256:** هر کسب‌وکار از صفحه‌ی «وب‌هوک‌ها»
+  URL خودش را ثبت می‌کند و ۴ رخداد — `appointment.created` (از
+  `BookingService`، شامل هر عضو سری)، `appointment.status_changed` (با
+  `previous_status`)، `appointment.rescheduled` (با `previous_starts_at`) و
+  `payment.confirmed` — با یک POST امضاشده (هدر `X-Nobat-Signature` به سبک
+  Stripe: `t=<ts>,v1=<hmac>` روی `"<ts>.<body>"`) به آن می‌رود. dispatch با
+  `afterCommit` است، پس رزروِ rollback‌شده هرگز خبر نمی‌دهد.
+- **تحویل قابل مشاهده و مقاوم:** جدول `webhook_deliveries` وضعیت، تعداد تلاش،
+  کد پاسخ و متن خطای هر تحویل را نگه می‌دارد؛ job تحویل در خطا تا **۵ تلاش با
+  backoff** (۶۰ ثانیه → ۱ ساعت) تکرار می‌کند و در پایان، `failure_count` نقطه
+  اتصال را بالا می‌برد. خاموش‌کردن endpoint تحویل‌های در صف را هم بی‌اثر می‌کند
+  (job در ابتدای اجرا وضعیت فعال‌بودن را دوباره می‌خواند) و دکمه‌ی «ارسال
+  مجدد» تحویلِ ناموفق را به‌عنوان ردیف جدید با همان payload دوباره می‌فرستد.
+- **صفحه‌ی «وب‌هوک‌ها» در داشبورد** با منوی کناری و ترجمه‌ی کامل در سه زبان
+  (fa/en/ar): ثبت URL + انتخاب رویداد، فعال/غیرفعال، حذف، کلید امضای
+  نمایش‌داده‌شده فقط یک بار و گزارش ۲۵ تحویل آخر همه نقاط اتصال؛ کنترلر با
+  `ResolvesManagedBusiness` مالکیت را چک می‌کند (وب‌هوک کسب‌وکار دیگر ۴۰۴).
+- تست‌های جدید: ۱۰ تست Pest برای ثبت/اعتبارسنجی endpoint، fan-out به فقط
+  مشترکینِ رویداد، امضای صحیح (راستی‌آزمایی `hash_equals` روی HMAC)، retry و
+  abandon با backoff، skip و endpoint غیرفعال، مالکیت و redeliver — سوئیت به
+  ۳۴۵ تست Pest / ۲٬۶۰۵ اظهار رسید.
+- `docs/API.md`: بخش کامل «وب‌هوک‌ها» با جدول رخدادها، شکل payload، هدرها و
+  کد آماده‌ی تأیید امضا (PHP با `hash_equals` و چک تایم‌استمپ ضد replay).
+
 ## [1.38.0] - 2026-11-26
 
 ### Added
