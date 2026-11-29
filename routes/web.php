@@ -10,6 +10,7 @@ use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\ReportController;
 use App\Http\Controllers\Dashboard\ReviewController as DashboardReviewController;
 use App\Http\Controllers\Dashboard\WaitlistController as DashboardWaitlistController;
+use App\Http\Controllers\Dashboard\WebhookController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
@@ -154,6 +155,12 @@ Route::middleware('auth')->group(function () {
     Route::get('api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
     Route::post('api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
     Route::delete('api-tokens/{apiToken}', [ApiTokenController::class, 'destroy'])->name('api-tokens.destroy');
+
+    Route::get('webhooks', [WebhookController::class, 'index'])->name('webhooks.index');
+    Route::post('webhooks', [WebhookController::class, 'store'])->name('webhooks.store');
+    Route::patch('webhooks/{webhookEndpoint}/toggle', [WebhookController::class, 'toggle'])->name('webhooks.toggle');
+    Route::delete('webhooks/{webhookEndpoint}', [WebhookController::class, 'destroy'])->name('webhooks.destroy');
+    Route::post('webhooks/deliveries/{webhookDelivery}/redeliver', [WebhookController::class, 'redeliver'])->name('webhooks.redeliver');
 
     Route::get('reviews', [DashboardReviewController::class, 'index'])->name('reviews.index');
     Route::patch('reviews/{review}/approve', [DashboardReviewController::class, 'approve'])->name('reviews.approve');

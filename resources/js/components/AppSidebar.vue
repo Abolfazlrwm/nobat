@@ -21,6 +21,7 @@ import {
     TrendingUp,
     Users,
     UsersRound,
+    Webhook,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
 import AppLogo from './AppLogo.vue';
@@ -54,6 +55,7 @@ const mainNavItems = computed<NavItem[]>(() => {
             { title: t('panel.nav.customers'), href: '/customers', icon: UsersRound },
             { title: t('panel.nav.analytics'), href: '/analytics', icon: TrendingUp },
             { title: t('panel.nav.apiTokens'), href: '/api-tokens', icon: KeyRound },
+            { title: t('panel.nav.webhooks'), href: '/webhooks', icon: Webhook },
             { title: t('panel.nav.reports'), href: '/reports', icon: BarChart3 },
         );
     }

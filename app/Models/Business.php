@@ -161,6 +161,14 @@ class Business extends Model
     }
 
     /**
+     * @return HasMany<WebhookEndpoint, $this>
+     */
+    public function webhookEndpoints(): HasMany
+    {
+        return $this->hasMany(WebhookEndpoint::class);
+    }
+
+    /**
      * @return HasMany<BusinessPhoto, $this>
      */
     public function photos(): HasMany

@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SendReviewInviteSms;
 use App\Models\Appointment;
 use App\Models\Payment;
+use App\Models\WebhookEndpoint;
 use App\Notifications\AppointmentStatusChanged;
 use App\Services\Booking\WaitlistPromotion;
 use App\Services\Payment\PaymentService;
+use App\Services\Webhook\WebhookDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -41,7 +43,16 @@ class AppointmentStatusController extends Controller
 
         $wasPaid = $appointment->payments()->where('status', Payment::STATUS_PAID)->exists();
 
+        $previousStatus = $appointment->status;
+
         $appointment->update(['status' => $status]);
+
+        app(WebhookDispatcher::class)
+            ->dispatch(
+                WebhookEndpoint::EVENT_APPOINTMENT_STATUS_CHANGED,
+                $appointment->business_id,
+                WebhookDispatcher::appointmentData($appointment) + ['previous_status' => $previousStatus],
+            );
 
         // Cancelling a paid booking automatically reverses its payment.
         if ($status === Appointment::STATUS_CANCELLED && $wasPaid) {
