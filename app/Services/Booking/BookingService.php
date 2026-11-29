@@ -10,9 +10,11 @@ use App\Models\DiscountCode;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
+use App\Models\WebhookEndpoint;
 use App\Services\Booking\Exceptions\InvalidSlotException;
 use App\Services\Booking\Exceptions\SlotUnavailableException;
 use App\Services\Discount\DiscountService;
+use App\Services\Webhook\WebhookDispatcher;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +93,9 @@ class BookingService
             }
 
             SendBookingSms::dispatch($appointment, app()->getLocale())->afterCommit();
+
+            app(WebhookDispatcher::class)
+                ->dispatch(WebhookEndpoint::EVENT_APPOINTMENT_CREATED, $business->id, WebhookDispatcher::appointmentData($appointment));
 
             return $appointment;
         });
@@ -225,6 +230,13 @@ class BookingService
             ]);
 
             SendRescheduleSms::dispatch($appointment, $oldStartsAt, $appointment->locale ?: app()->getLocale())->afterCommit();
+
+            app(WebhookDispatcher::class)
+                ->dispatch(
+                    WebhookEndpoint::EVENT_APPOINTMENT_RESCHEDULED,
+                    $appointment->business_id,
+                    WebhookDispatcher::appointmentData($appointment) + ['previous_starts_at' => CarbonImmutable::parse($oldStartsAt)->toISOString()],
+                );
 
             return $appointment;
         });

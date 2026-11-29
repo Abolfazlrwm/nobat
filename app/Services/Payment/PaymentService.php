@@ -7,7 +7,9 @@ use App\Models\Appointment;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Models\WebhookEndpoint;
 use App\Notifications\PaymentConfirmed;
+use App\Services\Webhook\WebhookDispatcher;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -262,6 +264,13 @@ class PaymentService
                 SendPaymentSms::dispatch($appointment->refresh(), app()->getLocale())->afterCommit();
 
                 $appointment->customer?->notify(new PaymentConfirmed($appointment->refresh()));
+
+                app(WebhookDispatcher::class)->dispatch(WebhookEndpoint::EVENT_PAYMENT_CONFIRMED, $appointment->business_id, [
+                    'appointment_code' => $appointment->code,
+                    'amount' => $payment->amount,
+                    'ref_id' => $result['ref_id'],
+                    'status' => Appointment::STATUS_CONFIRMED,
+                ]);
 
                 Log::info('Payment confirmed', [
                     'payment_id' => $payment->id,

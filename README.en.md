@@ -94,6 +94,7 @@ Demo accounts (password for all: `password`):
 - 🌐 **Bilingual panels (v1.14.0)**: all 14 dashboard pages, the 3 settings pages, the sidebar navigation and every server-side message (flash, validation errors and even the CSV/Excel export headers) now follow the language switcher inside the panel header — Persian keeps the Jalali calendar and Persian digits, English switches to Gregorian dates with Latin digits
 - 👥 **Roles**: `super-admin` (manages every business), `manager` (own business), `staff` (own schedule), `customer`
 - 🔌 **Public API (v1.10.0)**: a token-based REST API under `/api/v1` — exchange email/password for a Bearer token (only its SHA-256 is stored), then read `me`, `businesses` and paginated, filterable `appointments` under the same tenancy rules as the dashboard; manage tokens from the «کلیدهای API» dashboard page and read the full reference in [`docs/API.md`](docs/API.md)
+- 🪝 **Outgoing webhooks (v1.39.0)**: each business registers its own URL and receives 4 events (`appointment.created`, `appointment.status_changed`, `appointment.rescheduled`, `payment.confirmed`) as POSTs signed with **HMAC-SHA256** (Stripe-style `X-Nobat-Signature` header); every delivery keeps its attempt history, response code and error, retries up to **5 times with backoff** on failure and can be redelivered by hand from the Webhooks dashboard page — signature verification guide in [`docs/API.md`](docs/API.md)
 
 ### Infrastructure
 - 🔐 **Double-booking prevention** with a transaction + `lockForUpdate` on the staff row
@@ -202,6 +203,7 @@ vendor/bin/pint --test
 - [x] **v1.33** — second-generation monitoring: `/health` with queue depth, disk space and the app version + the `nobat:doctor` command
 - [x] **v1.34** — the visual panel calendar: a Jalali month with each day's real load (status counts, busy minutes, waitlist demand) and the selected day's timeline
 - [x] **v1.35** — the reception booking QR: a QR of every business's public booking page with PNG download and link copy (superadmin & manager) + automated GitHub releases from tags
+- [x] **v1.39** — outgoing webhooks: fan out 4 events to each business's registered URLs with HMAC-SHA256 signing, delivery history, 5 attempts with backoff and manual redelivery — signature verification guide in [`docs/API.md`](docs/API.md)
 
 Have an idea? Open a [feature request](../../issues/new?template=feature_request.yml).
 
