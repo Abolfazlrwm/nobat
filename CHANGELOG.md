@@ -33,6 +33,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/API.md`: بخش کامل «وب‌هوک‌ها» با جدول رخدادها، شکل payload، هدرها و
   کد آماده‌ی تأیید امضا (PHP با `hash_equals` و چک تایم‌استمپ ضد replay).
 
+### Security
+
+- آپدیت هدفمند سه پکیج symfony با advisory امنیتی تازه در `composer.lock`:
+  `symfony/http-kernel` ۷.۴.۲۳ → ۷.۴.۲۵، `symfony/mailer` ۷.۴.۲۲ → ۷.۴.۲۴ و
+  `symfony/routing` ۷.۴.۲۳ → ۷.۴.۲۴ — `composer audit` اکنون صفر advisory
+  گزارش می‌کند؛ کل سوئیت (۳۴۵ تست) روی نسخه‌های جدید سبز است.
+
 ## [1.38.0] - 2026-11-26
 
 ### Added
