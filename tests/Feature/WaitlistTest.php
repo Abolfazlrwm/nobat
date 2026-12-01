@@ -228,3 +228,17 @@ it('filters the waitlist server-side by tab', function () {
             ->where('counts.total', 2)
         );
 });
+
+it('refuses to collect phone numbers for a deactivated business', function () {
+    // Deactivated businesses disappear from the public directory; the
+    // waitlist endpoint must not keep harvesting contact details.
+    $business = $this->makeBusiness();
+    $business->update(['is_active' => false]);
+    $service = $this->serviceOf($business);
+    $date = $this->nextOpenDate()->format('Y-m-d');
+
+    $this->post(route('waitlist.store', $business->slug), waitlistPayload($business, $service, $date))
+        ->assertNotFound();
+
+    expect(WaitlistEntry::count())->toBe(0);
+});

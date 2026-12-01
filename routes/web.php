@@ -79,9 +79,13 @@ Route::post('b/{business:slug}/bookings', [BookingController::class, 'store'])
     ->name('bookings.store')
     ->middleware('throttle:10,1');
 
-Route::get('bookings/{code}', [BookingController::class, 'show'])->name('bookings.show');
+Route::get('bookings/{code}', [BookingController::class, 'show'])
+    ->name('bookings.show')
+    ->middleware('throttle:30,1');
 
-Route::get('bookings/{code}/ics', [BookingController::class, 'ics'])->name('bookings.ics');
+Route::get('bookings/{code}/ics', [BookingController::class, 'ics'])
+    ->name('bookings.ics')
+    ->middleware('throttle:30,1');
 
 Route::post('bookings/{code}/cancel', [BookingController::class, 'guestCancel'])
     ->name('bookings.guest_cancel')
@@ -119,7 +123,12 @@ Route::get('my/appointments', [AppointmentsController::class, 'index'])
     ->middleware('auth')
     ->name('my.appointments');
 
-Route::get('payments/callback', [PaymentController::class, 'callback'])->name('payments.callback');
+// The callback re-checks every forged Authority against the database and,
+// for in-flight payments, against the live gateway — keep brute-forced
+// authority codes from turning into a query/gateway amplifier.
+Route::get('payments/callback', [PaymentController::class, 'callback'])
+    ->name('payments.callback')
+    ->middleware('throttle:60,1');
 
 Route::get('payments/{appointment:code}/pay', [PaymentController::class, 'initiate'])
     ->name('payments.initiate')
@@ -128,7 +137,8 @@ Route::get('payments/{appointment:code}/pay', [PaymentController::class, 'initia
 Route::get('invoices/{invoice:number}', [InvoiceController::class, 'show'])->name('invoices.show');
 
 Route::get('invoices/{invoice:number}/pdf', [InvoiceController::class, 'pdf'])
-    ->name('invoices.pdf');
+    ->name('invoices.pdf')
+    ->middleware('throttle:30,1');
 
 /*
 |--------------------------------------------------------------------------

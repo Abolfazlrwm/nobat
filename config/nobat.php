@@ -84,6 +84,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted proxy headers
+    |--------------------------------------------------------------------------
+    |
+    | trust_cf_ip: honour the CF-Connecting-IP header (collapsing
+    | X-Forwarded-For onto it) ONLY when requests really arrive through
+    | Cloudflare — the demo chain is Cloudflare → Render → artisan serve,
+    | so the demo image enables it. Any other deployment must keep this
+    | off: without Cloudflare in front, a client can set that header
+    | itself and forge its address, which would defeat every per-IP
+    | rate limit (bookings, OTP, guest cancel).
+    |
+    */
+
+    'proxy' => [
+        'trust_cf_ip' => (bool) env('NOBAT_TRUST_CF_IP', false),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Demo mode
     |--------------------------------------------------------------------------
     |

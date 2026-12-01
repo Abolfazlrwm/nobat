@@ -18,6 +18,11 @@ class WaitlistController extends Controller
      */
     public function store(Request $request, Business $business): RedirectResponse|JsonResponse
     {
+        // Deactivated businesses vanish from the public directory; their
+        // waitlist endpoint must stop collecting phone numbers too, not
+        // just their booking page.
+        abort_unless($business->is_active, 404);
+
         $data = $request->validate([
             'service_id' => ['required', 'integer'],
             'desired_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],

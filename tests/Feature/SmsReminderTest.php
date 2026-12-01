@@ -41,9 +41,12 @@ it('sends the reminder through the sms driver and stamps the appointment', funct
 
     (new SendReminderSms($appointment))->handle(app(SmsManager::class));
 
+    // The log driver masks the recipient address — the full number must
+    // never land in the log context.
     Log::shouldHaveReceived('info')
         ->withArgs(fn (string $channel, array $context) => $channel === 'SMS sent'
-            && $context['to'] === $appointment->customer_phone
+            && $context['to'] === '0912****'.substr((string) $appointment->customer_phone, -3)
+            && ! str_contains(json_encode($context), $appointment->customer_phone)
             && str_contains((string) $context['message'], $appointment->code)
             && str_contains((string) $context['message'], 'یادآوری'))
         ->once();
