@@ -23,14 +23,18 @@ const PERSIAN_DIGITS: Record<string, string> = {
 };
 
 function latestOtpCode(phone: string): string {
+    // The log driver masks the recipient address (0912****567) so the full
+    // number never lands in logs — apply the same masking before grepping.
+    const masked = phone.length > 7 ? `${phone.slice(0, 4)}****${phone.slice(-3)}` : phone;
+
     const lines = readFileSync(LOG, 'utf8')
         .split('\n')
         .filter((line) => line.includes('SMS sent'))
-        .filter((line) => line.includes(phone) || !line.includes('"to"'));
+        .filter((line) => line.includes(masked) || !line.includes('"to"'));
     const line = lines.at(-1);
 
     if (!line) {
-        throw new Error(`no OTP SMS for ${phone} found in ${LOG}`);
+        throw new Error(`no OTP SMS for ${masked} found in ${LOG}`);
     }
 
     // Scan the message JSON field only — a whole-line match would grab the
