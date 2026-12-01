@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import ReceptionQr from '@/components/ReceptionQr.vue';
 import { Badge } from '@/components/ui/badge';
@@ -30,6 +31,7 @@ const uploading = ref(false);
 const savingCaption = ref<number | null>(null);
 const lightbox = ref<number | null>(null);
 const qrOpen = ref(false);
+const confirmTarget = ref<GalleryPhoto | null>(null);
 
 const captions = reactive<Record<number, string>>(Object.fromEntries(props.photos.map((photo) => [photo.id, photo.caption ?? ''])));
 
@@ -90,7 +92,14 @@ function move(photo: GalleryPhoto, step: number): void {
 }
 
 function destroy(photo: GalleryPhoto): void {
-    if (!confirm(t('panel.common.confirmDeleteName', { name: photo.caption ?? '—' }))) return;
+    confirmTarget.value = photo;
+}
+
+function confirmDestroy(): void {
+    if (!confirmTarget.value) return;
+
+    const photo = confirmTarget.value;
+    confirmTarget.value = null;
 
     router.delete(route('gallery.destroy', photo.id), { preserveScroll: true });
 }
@@ -156,8 +165,8 @@ function onLightboxKeydown(event: KeyboardEvent): void {
                         {{ t('panel.gallery.counter', { count: num(photos.length), max: num(max_photos) }) }}
                     </span>
                     <Button size="sm" :disabled="!canUpload || uploading" @click="chooseFiles">
-                        <LoaderCircle v-if="uploading" class="ml-1 size-4 animate-spin" />
-                        <ImageIcon v-else class="ml-1 size-4" />
+                        <LoaderCircle v-if="uploading" class="size-4 animate-spin" />
+                        <ImageIcon v-else class="size-4" />
                         {{ uploading ? t('panel.gallery.adding') : t('panel.gallery.add') }}
                     </Button>
                     <Button size="sm" variant="outline" @click="qrOpen = true">
@@ -278,6 +287,19 @@ function onLightboxKeydown(event: KeyboardEvent): void {
             </Dialog>
 
             <ReceptionQr v-model:open="qrOpen" :business-name="business.name" :slug="business.slug" />
+
+            <ConfirmDialog
+                :open="confirmTarget !== null"
+                :title="t('panel.common.confirmTitle')"
+                :description="confirmTarget ? t('panel.common.confirmDeleteName', { name: confirmTarget.caption ?? '—' }) : ''"
+                :confirm-label="t('panel.common.delete')"
+                @update:open="
+                    (open: boolean) => {
+                        if (!open) confirmTarget = null;
+                    }
+                "
+                @confirm="confirmDestroy"
+            />
         </div>
     </AppLayout>
 </template>

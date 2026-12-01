@@ -59,7 +59,7 @@ function setCategory(business: AdminBusiness, event: Event): void {
 
             <div class="overflow-x-auto rounded-xl border bg-background">
                 <table class="w-full text-sm">
-                    <thead class="border-b bg-muted/50 text-right text-xs text-muted-foreground">
+                    <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.businesses.thName') }}</th>
                             <th class="px-4 py-3 font-medium">{{ t('panel.businesses.thManager') }}</th>
@@ -110,7 +110,7 @@ function setCategory(business: AdminBusiness, event: Event): void {
                                         {{ t('panel.qr.open') }}
                                     </Button>
                                     <Button :variant="business.is_active ? 'outline' : 'default'" size="sm" @click="toggle(business)">
-                                        <Power class="ml-1 size-4" />
+                                        <Power class="size-4" />
                                         {{ business.is_active ? t('panel.businesses.deactivate') : t('panel.businesses.activate') }}
                                     </Button>
                                 </div>

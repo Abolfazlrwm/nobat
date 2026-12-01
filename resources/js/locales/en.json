@@ -307,6 +307,11 @@
         "en": "English",
         "ar": "العربية"
     },
+    "theme": {
+        "light": "Light",
+        "dark": "Dark",
+        "system": "System"
+    },
     "panel": {
         "common": {
             "cancel": "Cancel",
@@ -322,6 +327,8 @@
             "till": "to",
             "optional": "optional",
             "copied": "Copied ✓",
+            "confirmTitle": "Are you sure?",
+            "confirm": "Confirm",
             "confirmDelete": "Delete “{name}”? Are you sure?",
             "confirmDeleteCode": "Delete the code “{code}”? Are you sure?",
             "confirmDeleteName": "Delete “{name}”? Are you sure?"
@@ -759,6 +766,7 @@
     "my.series": "Standing series — the following weeks:",
     "my.cancelling": "Cancelling…",
     "my.confirmCancel": "Cancel this appointment?",
+    "my.cancelTitle": "Cancel appointment",
     "booking.invoicePdf": "Invoice (PDF)",
     "my.invoicePdf": "Invoice (PDF)"
 }

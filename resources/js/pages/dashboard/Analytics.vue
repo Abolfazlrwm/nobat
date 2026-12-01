@@ -339,7 +339,7 @@ const statCards = computed(() => [
                                 </thead>
                                 <tbody>
                                     <tr v-for="row in heatWeekdays" :key="row.weekday">
-                                        <td class="text-right text-xs font-medium text-muted-foreground">{{ row.label }}</td>
+                                        <td class="text-start text-xs font-medium text-muted-foreground">{{ row.label }}</td>
                                         <td v-for="hour in heatmapHours" :key="hour">
                                             <div
                                                 class="mx-auto flex h-7 w-full min-w-7 items-center justify-center rounded-md"

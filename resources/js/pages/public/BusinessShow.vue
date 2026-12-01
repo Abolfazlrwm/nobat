@@ -180,7 +180,7 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
                         />
                         <span
                             v-if="photo.caption"
-                            class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1 pt-4 text-[11px] text-white"
+                            class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-2 pb-1 pt-4 text-xs text-white"
                         >
                             {{ photo.caption }}
                         </span>

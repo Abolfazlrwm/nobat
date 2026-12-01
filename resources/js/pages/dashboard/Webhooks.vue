@@ -194,7 +194,13 @@ function statusLabel(status: DeliveryRow['status']): string {
                             <Button size="sm" :variant="endpoint.is_active ? 'outline' : 'default'" @click="toggleEndpoint(endpoint)">
                                 {{ endpoint.is_active ? t('panel.webhooks.deactivate') : t('panel.webhooks.activate') }}
                             </Button>
-                            <Button size="sm" variant="ghost" class="text-destructive hover:text-destructive" @click="destroyEndpoint(endpoint)">
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                class="text-destructive hover:text-destructive"
+                                :aria-label="t('panel.common.delete')"
+                                @click="destroyEndpoint(endpoint)"
+                            >
                                 <Trash2 class="size-4" />
                             </Button>
                         </div>

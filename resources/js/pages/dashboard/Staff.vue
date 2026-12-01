@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
+import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/composables/useLocale';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { BreadcrumbItem, StaffItem } from '@/types';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 
 defineProps<{
     business: { id: number; name: string };
@@ -26,23 +29,24 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
 
 const showDialog = ref(false);
 const editingStaff = ref<StaffItem | null>(null);
+const confirmTarget = ref<StaffItem | null>(null);
 
-const form = reactive({
+const form = useForm({
     name: '',
     specialty: '',
-    is_active: true,
+    is_active: true as boolean,
 });
 
 function openCreate(): void {
     editingStaff.value = null;
-    form.name = '';
-    form.specialty = '';
-    form.is_active = true;
+    form.clearErrors();
+    form.reset();
     showDialog.value = true;
 }
 
 function openEdit(member: StaffItem): void {
     editingStaff.value = member;
+    form.clearErrors();
     form.name = member.name;
     form.specialty = member.specialty ?? '';
     form.is_active = member.is_active ?? true;
@@ -51,12 +55,12 @@ function openEdit(member: StaffItem): void {
 
 function save(): void {
     if (editingStaff.value) {
-        router.put(route('staff.update', editingStaff.value.id), form, {
+        form.put(route('staff.update', editingStaff.value.id), {
             preserveScroll: true,
             onSuccess: () => (showDialog.value = false),
         });
     } else {
-        router.post(route('staff.store'), form, {
+        form.post(route('staff.store'), {
             preserveScroll: true,
             onSuccess: () => (showDialog.value = false),
         });
@@ -64,7 +68,14 @@ function save(): void {
 }
 
 function destroy(member: StaffItem): void {
-    if (!confirm(t('panel.common.confirmDeleteName', { name: member.name }))) return;
+    confirmTarget.value = member;
+}
+
+function confirmDestroy(): void {
+    if (!confirmTarget.value) return;
+
+    const member = confirmTarget.value;
+    confirmTarget.value = null;
 
     router.delete(route('staff.destroy', member.id), { preserveScroll: true });
 }
@@ -84,14 +95,14 @@ function destroy(member: StaffItem): void {
                 </div>
 
                 <Button @click="openCreate">
-                    <Plus class="ml-2 size-4" />
+                    <Plus class="size-4" />
                     {{ t('panel.staff.new') }}
                 </Button>
             </div>
 
             <div class="overflow-x-auto rounded-xl border bg-background">
                 <table class="w-full text-sm">
-                    <thead class="border-b bg-muted/50 text-right text-xs text-muted-foreground">
+                    <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.staff.thName') }}</th>
                             <th class="px-4 py-3 font-medium">{{ t('panel.staff.thSpecialty') }}</th>
@@ -115,10 +126,10 @@ function destroy(member: StaffItem): void {
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-1">
-                                    <Button variant="ghost" size="icon" @click="openEdit(member)">
+                                    <Button variant="ghost" size="icon" :aria-label="t('panel.common.edit')" @click="openEdit(member)">
                                         <Pencil class="size-4" />
                                     </Button>
-                                    <Button variant="ghost" size="icon" @click="destroy(member)">
+                                    <Button variant="ghost" size="icon" :aria-label="t('panel.common.delete')" @click="destroy(member)">
                                         <Trash2 class="size-4 text-destructive" />
                                     </Button>
                                 </div>
@@ -143,25 +154,44 @@ function destroy(member: StaffItem): void {
                         <div class="space-y-2">
                             <Label for="name">{{ t('panel.staff.name') }}</Label>
                             <Input id="name" v-model="form.name" :placeholder="t('panel.staff.namePlaceholder')" />
+                            <InputError :message="form.errors.name" />
                         </div>
 
                         <div class="space-y-2">
                             <Label for="specialty">{{ t('panel.staff.specialty') }}</Label>
                             <Input id="specialty" v-model="form.specialty" :placeholder="t('panel.staff.specialtyPlaceholder')" />
+                            <InputError :message="form.errors.specialty" />
                         </div>
 
                         <div class="flex items-center justify-between">
                             <Label for="active">{{ t('panel.staff.isActive') }}</Label>
-                            <input id="active" v-model="form.is_active" type="checkbox" class="size-4" />
+                            <Checkbox
+                                id="active"
+                                :checked="form.is_active"
+                                @update:checked="(checked: boolean | 'indeterminate') => (form.is_active = checked === true)"
+                            />
                         </div>
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" @click="showDialog = false">{{ t('panel.common.cancel') }}</Button>
-                        <Button @click="save">{{ t('panel.common.save') }}</Button>
+                        <Button :disabled="form.processing" @click="save">{{ t('panel.common.save') }}</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                :open="confirmTarget !== null"
+                :title="t('panel.common.confirmTitle')"
+                :description="confirmTarget ? t('panel.common.confirmDeleteName', { name: confirmTarget.name }) : ''"
+                :confirm-label="t('panel.common.delete')"
+                @update:open="
+                    (open: boolean) => {
+                        if (!open) confirmTarget = null;
+                    }
+                "
+                @confirm="confirmDestroy"
+            />
         </div>
     </AppLayout>
 </template>

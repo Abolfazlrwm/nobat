@@ -307,6 +307,11 @@
         "en": "English",
         "ar": "العربية"
     },
+    "theme": {
+        "light": "روشن",
+        "dark": "تاریک",
+        "system": "سیستم"
+    },
     "panel": {
         "common": {
             "cancel": "انصراف",
@@ -322,6 +327,8 @@
             "till": "تا",
             "optional": "اختیاری",
             "copied": "کپی شد ✓",
+            "confirmTitle": "مطمئن هستید؟",
+            "confirm": "تأیید",
             "confirmDelete": "حذف «{name}» مطمئن هستید؟",
             "confirmDeleteCode": "حذف کد «{code}» مطمئن هستید؟",
             "confirmDeleteName": "حذف «{name}» مطمئن هستید؟"
@@ -759,6 +766,7 @@
     "my.series": "سریِ دوره‌ای — هفته‌های بعد:",
     "my.cancelling": "در حال لغو…",
     "my.confirmCancel": "این نوبت لغو شود؟",
+    "my.cancelTitle": "لغو نوبت",
     "booking.invoicePdf": "فاکتور (PDF)",
     "my.invoicePdf": "فاکتور (PDF)"
 }
