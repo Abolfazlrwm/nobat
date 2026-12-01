@@ -94,7 +94,7 @@ function setStatus(appointment: AppointmentItem, status: string): void {
 
             <div class="overflow-x-auto rounded-xl border bg-background">
                 <table class="w-full text-sm">
-                    <thead class="border-b bg-muted/50 text-right text-xs text-muted-foreground">
+                    <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.appointments.customer') }}</th>
                             <th class="px-4 py-3 font-medium">{{ t('panel.appointments.service') }}</th>
@@ -119,7 +119,7 @@ function setStatus(appointment: AppointmentItem, status: string): void {
                             <td class="px-4 py-3">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger as-child>
-                                        <Button variant="ghost" size="icon">
+                                        <Button variant="ghost" size="icon" :aria-label="t('panel.appointments.actions')">
                                             <MoreHorizontal class="size-4" />
                                         </Button>
                                     </DropdownMenuTrigger>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -11,8 +12,10 @@ import { Head, router } from '@inertiajs/vue3';
 import { Check, MessageSquareReply, MessageSquareText, Pencil, Star, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
+type ReviewRow = ReviewItem & { service?: string | null };
+
 defineProps<{
-    reviews: Paginated<ReviewItem & { service?: string | null }>;
+    reviews: Paginated<ReviewRow>;
     stats: { pending: number; approved: number; average: number | null };
 }>();
 
@@ -20,6 +23,7 @@ const { t, num, dateShort } = useLocale();
 
 const replyingId = ref<number | null>(null);
 const replyText = ref('');
+const confirmTarget = ref<ReviewRow | null>(null);
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: t('panel.dashboard.title'), href: '/dashboard' },
@@ -30,12 +34,17 @@ function approve(id: number): void {
     router.patch(route('reviews.approve', id), {}, { preserveScroll: true });
 }
 
-function remove(id: number): void {
-    const review = reviews.data.find((r) => r.id === id);
+function remove(review: ReviewRow): void {
+    confirmTarget.value = review;
+}
 
-    if (!confirm(t('panel.common.confirmDeleteName', { name: review?.customer_name ?? '—' }))) return;
+function confirmRemove(): void {
+    if (!confirmTarget.value) return;
 
-    router.delete(route('reviews.destroy', id), { preserveScroll: true });
+    const review = confirmTarget.value;
+    confirmTarget.value = null;
+
+    router.delete(route('reviews.destroy', review.id), { preserveScroll: true });
 }
 
 function startReply(id: number, current: string | null): void {
@@ -169,7 +178,7 @@ function saveReply(id: number): void {
                                 <Check class="size-4" />
                                 {{ t('panel.reviews.approve') }}
                             </Button>
-                            <Button size="sm" variant="outline" class="gap-1 text-destructive" @click="remove(review.id)">
+                            <Button size="sm" variant="outline" class="gap-1 text-destructive" @click="remove(review)">
                                 <Trash2 class="size-4" />
                                 {{ t('panel.common.delete') }}
                             </Button>
@@ -192,6 +201,19 @@ function saveReply(id: number): void {
                     </Button>
                 </div>
             </div>
+
+            <ConfirmDialog
+                :open="confirmTarget !== null"
+                :title="t('panel.common.confirmTitle')"
+                :description="confirmTarget ? t('panel.common.confirmDeleteName', { name: confirmTarget.customer_name ?? '—' }) : ''"
+                :confirm-label="t('panel.common.delete')"
+                @update:open="
+                    (open: boolean) => {
+                        if (!open) confirmTarget = null;
+                    }
+                "
+                @confirm="confirmRemove"
+            />
         </div>
     </AppLayout>
 </template>

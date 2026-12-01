@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
+import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/composables/useLocale';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { BreadcrumbItem, DiscountCodeItem } from '@/types';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Plus, TicketPercent, Trash2 } from 'lucide-vue-next';
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 
 defineProps<{
     business: { id: number; name: string };
@@ -26,8 +29,9 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
 
 const showDialog = ref(false);
 const editingCode = ref<DiscountCodeItem | null>(null);
+const confirmTarget = ref<DiscountCodeItem | null>(null);
 
-const form = reactive({
+const form = useForm({
     code: '',
     type: 'percent',
     value: '10',
@@ -36,7 +40,7 @@ const form = reactive({
     per_user_limit: '',
     starts_at: '',
     expires_at: '',
-    is_active: true,
+    is_active: true as boolean,
 });
 
 /** The server sends Persian type/value labels; recompute them for the active locale. */
@@ -48,20 +52,14 @@ const valueLabel = (code: DiscountCodeItem): string =>
 
 function openCreate(): void {
     editingCode.value = null;
-    form.code = '';
-    form.type = 'percent';
-    form.value = '10';
-    form.min_amount = '';
-    form.max_uses = '';
-    form.per_user_limit = '';
-    form.starts_at = '';
-    form.expires_at = '';
-    form.is_active = true;
+    form.clearErrors();
+    form.reset();
     showDialog.value = true;
 }
 
 function openEdit(code: DiscountCodeItem): void {
     editingCode.value = code;
+    form.clearErrors();
     form.code = code.code;
     form.type = code.type;
     form.value = String(code.value);
@@ -75,25 +73,25 @@ function openEdit(code: DiscountCodeItem): void {
 }
 
 function save(): void {
-    const payload = {
-        code: form.code,
-        type: form.type,
-        value: Number(form.value),
-        min_amount: form.min_amount === '' ? null : Number(form.min_amount),
-        max_uses: form.max_uses === '' ? null : Number(form.max_uses),
-        per_user_limit: form.per_user_limit === '' ? null : Number(form.per_user_limit),
-        starts_at: form.starts_at === '' ? null : form.starts_at,
-        expires_at: form.expires_at === '' ? null : form.expires_at,
-        is_active: form.is_active,
-    };
+    form.transform((data) => ({
+        code: data.code,
+        type: data.type,
+        value: Number(data.value),
+        min_amount: data.min_amount === '' ? null : Number(data.min_amount),
+        max_uses: data.max_uses === '' ? null : Number(data.max_uses),
+        per_user_limit: data.per_user_limit === '' ? null : Number(data.per_user_limit),
+        starts_at: data.starts_at === '' ? null : data.starts_at,
+        expires_at: data.expires_at === '' ? null : data.expires_at,
+        is_active: data.is_active,
+    }));
 
     if (editingCode.value) {
-        router.put(route('discounts.update', editingCode.value.id), payload, {
+        form.put(route('discounts.update', editingCode.value.id), {
             preserveScroll: true,
             onSuccess: () => (showDialog.value = false),
         });
     } else {
-        router.post(route('discounts.store'), payload, {
+        form.post(route('discounts.store'), {
             preserveScroll: true,
             onSuccess: () => (showDialog.value = false),
         });
@@ -105,7 +103,14 @@ function toggle(code: DiscountCodeItem): void {
 }
 
 function destroy(code: DiscountCodeItem): void {
-    if (!confirm(t('panel.common.confirmDeleteCode', { code: code.code }))) return;
+    confirmTarget.value = code;
+}
+
+function confirmDestroy(): void {
+    if (!confirmTarget.value) return;
+
+    const code = confirmTarget.value;
+    confirmTarget.value = null;
 
     router.delete(route('discounts.destroy', code.id), { preserveScroll: true });
 }
@@ -128,14 +133,14 @@ function destroy(code: DiscountCodeItem): void {
                 </div>
 
                 <Button @click="openCreate">
-                    <Plus class="ml-2 size-4" />
+                    <Plus class="size-4" />
                     {{ t('panel.discounts.new') }}
                 </Button>
             </div>
 
             <div class="overflow-x-auto rounded-xl border bg-background">
                 <table class="w-full text-sm">
-                    <thead class="border-b bg-muted/50 text-right text-xs text-muted-foreground">
+                    <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.discounts.thCode') }}</th>
                             <th class="px-4 py-3 font-medium">{{ t('panel.discounts.thType') }}</th>
@@ -170,13 +175,13 @@ function destroy(code: DiscountCodeItem): void {
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-1">
-                                    <Button variant="ghost" size="icon" @click="openEdit(code)">
+                                    <Button variant="ghost" size="icon" :aria-label="t('panel.common.edit')" @click="openEdit(code)">
                                         <Pencil class="size-4" />
                                     </Button>
                                     <Button variant="ghost" size="sm" @click="toggle(code)">
                                         {{ code.is_active ? t('panel.common.inactive') : t('panel.discounts.activate') }}
                                     </Button>
-                                    <Button variant="ghost" size="icon" @click="destroy(code)">
+                                    <Button variant="ghost" size="icon" :aria-label="t('panel.common.delete')" @click="destroy(code)">
                                         <Trash2 class="size-4 text-destructive" />
                                     </Button>
                                 </div>
@@ -204,6 +209,7 @@ function destroy(code: DiscountCodeItem): void {
                             <div class="space-y-2">
                                 <Label for="code">{{ t('panel.discounts.codeLabel') }}</Label>
                                 <Input id="code" v-model="form.code" placeholder="WELCOME10" dir="ltr" class="font-mono" />
+                                <InputError :message="form.errors.code" />
                             </div>
                             <div class="space-y-2">
                                 <Label for="type">{{ t('panel.discounts.typeLabel') }}</Label>
@@ -211,6 +217,7 @@ function destroy(code: DiscountCodeItem): void {
                                     <option value="percent">{{ t('panel.discounts.typePercent') }}</option>
                                     <option value="fixed">{{ t('panel.discounts.fixedOption') }}</option>
                                 </select>
+                                <InputError :message="form.errors.type" />
                             </div>
                         </div>
 
@@ -227,6 +234,7 @@ function destroy(code: DiscountCodeItem): void {
                                     :max="form.type === 'percent' ? 100 : undefined"
                                     dir="ltr"
                                 />
+                                <InputError :message="form.errors.value" />
                             </div>
                             <div class="space-y-2">
                                 <Label for="min_amount">{{ t('panel.discounts.minAmount') }}</Label>
@@ -238,6 +246,7 @@ function destroy(code: DiscountCodeItem): void {
                                     dir="ltr"
                                     :placeholder="t('panel.common.optional')"
                                 />
+                                <InputError :message="form.errors.min_amount" />
                             </div>
                         </div>
 
@@ -252,6 +261,7 @@ function destroy(code: DiscountCodeItem): void {
                                     dir="ltr"
                                     :placeholder="t('panel.common.optional')"
                                 />
+                                <InputError :message="form.errors.max_uses" />
                             </div>
                             <div class="space-y-2">
                                 <Label for="per_user_limit">{{ t('panel.discounts.perUser') }}</Label>
@@ -263,6 +273,7 @@ function destroy(code: DiscountCodeItem): void {
                                     dir="ltr"
                                     :placeholder="t('panel.common.optional')"
                                 />
+                                <InputError :message="form.errors.per_user_limit" />
                             </div>
                         </div>
 
@@ -270,25 +281,44 @@ function destroy(code: DiscountCodeItem): void {
                             <div class="space-y-2">
                                 <Label for="starts_at">{{ t('panel.discounts.startsAt') }}</Label>
                                 <Input id="starts_at" v-model="form.starts_at" type="date" dir="ltr" />
+                                <InputError :message="form.errors.starts_at" />
                             </div>
                             <div class="space-y-2">
                                 <Label for="expires_at">{{ t('panel.discounts.expiresAt') }}</Label>
                                 <Input id="expires_at" v-model="form.expires_at" type="date" dir="ltr" />
+                                <InputError :message="form.errors.expires_at" />
                             </div>
                         </div>
 
                         <div class="flex items-center justify-between">
                             <Label for="active">{{ t('panel.discounts.isActive') }}</Label>
-                            <input id="active" v-model="form.is_active" type="checkbox" class="size-4" />
+                            <Checkbox
+                                id="active"
+                                :checked="form.is_active"
+                                @update:checked="(checked: boolean | 'indeterminate') => (form.is_active = checked === true)"
+                            />
                         </div>
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" @click="showDialog = false">{{ t('panel.common.cancel') }}</Button>
-                        <Button @click="save">{{ t('panel.common.save') }}</Button>
+                        <Button :disabled="form.processing" @click="save">{{ t('panel.common.save') }}</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                :open="confirmTarget !== null"
+                :title="t('panel.common.confirmTitle')"
+                :description="confirmTarget ? t('panel.common.confirmDeleteCode', { code: confirmTarget.code }) : ''"
+                :confirm-label="t('panel.common.delete')"
+                @update:open="
+                    (open: boolean) => {
+                        if (!open) confirmTarget = null;
+                    }
+                "
+                @confirm="confirmDestroy"
+            />
         </div>
     </AppLayout>
 </template>

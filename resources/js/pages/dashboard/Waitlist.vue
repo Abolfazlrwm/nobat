@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { BreadcrumbItem, Paginated, WaitlistItem } from '@/types';
 import { Head, router } from '@inertiajs/vue3';
 import { Ban, BellRing, Hourglass, Trash2 } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const props = defineProps<{
     business: { id: number; name: string };
@@ -22,6 +23,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: t('panel.dashboard.title'), href: '/dashboard' },
     { title: t('panel.waitlist.title'), href: '/waitlist' },
 ]);
+
+const confirmTarget = ref<WaitlistItem | null>(null);
 
 // The tab filter runs server-side so pagination stays honest.
 const filter = computed(() => props.filter);
@@ -46,7 +49,14 @@ function cancel(entry: WaitlistItem): void {
 }
 
 function destroy(entry: WaitlistItem): void {
-    if (!confirm(t('panel.common.confirmDeleteName', { name: entry.customer_name }))) return;
+    confirmTarget.value = entry;
+}
+
+function confirmDestroy(): void {
+    if (!confirmTarget.value) return;
+
+    const entry = confirmTarget.value;
+    confirmTarget.value = null;
 
     router.delete(route('waitlist.destroy', entry.id), { preserveScroll: true });
 }
@@ -121,11 +131,12 @@ const waitlistLabel = (entry: WaitlistItem): string => (locale.value === 'fa' ? 
                             variant="ghost"
                             size="icon"
                             :title="t('panel.waitlist.cancel')"
+                            :aria-label="t('panel.waitlist.cancel')"
                             @click="cancel(entry)"
                         >
                             <Ban class="size-4 text-amber-600" />
                         </Button>
-                        <Button variant="ghost" size="icon" @click="destroy(entry)">
+                        <Button variant="ghost" size="icon" :aria-label="t('panel.common.delete')" @click="destroy(entry)">
                             <Trash2 class="size-4 text-destructive" />
                         </Button>
                     </div>
@@ -148,6 +159,19 @@ const waitlistLabel = (entry: WaitlistItem): string => (locale.value === 'fa' ? 
                     </Button>
                 </div>
             </div>
+
+            <ConfirmDialog
+                :open="confirmTarget !== null"
+                :title="t('panel.common.confirmTitle')"
+                :description="confirmTarget ? t('panel.common.confirmDeleteName', { name: confirmTarget.customer_name }) : ''"
+                :confirm-label="t('panel.common.delete')"
+                @update:open="
+                    (open: boolean) => {
+                        if (!open) confirmTarget = null;
+                    }
+                "
+                @confirm="confirmDestroy"
+            />
         </div>
     </AppLayout>
 </template>

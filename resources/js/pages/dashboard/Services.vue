@@ -1,16 +1,19 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
+import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useLocale } from '@/composables/useLocale';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { BreadcrumbItem, ServiceItem } from '@/types';
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 
 defineProps<{
     business: { id: number; name: string };
@@ -26,27 +29,26 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
 
 const showDialog = ref(false);
 const editingService = ref<ServiceItem | null>(null);
+const confirmTarget = ref<ServiceItem | null>(null);
 
-const form = reactive({
+const form = useForm({
     name: '',
     duration_minutes: '30',
     price: '0',
-    is_active: true,
+    is_active: true as boolean,
     sort_order: '0',
 });
 
 function openCreate(): void {
     editingService.value = null;
-    form.name = '';
-    form.duration_minutes = '30';
-    form.price = '0';
-    form.is_active = true;
-    form.sort_order = '0';
+    form.clearErrors();
+    form.reset();
     showDialog.value = true;
 }
 
 function openEdit(service: ServiceItem): void {
     editingService.value = service;
+    form.clearErrors();
     form.name = service.name;
     form.duration_minutes = String(service.duration_minutes);
     form.price = String(service.price);
@@ -57,12 +59,12 @@ function openEdit(service: ServiceItem): void {
 
 function save(): void {
     if (editingService.value) {
-        router.put(route('services.update', editingService.value.id), form, {
+        form.put(route('services.update', editingService.value.id), {
             preserveScroll: true,
             onSuccess: () => (showDialog.value = false),
         });
     } else {
-        router.post(route('services.store'), form, {
+        form.post(route('services.store'), {
             preserveScroll: true,
             onSuccess: () => (showDialog.value = false),
         });
@@ -70,7 +72,14 @@ function save(): void {
 }
 
 function destroy(service: ServiceItem): void {
-    if (!confirm(t('panel.common.confirmDelete', { name: service.name }))) return;
+    confirmTarget.value = service;
+}
+
+function confirmDestroy(): void {
+    if (!confirmTarget.value) return;
+
+    const service = confirmTarget.value;
+    confirmTarget.value = null;
 
     router.delete(route('services.destroy', service.id), { preserveScroll: true });
 }
@@ -90,14 +99,14 @@ function destroy(service: ServiceItem): void {
                 </div>
 
                 <Button @click="openCreate">
-                    <Plus class="ml-2 size-4" />
+                    <Plus class="size-4" />
                     {{ t('panel.services.new') }}
                 </Button>
             </div>
 
             <div class="overflow-x-auto rounded-xl border bg-background">
                 <table class="w-full text-sm">
-                    <thead class="border-b bg-muted/50 text-right text-xs text-muted-foreground">
+                    <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.services.thName') }}</th>
                             <th class="px-4 py-3 font-medium">{{ t('panel.services.thDuration') }}</th>
@@ -118,10 +127,10 @@ function destroy(service: ServiceItem): void {
                             </td>
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-1">
-                                    <Button variant="ghost" size="icon" @click="openEdit(service)">
+                                    <Button variant="ghost" size="icon" :aria-label="t('panel.common.edit')" @click="openEdit(service)">
                                         <Pencil class="size-4" />
                                     </Button>
-                                    <Button variant="ghost" size="icon" @click="destroy(service)">
+                                    <Button variant="ghost" size="icon" :aria-label="t('panel.common.delete')" @click="destroy(service)">
                                         <Trash2 class="size-4 text-destructive" />
                                     </Button>
                                 </div>
@@ -146,31 +155,51 @@ function destroy(service: ServiceItem): void {
                         <div class="space-y-2">
                             <Label for="name">{{ t('panel.services.name') }}</Label>
                             <Input id="name" v-model="form.name" :placeholder="t('panel.services.namePlaceholder')" />
+                            <InputError :message="form.errors.name" />
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div class="space-y-2">
                                 <Label for="duration">{{ t('panel.services.duration') }}</Label>
                                 <Input id="duration" v-model="form.duration_minutes" type="number" min="5" max="480" dir="ltr" />
+                                <InputError :message="form.errors.duration_minutes" />
                             </div>
                             <div class="space-y-2">
                                 <Label for="price">{{ t('panel.services.price') }}</Label>
                                 <Input id="price" v-model="form.price" type="number" min="0" dir="ltr" />
+                                <InputError :message="form.errors.price" />
                             </div>
                         </div>
 
                         <div class="flex items-center justify-between">
                             <Label for="active">{{ t('panel.services.isActive') }}</Label>
-                            <input id="active" v-model="form.is_active" type="checkbox" class="size-4" />
+                            <Checkbox
+                                id="active"
+                                :checked="form.is_active"
+                                @update:checked="(checked: boolean | 'indeterminate') => (form.is_active = checked === true)"
+                            />
                         </div>
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" @click="showDialog = false">{{ t('panel.common.cancel') }}</Button>
-                        <Button @click="save">{{ t('panel.common.save') }}</Button>
+                        <Button :disabled="form.processing" @click="save">{{ t('panel.common.save') }}</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                :open="confirmTarget !== null"
+                :title="t('panel.common.confirmTitle')"
+                :description="confirmTarget ? t('panel.common.confirmDelete', { name: confirmTarget.name }) : ''"
+                :confirm-label="t('panel.common.delete')"
+                @update:open="
+                    (open: boolean) => {
+                        if (!open) confirmTarget = null;
+                    }
+                "
+                @confirm="confirmDestroy"
+            />
         </div>
     </AppLayout>
 </template>

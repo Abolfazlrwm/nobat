@@ -33,25 +33,25 @@ function track(): void {
                     <AppLogo />
                 </Link>
 
-                <nav class="flex items-center gap-2">
-                    <ThemeToggle />
-                    <LanguageSwitcher />
+                <nav class="flex min-w-0 items-center gap-2 overflow-x-auto">
+                    <ThemeToggle class="shrink-0" />
+                    <LanguageSwitcher class="shrink-0" />
                     <template v-if="page.props.auth.user">
-                        <Button variant="ghost" as-child>
+                        <Button variant="ghost" as-child class="shrink-0">
                             <Link :href="route('my.appointments')">{{ t('nav.myAppointments') }}</Link>
                         </Button>
-                        <Button variant="ghost" as-child>
+                        <Button variant="ghost" as-child class="shrink-0">
                             <Link :href="route('dashboard')">{{ t('nav.dashboard') }}</Link>
                         </Button>
-                        <Button variant="outline" as-child>
+                        <Button variant="outline" as-child class="shrink-0">
                             <Link :href="route('logout')" method="post" as="button">{{ t('nav.logout') }}</Link>
                         </Button>
                     </template>
                     <template v-else>
-                        <Button variant="ghost" as-child>
+                        <Button variant="ghost" as-child class="shrink-0">
                             <Link :href="route('login')">{{ t('nav.login') }}</Link>
                         </Button>
-                        <Button as-child>
+                        <Button as-child class="shrink-0">
                             <Link :href="route('register')">{{ t('nav.register') }}</Link>
                         </Button>
                     </template>

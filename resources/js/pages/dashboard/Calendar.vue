@@ -165,7 +165,7 @@ function switchBusiness(event: Event): void {
                         <button
                             v-if="cell"
                             type="button"
-                            class="relative flex min-h-20 cursor-pointer flex-col rounded-lg border p-2 text-right transition hover:border-primary"
+                            class="relative flex min-h-20 cursor-pointer flex-col rounded-lg border p-2 text-start transition hover:border-primary"
                             :class="[
                                 loadTint(cell),
                                 cell.is_past ? 'opacity-60' : '',

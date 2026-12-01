@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,9 +40,17 @@ defineProps<{
 const { t, dateTime } = useLocale();
 
 const cancellingCode = ref('');
+const confirmTarget = ref<MyAppointment | null>(null);
 
 const cancel = (item: MyAppointment): void => {
-    if (!window.confirm(t('my.confirmCancel'))) return;
+    confirmTarget.value = item;
+};
+
+const confirmCancel = (): void => {
+    if (!confirmTarget.value) return;
+
+    const item = confirmTarget.value;
+    confirmTarget.value = null;
 
     cancellingCode.value = item.code;
     router.post(
@@ -93,7 +102,7 @@ const cancel = (item: MyAppointment): void => {
                             class="mt-3 rounded-lg border border-dashed border-border bg-muted/30 p-3 text-sm"
                         >
                             <span class="font-medium">{{ t('my.series') }}</span>
-                            <span v-for="sibling in item.series" :key="sibling.code" class="ml-2 inline-block text-muted-foreground" dir="ltr">
+                            <span v-for="sibling in item.series" :key="sibling.code" class="ms-2 inline-block text-muted-foreground" dir="ltr">
                                 {{ dateTime(sibling.starts_at) }} · {{ sibling.status_label }}
                             </span>
                         </div>
@@ -177,5 +186,18 @@ const cancel = (item: MyAppointment): void => {
                 {{ t('my.desc') }}
             </p>
         </section>
+
+        <ConfirmDialog
+            :open="confirmTarget !== null"
+            :title="t('my.cancelTitle')"
+            :description="t('my.confirmCancel')"
+            :confirm-label="t('my.cancel')"
+            @update:open="
+                (open: boolean) => {
+                    if (!open) confirmTarget = null;
+                }
+            "
+            @confirm="confirmCancel"
+        />
     </PublicLayout>
 </template>
