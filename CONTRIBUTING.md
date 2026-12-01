@@ -36,7 +36,8 @@ lockForUpdate روی رکورد پرسنل اضافه شد تا دو درخوا�
 ## قبل از ارسال PR این‌ها را اجرا کنید
 
 ```bash
-php artisan test          # هر ۳۳۰ تست باید سبز باشد
+php artisan test          # هر ۳۴۸ تست باید سبز باشد
+vendor/bin/phpstan analyse --memory-limit=1G   # PHPStan سطح ۶ — صفر خطا
 vendor/bin/pint --test    # استایل Laravel Pint
 npm run lint:check        # ESLint — صفر خطا
 npm run format:check      # استایل Prettier

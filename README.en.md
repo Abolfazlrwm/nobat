@@ -100,7 +100,7 @@ Demo accounts (password for all: `password`):
 - 🔐 **Double-booking prevention** with a transaction + `lockForUpdate` on the staff row
 - 📨 Queued notifications (database + SMS behind a driver architecture — log driver and a real **Kavenegar** gateway driver included)
 - ⏰ **SMS reminders (v1.9.0)**: the hourly `nobat:send-reminders` command covers every confirmed appointment in the next 24 hours; "send first, stamp after" — a gateway failure is retried, a success is never repeated; switch off with `NOBAT_SMS_REMINDERS=false`
-- 🧪 **330+ Pest tests + 16 Vitest units + 6 Playwright E2E scenarios** all green: slot logic, conflict prevention, authorization, status flow, SMS gateway, reminders, the full payment cycle, reviews, reports, analytics, the trilingual experience (public pages and panels), discount codes, the waitlist, the public API, the customers panel and the photo gallery — the E2E suite boots a real browser and verifies everything from /health to SMS-code login end to end
+- 🧪 **348 Pest tests + 16 Vitest units + 6 Playwright E2E scenarios** all green: slot logic, conflict prevention, authorization, status flow, SMS gateway, reminders, the full payment cycle, reviews, reports, analytics, the trilingual experience (public pages and panels), discount codes, the waitlist, the public API, the customers panel, the photo gallery and the webhooks — the E2E suite boots a real browser and verifies everything from /health to SMS-code login end to end
 - 🛡️ **Professional hardening (v1.12.0)**: a security header set on every web and API response (nosniff, frame protection, referrer policy, permissions policy, HSTS in production), branded RTL Persian error pages for 403/404/419/500/503 with no build dependency, SEO + OpenGraph meta with a 1280x640 preview image, secure demo cookies, config/route/view boot caching on the demo and an `npm audit fix` sweep
 - 🐳 Docker (nginx + php-fpm + queue worker + MySQL + Redis) and GitHub Actions CI
 
@@ -150,7 +150,7 @@ Full production deployment walkthrough, Kavenegar SMS setup and a go-live checkl
 ## 🧪 Running the tests
 
 ```bash
-php artisan test      # 330+ Pest tests — in-memory SQLite
+php artisan test      # 348 Pest tests — in-memory SQLite
 npm run test:unit     # 16 Vitest units on the Jalali calendar and Persian numbers
 make test-e2e         # 6 Playwright scenarios — boots a seeded server on :8080
 vendor/bin/pint --test
@@ -204,6 +204,7 @@ vendor/bin/pint --test
 - [x] **v1.34** — the visual panel calendar: a Jalali month with each day's real load (status counts, busy minutes, waitlist demand) and the selected day's timeline
 - [x] **v1.35** — the reception booking QR: a QR of every business's public booking page with PNG download and link copy (superadmin & manager) + automated GitHub releases from tags
 - [x] **v1.39** — outgoing webhooks: fan out 4 events to each business's registered URLs with HMAC-SHA256 signing, delivery history, 5 attempts with backoff and manual redelivery — signature verification guide in [`docs/API.md`](docs/API.md)
+- [x] **v1.40** — security & performance hardening: a `NOBAT_TRUST_CF_IP` gate on IP pinning, throttles on the payment callback and open guest routes, `is_active` guards on the waitlist and media streaming, masked SMS numbers in logs; SQL aggregation for analytics/reports/dashboard, a composite customer index, cursor-streamed CSV exports and N+1 fixes; UX: validation errors surface in panel dialogs, a shared `ConfirmDialog` replacing native `confirm()`, icon-button a11y labels and dead-code cleanup
 
 Have an idea? Open a [feature request](../../issues/new?template=feature_request.yml).
 
