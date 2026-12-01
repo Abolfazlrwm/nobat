@@ -47,6 +47,19 @@ class AppointmentsController extends Controller
      */
     private function shape(Collection $appointments): array
     {
+        // Series history used to run one fresh query per series appointment
+        // while mapping the list; fetch every sibling set on this page with
+        // a single query instead.
+        $tokens = $appointments->pluck('series_token')->filter()->unique()->values();
+
+        $siblingsByToken = $tokens->isEmpty()
+            ? collect()
+            : Appointment::query()
+                ->whereIn('series_token', $tokens)
+                ->orderBy('starts_at')
+                ->get()
+                ->groupBy('series_token');
+
         return $appointments->map(fn (Appointment $appointment): array => [
             'code' => $appointment->code,
             'starts_at' => $appointment->starts_at->toIso8601String(),
@@ -61,12 +74,14 @@ class AppointmentsController extends Controller
                 ? URL::signedRoute('invoices.pdf', $appointment->invoice->number, now()->addDays(7))
                 : null,
             'series_token' => $appointment->series_token,
-            'series' => $appointment->series_token === null ? [] : $appointment->seriesSiblings()->map(fn (Appointment $sibling): array => [
-                'code' => $sibling->code,
-                'starts_at' => $sibling->starts_at->toIso8601String(),
-                'status' => $sibling->status,
-                'status_label' => $sibling->localizedStatusLabel(),
-            ])->values()->all(),
+            'series' => $appointment->series_token === null ? [] : ($siblingsByToken->get($appointment->series_token) ?? collect())
+                ->reject(fn (Appointment $sibling): bool => $sibling->is($appointment))
+                ->map(fn (Appointment $sibling): array => [
+                    'code' => $sibling->code,
+                    'starts_at' => $sibling->starts_at->toIso8601String(),
+                    'status' => $sibling->status,
+                    'status_label' => $sibling->localizedStatusLabel(),
+                ])->values()->all(),
         ])->all();
     }
 
