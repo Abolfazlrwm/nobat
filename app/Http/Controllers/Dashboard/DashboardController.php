@@ -78,17 +78,19 @@ class DashboardController extends Controller
         $start = now()->subDays(6)->startOfDay();
         $end = now()->endOfDay();
 
+        // One grouped query instead of hydrating a week of appointment
+        // models to count them in PHP — date() works on MySQL and SQLite.
         $counts = (clone $query)
             ->whereBetween('starts_at', [$start, $end])
-            ->get(['starts_at'])
-            ->groupBy(fn (Appointment $appointment): string => $appointment->starts_at->format('Y-m-d'))
-            ->map->count();
+            ->selectRaw('date(starts_at) as day, count(*) as total')
+            ->groupBy('day')
+            ->pluck('total', 'day');
 
         $days = [];
         for ($date = $start->copy(); $date->lte($end); $date->addDay()) {
             $days[] = [
                 'date' => $date->format('Y-m-d'),
-                'count' => $counts->get($date->format('Y-m-d'), 0),
+                'count' => (int) $counts->get($date->format('Y-m-d'), 0),
             ];
         }
 

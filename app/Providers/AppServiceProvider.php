@@ -6,6 +6,7 @@ use App\Services\Booking\SlotGenerator;
 use App\Services\Payment\PaymentManager;
 use App\Services\Sms\SmsManager;
 use App\View\Creators\SeoMetaCreator;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -33,6 +34,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Surface accidental N+1s loudly in development and tests instead
+        // of letting them sail through as silent extra queries; production
+        // keeps lazy loading so a rare miss degrades, never crashes.
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         // The demo/production deployment always sits behind a TLS terminator;
         // never emit http:// links from it (mixed content = blank page).
         if ($this->app->isProduction()) {

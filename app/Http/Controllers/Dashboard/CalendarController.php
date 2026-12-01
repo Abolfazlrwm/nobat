@@ -144,7 +144,7 @@ class CalendarController extends Controller
         $query = Appointment::query()
             ->visibleTo($request->user())
             ->whereBetween('starts_at', [$firstDay->startOfDay(), $lastDay->endOfDay()])
-            ->with('service:id,duration_minutes');
+            ->with(['service:id,duration_minutes', 'staff:id,name', 'business:id,name']);
 
         if ($businessId) {
             $query->where('business_id', $businessId);
