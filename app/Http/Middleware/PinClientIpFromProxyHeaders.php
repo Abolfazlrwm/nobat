@@ -21,11 +21,21 @@ use Illuminate\Http\Request;
  * X-Forwarded-For onto exactly that value — the trusted-proxy resolution
  * then returns the true client. Requests without the header (direct PaaS
  * traffic) pass through untouched.
+ *
+ * The pinning only runs when config('nobat.proxy.trust_cf_ip') is enabled
+ * (NOBAT_TRUST_CF_IP, default off). Without Cloudflare actually in front of
+ * the deployment, a visitor could set CF-Connecting-IP itself and forge its
+ * address into every rate-limit bucket — so the header is honoured solely
+ * where the Cloudflare chain genuinely exists.
  */
 class PinClientIpFromProxyHeaders
 {
     public function handle(Request $request, Closure $next): mixed
     {
+        if (! config('nobat.proxy.trust_cf_ip')) {
+            return $next($request);
+        }
+
         $realIp = $request->headers->get('CF-Connecting-IP');
 
         if (is_string($realIp) && filter_var($realIp, FILTER_VALIDATE_IP)) {

@@ -3,6 +3,12 @@
 use App\Http\Middleware\PinClientIpFromProxyHeaders;
 use Illuminate\Http\Request;
 
+beforeEach(function () {
+    // The demo chain (Cloudflare → Render → artisan serve) enables the
+    // pin; these are the tests for that mode unless a test opts out.
+    config(['nobat.proxy.trust_cf_ip' => true]);
+});
+
 it('collapses X-Forwarded-For onto the Cloudflare visitor header', function () {
     $request = Request::create('/forgot-password', 'POST');
     $request->headers->set('X-Forwarded-For', '198.51.100.9, 10.0.0.1');
@@ -40,6 +46,21 @@ it('ignores a malformed Cloudflare visitor header', function () {
     (new PinClientIpFromProxyHeaders)->handle($request, fn ($r) => $r);
 
     expect($request->headers->get('X-Forwarded-For'))->toBe('198.51.100.9');
+});
+
+it('ignores the Cloudflare header when the deployment is not behind Cloudflare', function () {
+    // The other deployment shape: no Cloudflare in front, so any client
+    // could have stamped CF-Connecting-IP itself. The gate keeps that
+    // unverified claim from reshaping the rate-limit bucket key.
+    config(['nobat.proxy.trust_cf_ip' => false]);
+
+    $request = Request::create('/forgot-password', 'POST');
+    $request->headers->set('X-Forwarded-For', '198.51.100.9, 10.0.0.1');
+    $request->headers->set('CF-Connecting-IP', '203.0.113.7');
+
+    (new PinClientIpFromProxyHeaders)->handle($request, fn ($r) => $r);
+
+    expect($request->headers->get('X-Forwarded-For'))->toBe('198.51.100.9, 10.0.0.1');
 });
 
 it('keeps one rate-limit bucket for a visitor behind churning proxy edges', function () {

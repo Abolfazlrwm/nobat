@@ -245,3 +245,25 @@ it('puts the cover photo first on the public business page', function () {
             ->where('business.photos.1.id', $first->id)
         );
 });
+
+it('stops serving gallery photos of a deactivated business', function () {
+    // The photos stream through MediaController instead of the /storage
+    // symlink, so the visibility gate has to live there too.
+    Storage::fake('public');
+
+    $business = $this->makeBusiness();
+    $manager = User::find($business->owner_id);
+
+    $this->actingAs($manager)->post(route('gallery.store'), [
+        'photos' => [fakeImage('reception.jpg')],
+        'captions' => ['پذیرش'],
+    ])->assertRedirect()->assertSessionHas('success');
+
+    $photo = BusinessPhoto::firstOrFail();
+
+    $this->get(route('media.photo', $photo))->assertOk();
+
+    $business->update(['is_active' => false]);
+
+    $this->get(route('media.photo', $photo))->assertNotFound();
+});

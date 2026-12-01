@@ -100,7 +100,7 @@ it('sends the invitation with the tracking code and stays silent for reviewed ap
 
     Log::shouldHaveReceived('info')
         ->withArgs(fn (string $channel, array $context) => $channel === 'SMS sent'
-            && $context['to'] === $appointment->customer_phone
+            && $context['to'] === '0912****'.substr((string) $appointment->customer_phone, -3)
             && str_contains((string) $context['message'], $appointment->code)
             && str_contains((string) $context['message'], $business->name))
         ->once();
