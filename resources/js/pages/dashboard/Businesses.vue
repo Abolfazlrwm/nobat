@@ -58,7 +58,7 @@ function setCategory(business: AdminBusiness, event: Event): void {
             </div>
 
             <div class="overflow-x-auto rounded-xl border bg-background">
-                <table class="w-full text-sm">
+                <table class="data-table w-full text-sm">
                     <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.businesses.thName') }}</th>
@@ -73,15 +73,15 @@ function setCategory(business: AdminBusiness, event: Event): void {
                     </thead>
                     <tbody>
                         <tr v-for="business in businesses" :key="business.id" class="border-b last:border-0">
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.businesses.thName')">
                                 <div class="font-medium">{{ business.name }}</div>
                                 <div class="text-xs text-muted-foreground" dir="ltr">{{ business.slug }}</div>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.businesses.thManager')">
                                 <div>{{ business.owner_name }}</div>
                                 <div class="text-xs text-muted-foreground" dir="ltr">{{ business.owner_email }}</div>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.businesses.thCategory')">
                                 <select
                                     :value="business.category ?? ''"
                                     class="rounded-lg border bg-background px-2 py-1.5 text-xs"
@@ -94,16 +94,16 @@ function setCategory(business: AdminBusiness, event: Event): void {
                                     </option>
                                 </select>
                             </td>
-                            <td class="px-4 py-3">{{ num(business.services_count) }}</td>
-                            <td class="px-4 py-3">{{ num(business.staff_count) }}</td>
-                            <td class="px-4 py-3">{{ num(business.appointments_count) }}</td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.businesses.thServices')">{{ num(business.services_count) }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.businesses.thStaff')">{{ num(business.staff_count) }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.businesses.thAppointments')">{{ num(business.appointments_count) }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.common.status')">
                                 <StatusBadge
                                     :status="business.is_active ? 'confirmed' : 'cancelled'"
                                     :label="business.is_active ? t('panel.common.active') : t('panel.common.inactive')"
                                 />
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.common.actions')">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <Button variant="outline" size="sm" @click="showQr(business)">
                                         <QrCode class="me-1 size-4" />

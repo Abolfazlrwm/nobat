@@ -139,7 +139,7 @@ function confirmDestroy(): void {
             </div>
 
             <div class="overflow-x-auto rounded-xl border bg-background">
-                <table class="w-full text-sm">
+                <table class="data-table w-full text-sm">
                     <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.discounts.thCode') }}</th>
@@ -154,26 +154,26 @@ function confirmDestroy(): void {
                     </thead>
                     <tbody>
                         <tr v-for="code in codes" :key="code.id" class="border-b last:border-0">
-                            <td class="px-4 py-3 font-mono font-bold" dir="ltr">{{ code.code }}</td>
-                            <td class="px-4 py-3">{{ typeLabel(code) }}</td>
-                            <td class="px-4 py-3" dir="ltr">{{ valueLabel(code) }}</td>
-                            <td class="px-4 py-3">{{ code.min_amount ? price(code.min_amount) : '—' }}</td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 font-mono font-bold" dir="ltr" :data-label="t('panel.discounts.thCode')">{{ code.code }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.discounts.thType')">{{ typeLabel(code) }}</td>
+                            <td class="px-4 py-3" dir="ltr" :data-label="t('panel.discounts.thValue')">{{ valueLabel(code) }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.discounts.thMin')">{{ code.min_amount ? price(code.min_amount) : '—' }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.discounts.thUsed')">
                                 {{ num(code.used_count) }}
                                 <span v-if="code.max_uses"> / {{ num(code.max_uses) }}</span>
                             </td>
-                            <td class="px-4 py-3 text-xs text-muted-foreground">
+                            <td class="px-4 py-3 text-xs text-muted-foreground" :data-label="t('panel.discounts.thDeadline')">
                                 <span v-if="code.expires_at || code.starts_at" dir="ltr">
                                     {{ code.starts_at ?? '…' }} → {{ code.expires_at ?? '…' }}
                                 </span>
                                 <span v-else>{{ t('panel.discounts.noDeadline') }}</span>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.common.status')">
                                 <Badge :variant="code.is_active ? 'secondary' : 'outline'">
                                     {{ code.is_active ? t('panel.common.active') : t('panel.common.inactive') }}
                                 </Badge>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.common.actions')">
                                 <div class="flex items-center gap-1">
                                     <Button variant="ghost" size="icon" :aria-label="t('panel.common.edit')" @click="openEdit(code)">
                                         <Pencil class="size-4" />
