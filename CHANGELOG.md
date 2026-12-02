@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.41.0] - 2026-12-02
+
+### Added
+
+- **الگوی جدول→کارت موبایل:** پنج جدول داده‌ی داشبورد (خدمات، پرسنل، نوبت‌ها، کدهای تخفیف، کسب‌وکارها) زیر بریک‌پوینت `md` دیگر اسکرول افقی ندارند؛ هر ردیف به یک کارت تبدیل می‌شود و هر سلول عنوان خودش را از `data-label` می‌گیرد. پیاده‌سازی با CSS مشترک `.data-table` و propertyهای منطقی (RTL-safe برای fa/en/ar) است، مارک‌آپ دسکتاپ دست‌نخورده می‌ماند و خروجی E2E دسکتاپ تغییر معنایی ندارد.
+- **گیت تایپ‌چک فرانت در CI:** اسکریپت `npm run typecheck` (vue-tsc) به `package.json` و گام «Type check (vue-tsc)» به ورک‌فلوی CI اضافه شد؛ رگرسیون تایپ دیگر به بازبینی دستی تکیه ندارد.
+
+### Fixed
+
+- **`vue-tsc` از ۵۶ خطا به صفر** و به‌عنوان گیت دائمی: قرارداد پارامترهای `route()` در `types/ziggy.ts` با رفتار واقعی زِگی هم‌تراز شد (پذیرش id اسکالر و آرایه)، ورودی‌های نامعتبر `tsconfig.types` حذف و `resources/js/env.d.ts` درست جایگزین شد، `NavMain` به `NavItem` مشترک `@/types` مهاجرت کرد، تایپ `flash` با `usePage<SharedData>` اصلاح شد و mismatchهای کوچک در `TextLink`، `UserInfo` و breadcrumbs بسته شدند.
+- **دو باگ واقعی در مسیر تایپ‌چک:** دیسچرucture گم‌شده‌ی `isEn` در `Analytics.vue` موقع رندر heatmap خطای زمان اجرا (ReferenceError) می‌داد؛ و اینترفیس `PaymentSummary` فیلد `invoice_pdf_url` را که کنترلر واقعاً می‌فرستد نداشت (تایپ ناقص، دکمه‌ی فاکتور PDF در صفحه‌ی تأیید نوبت بدون تایپ بود).
+
 ## [1.40.0] - 2026-12-01
 
 ### Security

@@ -38,6 +38,7 @@ lockForUpdate روی رکورد پرسنل اضافه شد تا دو درخوا�
 ```bash
 php artisan test          # هر ۳۴۸ تست باید سبز باشد
 vendor/bin/phpstan analyse --memory-limit=1G   # PHPStan سطح ۶ — صفر خطا
+npm run typecheck         # vue-tsc — صفر خطا (گیت CI هم هست)
 vendor/bin/pint --test    # استایل Laravel Pint
 npm run lint:check        # ESLint — صفر خطا
 npm run format:check      # استایل Prettier
