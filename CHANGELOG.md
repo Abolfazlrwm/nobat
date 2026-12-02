@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.43.0] - 2026-12-02
+
+### Added
+
+- **دسترس‌پذیری اسکرین‌ریدر تقویم:** هر دکمه‌ی روز حالا `aria-label` با تاریخ کامل جلالی می‌دهد («پنجشنبه ۱۵ دی ۱۴۰۰» به‌جای یک عدد لخت) — با کلید `weekdaysLong` تازه در هر سه زبان (fa/en/ar)؛ روزِ امروز با `aria-current="date"` علامت خورده و سرستون‌های هفته نام کامل روز را به‌صورت tooltip می‌نشانند. سه تست کامپوننت جدید این قرارداد را قفل کرده‌اند.
+- **تست E2E ناوبری کیبورد تقویم** (`e2e/calendar.spec.ts`): مسیر واقعی مهمان در ویزارد رزرو کلینیک seed شده — فوکوس اولیه روی امروز، پرش هفته با `ArrowDown`، جهت RTL با `ArrowLeft`، چرخش ماه با `PageDown`/`PageUp` و انتخاب با `Enter` که سلول را انتخاب‌شده می‌کند و راهنمای «تاریخ را انتخاب کنید» را می‌بندد.
+
 ## [1.42.0] - 2026-12-02
 
 ### Added

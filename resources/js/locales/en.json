@@ -299,6 +299,15 @@
             "4": "We",
             "5": "Th",
             "6": "Fr"
+        },
+        "weekdaysLong": {
+            "0": "Saturday",
+            "1": "Sunday",
+            "2": "Monday",
+            "3": "Tuesday",
+            "4": "Wednesday",
+            "5": "Thursday",
+            "6": "Friday"
         }
     },
     "langSwitch": {
