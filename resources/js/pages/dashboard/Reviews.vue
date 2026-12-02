@@ -169,7 +169,13 @@ function saveReply(id: number): void {
                         </div>
 
                         <div class="flex gap-2">
-                            <Button v-if="review.is_approved" size="sm" variant="outline" class="gap-1" @click="startReply(review.id, review.reply)">
+                            <Button
+                                v-if="review.is_approved"
+                                size="sm"
+                                variant="outline"
+                                class="gap-1"
+                                @click="startReply(review.id, review.reply ?? null)"
+                            >
                                 <Pencil v-if="review.reply" class="size-4" />
                                 <MessageSquareReply v-else class="size-4" />
                                 {{ review.reply ? t('panel.reviews.replyEdit') : t('panel.reviews.replyButton') }}

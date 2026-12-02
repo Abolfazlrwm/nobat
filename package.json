@@ -3,6 +3,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "typecheck": "vue-tsc --noEmit",
         "production": "npm run build",
         "dev": "vite",
         "format": "prettier --write resources/",

@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import type { SharedData } from '@/types';
 import { usePage } from '@inertiajs/vue3';
 import { CheckCircle2, Info, X, XCircle } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
-const page = usePage<{ props: { flash: { success?: string; error?: string; info?: string } } }>();
+const page = usePage<SharedData>();
 
 const dismissed = ref<string[]>([]);
 
