@@ -206,6 +206,7 @@ vendor/bin/pint --test
 - [x] **v1.39** — outgoing webhooks: fan out 4 events to each business's registered URLs with HMAC-SHA256 signing, delivery history, 5 attempts with backoff and manual redelivery — signature verification guide in [`docs/API.md`](docs/API.md)
 - [x] **v1.40** — security & performance hardening: a `NOBAT_TRUST_CF_IP` gate on IP pinning, throttles on the payment callback and open guest routes, `is_active` guards on the waitlist and media streaming, masked SMS numbers in logs; SQL aggregation for analytics/reports/dashboard, a composite customer index, cursor-streamed CSV exports and N+1 fixes; UX: validation errors surface in panel dialogs, a shared `ConfirmDialog` replacing native `confirm()`, icon-button a11y labels and dead-code cleanup
 - [x] **v1.41** — frontend type health: `vue-tsc` from 56 errors to zero behind a permanent CI gate; a table → card mobile pattern for the five dashboard data tables (no sideways scroll, RTL-safe); and two real bugs caught on the way — the missing `isEn` destructure (a ReferenceError in the analytics heatmap) and the incomplete `invoice_pdf_url` type on the PDF invoice
+- [x] **v1.42** — full keyboard navigation in the Jalali date picker: RTL-aware arrow/Home/End movement, `PageUp`/`PageDown` months and `Shift` years via a roving tabindex that stops on disabled days (+8 Vitest component tests); sessions encrypted at rest by default (`session.encrypt`) with a Feature test
 
 Have an idea? Open a [feature request](../../issues/new?template=feature_request.yml).
 

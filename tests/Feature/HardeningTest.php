@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Invoice;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 
 it('stamps the security header set on web responses', function () {
@@ -126,4 +128,37 @@ it('rate-limits the login endpoint', function () {
         'email' => 'someone@example.com',
         'password' => 'not-the-right-password',
     ])->assertTooManyRequests();
+});
+
+it('encrypts the session payload at rest', function () {
+    // The default test env uses the array driver, which has no "at rest"
+    // representation; exercise the real database store so the assertion
+    // runs against the exact bytes Laravel persists.
+    config([
+        'session.driver' => 'database',
+        'session.table' => 'sessions',
+        'session.connection' => null,
+    ]);
+
+    Schema::dropIfExists('sessions');
+    Schema::create('sessions', function ($table) {
+        $table->string('id')->primary();
+        $table->foreignId('user_id')->nullable()->index();
+        $table->string('ip_address', 45)->nullable();
+        $table->text('user_agent')->nullable();
+        $table->longText('payload');
+        $table->integer('last_activity')->index();
+    });
+
+    $this->get('/'); // boot a web session
+    session(['nobat_probe' => 'plaintext-marker']);
+    session()->save();
+
+    $row = DB::table('sessions')->latest('last_activity')->first();
+
+    expect($row)->not->toBeNull()
+        ->and($row->payload)->not->toContain('plaintext-marker')
+        ->and($row->payload)->not->toContain('nobat_probe')
+        // encrypted payloads are opaque base64 — not plain PHP serialization
+        ->and(str_starts_with($row->payload, 'a:'))->toBeFalse();
 });

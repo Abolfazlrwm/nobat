@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.42.0] - 2026-12-02
+
+### Added
+
+- **ناوبری کامل کیبورد در `JalaliDatePicker`:** گرید روزها با الگوی roving tabindex کار می‌کند — کلیدهای جهت‌دار حرکت روز/هفته (با جهت درست در RTL و LTR)، `Home`/`End` لبه‌ی سطر، `PageUp`/`PageDown` تغییر ماه، `Shift+PageUp`/`Shift+PageDown` تغییر سال و `Enter` انتخاب. کرسر هرگز روی روز غیرفعال نمی‌نشیند و در مرز `minDate`/`maxDate` متوقف می‌شود؛ عبور از مرز ماه/سال با حساب جلالی درست انجام می‌شود. هشت تست کامپوننت جدید (Vitest + happy-dom) این رفتار را قفل کرده‌اند.
+- **رمزشدن سشن در حالت سکون (`session.encrypt`):** پیش‌فرض `config/session.php` از `false` به `true` تغییر کرد و `.env.example` هم صراحتاً `SESSION_ENCRYPT=true` می‌نویسد؛ payload سشن دیگر به‌صورت متن serialize شده‌ی PHP در جدول/فایل سشن ذخیره نمی‌شود. یک تست Feature جدید با درایور دیتابیس واقعی می‌دهد که payload حاوی هیچ کلید یا مقدار متنی نیست.
+
 ## [1.41.0] - 2026-12-02
 
 ### Added
