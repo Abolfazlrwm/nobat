@@ -148,4 +148,38 @@ describe('JalaliDatePicker keyboard grid', () => {
 
         expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([target]);
     });
+
+    it('announces the full Jalali date on each day button (aria-label)', () => {
+        const wrapper = mountPicker();
+
+        // Same formula as the component: the weekday the month starts on,
+        // then the day offset — no hardcoded weekday assumptions.
+        const g = toGregorian(1400, 10, 1);
+        const monthStart = (new Date(g.gy, g.gm - 1, g.gd).getDay() + 1) % 7;
+        const expectedWeekday = (monthStart + 15 - 1) % 7;
+
+        const selected = wrapper.find(`button[data-iso="${DAY}"]`);
+        expect(selected.attributes('aria-label')).toBe(`calendar.weekdaysLong.${expectedWeekday} 15 calendar.months.9 1400`);
+    });
+
+    it('marks today with aria-current="date"', () => {
+        const todayJ = toJalaali(new Date());
+        const todayIso = iso(todayJ.jy, todayJ.jm, todayJ.jd);
+        const wrapper = mountPicker({ modelValue: todayIso });
+
+        const todayBtn = wrapper.find(`button[data-iso="${todayIso}"]`);
+        expect(todayBtn.attributes('aria-current')).toBe('date');
+        expect(todayBtn.attributes('aria-label')).not.toBe('');
+
+        const other = dayButtons(wrapper).find((b) => b.attributes('data-iso') !== todayIso)!;
+        expect(other.attributes('aria-current')).toBeUndefined();
+    });
+
+    it('exposes the full weekday name on the column headers (title)', () => {
+        const wrapper = mountPicker();
+
+        const titled = wrapper.findAll('span[title^="calendar.weekdaysLong."]');
+        expect(titled).toHaveLength(7);
+        expect(titled[5].attributes('title')).toBe('calendar.weekdaysLong.5'); // پنجشنبه
+    });
 });

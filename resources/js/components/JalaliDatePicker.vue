@@ -63,6 +63,8 @@ const nextIcon = computed(() => (isEn.value ? ChevronRight : ChevronLeft));
 interface DayCell {
     day: number;
     iso: string;
+    /** 0 = Saturday … 6 = Friday, matching the weekdays catalog. */
+    weekdayIndex: number;
     disabled: boolean;
     isToday: boolean;
     isSelected: boolean;
@@ -72,7 +74,7 @@ const days = computed<DayCell[]>(() => {
     const cells: DayCell[] = [];
 
     for (let i = 0; i < firstWeekdayIndex.value; i++) {
-        cells.push({ day: 0, iso: '', disabled: true, isToday: false, isSelected: false });
+        cells.push({ day: 0, iso: '', weekdayIndex: 0, disabled: true, isToday: false, isSelected: false });
     }
 
     for (let day = 1; day <= monthLength.value; day++) {
@@ -83,6 +85,7 @@ const days = computed<DayCell[]>(() => {
         cells.push({
             day,
             iso,
+            weekdayIndex: (firstWeekdayIndex.value + day - 1) % 7,
             disabled: isOutOfSelectionRange(iso),
             isToday,
             isSelected: props.modelValue === iso,
@@ -93,6 +96,18 @@ const days = computed<DayCell[]>(() => {
 });
 
 const weekdayHeaders = computed(() => [0, 1, 2, 3, 4, 5, 6].map((i) => t(`calendar.weekdays.${i}`)));
+
+/**
+ * What a screen reader announces for a day: full weekday + Jalali date,
+ * e.g. "پنجشنبه ۱۵ دی ۱۴۰۰" — a bare "15" would be meaningless.
+ */
+function cellAriaLabel(cell: DayCell): string {
+    if (cell.day === 0) return '';
+
+    return [t(`calendar.weekdaysLong.${cell.weekdayIndex}`), num(cell.day), t(`calendar.months.${viewMonth.value - 1}`), num(viewYear.value)].join(
+        ' ',
+    );
+}
 
 function isOutOfSelectionRange(iso: string): boolean {
     if (props.minDate && iso < props.minDate) return true;
@@ -283,7 +298,7 @@ function onGridKeydown(event: KeyboardEvent): void {
         </div>
 
         <div class="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground">
-            <span v-for="(name, index) in weekdayHeaders" :key="index" class="py-1">{{ name }}</span>
+            <span v-for="(name, index) in weekdayHeaders" :key="index" class="py-1" :title="t('calendar.weekdaysLong.' + index)">{{ name }}</span>
         </div>
 
         <div ref="gridRef" class="grid grid-cols-7 gap-1" @keydown="onGridKeydown">
@@ -294,6 +309,8 @@ function onGridKeydown(event: KeyboardEvent): void {
                 :data-iso="cell.iso"
                 :disabled="cell.disabled || cell.day === 0"
                 :tabindex="cell.day !== 0 && index === cursorIndex ? 0 : -1"
+                :aria-label="cellAriaLabel(cell)"
+                :aria-current="cell.isToday ? 'date' : undefined"
                 :class="
                     cn(
                         'flex h-9 items-center justify-center rounded-md text-sm transition-colors',
