@@ -228,7 +228,7 @@ function submitReschedule() {
                         </div>
                         <div class="flex items-center justify-between">
                             <dt class="text-muted-foreground">{{ t('booking.amount') }}</dt>
-                            <dd class="font-medium" :class="appointment.discount_amount && 'line-through opacity-70'">
+                            <dd class="font-medium" :class="appointment.discount_amount ? 'line-through opacity-70' : ''">
                                 {{ price(appointment.service.price) }}
                             </dd>
                         </div>

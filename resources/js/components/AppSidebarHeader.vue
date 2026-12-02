@@ -4,10 +4,15 @@ import ThemeToggle from '@/components/ThemeToggle.vue';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItemType } from '@/types';
+import { computed } from 'vue';
 
-defineProps<{
+const props = defineProps<{
     breadcrumbs?: BreadcrumbItemType[];
 }>();
+
+// The prop is optional (some layouts do not pass it); fall back to an
+// empty trail so the template never dereferences undefined.
+const items = computed(() => props.breadcrumbs ?? []);
 </script>
 
 <template>
@@ -16,12 +21,12 @@ defineProps<{
     >
         <div class="flex items-center gap-2">
             <SidebarTrigger class="-ml-1" />
-            <template v-if="breadcrumbs.length > 0">
+            <template v-if="items.length > 0">
                 <Breadcrumb>
                     <BreadcrumbList>
-                        <template v-for="(item, index) in breadcrumbs" :key="index">
+                        <template v-for="(item, index) in items" :key="index">
                             <BreadcrumbItem>
-                                <template v-if="index === breadcrumbs.length - 1">
+                                <template v-if="index === items.length - 1">
                                     <BreadcrumbPage>{{ item.title }}</BreadcrumbPage>
                                 </template>
                                 <template v-else>
@@ -30,7 +35,7 @@ defineProps<{
                                     </BreadcrumbLink>
                                 </template>
                             </BreadcrumbItem>
-                            <BreadcrumbSeparator v-if="index !== breadcrumbs.length - 1" />
+                            <BreadcrumbSeparator v-if="index !== items.length - 1" />
                         </template>
                     </BreadcrumbList>
                 </Breadcrumb>

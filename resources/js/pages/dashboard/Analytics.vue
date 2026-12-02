@@ -35,7 +35,7 @@ const props = defineProps<{
     heatmap: AnalyticsHeatCell[];
 }>();
 
-const { t, num, price, weekdayShort, isFa, isAr } = useLocale();
+const { t, num, price, weekdayShort, isFa, isAr, isEn } = useLocale();
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: t('panel.dashboard.title'), href: '/dashboard' },

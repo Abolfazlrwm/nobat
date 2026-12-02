@@ -19,7 +19,7 @@ defineProps<{
 
 const { t } = useLocale();
 
-const form = useForm({
+const form = useForm<{ email: string; password: string; remember: boolean }>({
     email: '',
     password: '',
     remember: false,

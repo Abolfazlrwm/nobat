@@ -9,19 +9,6 @@ import { ZiggyVue } from 'ziggy-js';
 import { initializeTheme } from './composables/useAppearance';
 import { i18n } from './i18n';
 
-// Extend ImportMeta interface for Vite...
-declare module 'vite/client' {
-    interface ImportMetaEnv {
-        readonly VITE_APP_NAME: string;
-        [key: string]: string | boolean | undefined;
-    }
-
-    interface ImportMeta {
-        readonly env: ImportMetaEnv;
-        readonly glob: <T>(pattern: string) => Record<string, () => Promise<T>>;
-    }
-}
-
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 createInertiaApp({
@@ -38,12 +25,13 @@ createInertiaApp({
         if (sentryDsn) {
             const sentryEnvironment = String(import.meta.env.VITE_SENTRY_ENVIRONMENT ?? '');
 
+            // sendDefaultPii is not a v11 option; PII (cookies, headers,
+            // user ids) stays off by default in Sentry v11.
             Sentry.init({
                 app,
                 dsn: sentryDsn,
                 release: `nobat-js@${String(import.meta.env.VITE_APP_VERSION ?? 'dev')}`,
                 environment: sentryEnvironment || undefined,
-                sendDefaultPii: false,
             });
         }
 

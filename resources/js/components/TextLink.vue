@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 
+// Inertia's HTTP verbs for the Link method prop.
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
+
 interface Props {
     href: string;
-    tabindex?: number;
-    method?: string;
+    tabindex?: number | string;
+    method?: Method;
     as?: string;
 }
 
