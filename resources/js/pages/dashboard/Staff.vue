@@ -101,7 +101,7 @@ function confirmDestroy(): void {
             </div>
 
             <div class="overflow-x-auto rounded-xl border bg-background">
-                <table class="w-full text-sm">
+                <table class="data-table w-full text-sm">
                     <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.staff.thName') }}</th>
@@ -113,18 +113,18 @@ function confirmDestroy(): void {
                     </thead>
                     <tbody>
                         <tr v-for="member in staff" :key="member.id" class="border-b last:border-0">
-                            <td class="px-4 py-3 font-medium">{{ member.name }}</td>
-                            <td class="px-4 py-3">{{ member.specialty ?? '—' }}</td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 font-medium" :data-label="t('panel.staff.thName')">{{ member.name }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.staff.thSpecialty')">{{ member.specialty ?? '—' }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.staff.thAccount')">
                                 <Badge v-if="member.has_account" variant="secondary">{{ t('panel.common.has') }}</Badge>
                                 <span v-else class="text-muted-foreground">—</span>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.common.status')">
                                 <Badge :variant="member.is_active ? 'secondary' : 'outline'">
                                     {{ member.is_active ? t('panel.common.active') : t('panel.common.inactive') }}
                                 </Badge>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.common.actions')">
                                 <div class="flex items-center gap-1">
                                     <Button variant="ghost" size="icon" :aria-label="t('panel.common.edit')" @click="openEdit(member)">
                                         <Pencil class="size-4" />

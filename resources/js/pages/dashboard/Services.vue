@@ -105,7 +105,7 @@ function confirmDestroy(): void {
             </div>
 
             <div class="overflow-x-auto rounded-xl border bg-background">
-                <table class="w-full text-sm">
+                <table class="data-table w-full text-sm">
                     <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.services.thName') }}</th>
@@ -117,15 +117,17 @@ function confirmDestroy(): void {
                     </thead>
                     <tbody>
                         <tr v-for="service in services" :key="service.id" class="border-b last:border-0">
-                            <td class="px-4 py-3 font-medium">{{ service.name }}</td>
-                            <td class="px-4 py-3">{{ t('panel.common.minutes', { n: num(service.duration_minutes) }) }}</td>
-                            <td class="px-4 py-3">{{ price(service.price) }}</td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 font-medium" :data-label="t('panel.services.thName')">{{ service.name }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.services.thDuration')">
+                                {{ t('panel.common.minutes', { n: num(service.duration_minutes) }) }}
+                            </td>
+                            <td class="px-4 py-3" :data-label="t('panel.services.thPrice')">{{ price(service.price) }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.common.status')">
                                 <Badge :variant="service.is_active ? 'secondary' : 'outline'">
                                     {{ service.is_active ? t('panel.common.active') : t('panel.common.inactive') }}
                                 </Badge>
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.common.actions')">
                                 <div class="flex items-center gap-1">
                                     <Button variant="ghost" size="icon" :aria-label="t('panel.common.edit')" @click="openEdit(service)">
                                         <Pencil class="size-4" />

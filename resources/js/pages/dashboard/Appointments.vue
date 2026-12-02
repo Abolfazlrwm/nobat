@@ -93,7 +93,7 @@ function setStatus(appointment: AppointmentItem, status: string): void {
             </div>
 
             <div class="overflow-x-auto rounded-xl border bg-background">
-                <table class="w-full text-sm">
+                <table class="data-table w-full text-sm">
                     <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
                         <tr>
                             <th class="px-4 py-3 font-medium">{{ t('panel.appointments.customer') }}</th>
@@ -106,17 +106,19 @@ function setStatus(appointment: AppointmentItem, status: string): void {
                     </thead>
                     <tbody>
                         <tr v-for="appointment in appointments.data" :key="appointment.id" class="border-b last:border-0">
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.appointments.customer')">
                                 <div class="font-medium">{{ appointment.customer_name }}</div>
                                 <div class="text-xs text-muted-foreground" dir="ltr">{{ num(appointment.customer_phone) }}</div>
                             </td>
-                            <td class="px-4 py-3">{{ appointment.service_name }}</td>
-                            <td class="px-4 py-3">{{ appointment.staff_name }}</td>
-                            <td class="px-4 py-3 text-xs" dir="ltr">{{ dateTime(appointment.starts_at) }}</td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.appointments.service')">{{ appointment.service_name }}</td>
+                            <td class="px-4 py-3" :data-label="t('panel.appointments.staff')">{{ appointment.staff_name }}</td>
+                            <td class="px-4 py-3 text-xs" dir="ltr" :data-label="t('panel.appointments.time')">
+                                {{ dateTime(appointment.starts_at) }}
+                            </td>
+                            <td class="px-4 py-3" :data-label="t('panel.appointments.status')">
                                 <StatusBadge :status="appointment.status" :label="statusLabel(appointment.status, appointment.status_label)" />
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3" :data-label="t('panel.appointments.actions')">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger as-child>
                                         <Button variant="ghost" size="icon" :aria-label="t('panel.appointments.actions')">

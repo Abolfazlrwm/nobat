@@ -172,3 +172,51 @@ html[dir='ltr'] body {
         0 0 10px hsl(var(--primary) / 0.6),
         0 0 5px hsl(var(--primary) / 0.6) !important;
 }
+
+/* Table → card pattern (mobile): below the md breakpoint, dashboard tables
+   render as stacked cards instead of a sideways-scrolling grid. thead is
+   hidden and every cell prints its data-label inline. Logical properties
+   keep the layout RTL-safe (fa/en/ar). Desktop (md+) is untouched. */
+@media (max-width: 767px) {
+    .data-table thead {
+        display: none;
+    }
+
+    .data-table tbody tr {
+        display: block;
+        border-block-end: 1px solid hsl(var(--border));
+        padding-block: 0.5rem;
+    }
+
+    .data-table tbody tr:last-child {
+        border-block-end: 0;
+    }
+
+    .data-table tbody td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        border: 0;
+        padding-block: 0.25rem;
+        padding-inline: 1rem;
+        text-align: start;
+    }
+
+    .data-table tbody td::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        font-weight: 500;
+        color: hsl(var(--muted-foreground));
+    }
+
+    /* Cells without a data-label (the empty-state row) render centered,
+       without a pseudo-element title. */
+    .data-table tbody td:not([data-label]) {
+        justify-content: center;
+    }
+
+    .data-table tbody td:not([data-label])::before {
+        content: none;
+    }
+}
