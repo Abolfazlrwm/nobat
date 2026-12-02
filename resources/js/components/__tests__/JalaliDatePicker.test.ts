@@ -1,0 +1,151 @@
+// @vitest-environment happy-dom
+import JalaliDatePicker from '@/components/JalaliDatePicker.vue';
+import { parseLocal, toDateString, toGregorian, toJalaali } from '@/lib/persian';
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// The component pulls the locale from vue-i18n; stub it so the grid renders
+// deterministically in RTL (fa) mode.
+vi.mock('@/composables/useLocale', () => ({
+    useLocale: () => ({
+        t: (key: string) => key,
+        isEn: { value: false },
+        num: (value: string | number) => String(value),
+    }),
+}));
+
+/** Gregorian ISO date for a Jalali (year, month, day) triple. */
+function iso(jy: number, jm: number, jd: number): string {
+    const g = toGregorian(jy, jm, jd);
+
+    return toDateString(new Date(g.gy, g.gm - 1, g.gd));
+}
+
+const DAY = iso(1400, 10, 15); // Dey 1400 — a fixed 30-day month
+
+// Keyboard tests need real focus, so every mount attaches to the document
+// and is torn down again after the test.
+let wrapper: VueWrapper<any> | null = null;
+const mountPicker = (props: Record<string, unknown> = {}) => {
+    wrapper = mount(JalaliDatePicker, { props: { modelValue: DAY, ...props }, attachTo: document.body });
+
+    return wrapper;
+};
+
+afterEach(() => {
+    wrapper?.unmount();
+    wrapper = null;
+});
+
+const dayButtons = (wrapper: VueWrapper<any>) => wrapper.findAll('button[data-iso]').filter((b) => b.attributes('data-iso') !== '');
+
+// data-iso attributes carry Gregorian ISO strings; assert in Jalali space.
+const jalaaliOf = (isoDate: string) => toJalaali(parseLocal(isoDate));
+
+const monthLabel = (wrapper: VueWrapper<any>) =>
+    wrapper
+        .findAll('div')
+        .find((d) => /^calendar\.months\.\d+ \d+$/.test(d.text().trim()))
+        ?.text() ?? '';
+
+const focusedIso = () => (document.activeElement as HTMLElement | null)?.getAttribute('data-iso') ?? null;
+
+async function press(wrapper: VueWrapper<any>, fromIso: string, key: string, options: Record<string, unknown> = {}) {
+    const button = wrapper.find(`button[data-iso="${fromIso}"]`);
+    (button.element as HTMLElement).focus();
+    button.trigger('keydown', { key, ...options });
+    await new Promise((resolve) => setTimeout(resolve, 0)); // let nextTick focus run
+}
+
+describe('JalaliDatePicker keyboard grid', () => {
+    it('renders one button per day of the Jalali month with the selection marked', () => {
+        const wrapper = mountPicker();
+
+        expect(dayButtons(wrapper)).toHaveLength(30); // Dey always has 30 days
+        const selected = dayButtons(wrapper).find((b) => b.classes().includes('bg-primary'));
+        expect(selected?.attributes('data-iso')).toBe(DAY);
+    });
+
+    it('gives exactly one day in the Tab order (roving tabindex on the cursor)', () => {
+        const wrapper = mountPicker();
+
+        const tabbable = dayButtons(wrapper).filter((b) => b.attributes('tabindex') === '0');
+        expect(tabbable).toHaveLength(1);
+        expect(tabbable[0].attributes('data-iso')).toBe(DAY); // cursor anchors on the selection
+    });
+
+    it('moves the cursor with arrows — left is the next day in RTL', async () => {
+        const wrapper = mountPicker();
+
+        await press(wrapper, DAY, 'ArrowLeft');
+        expect(focusedIso()).toBe(iso(1400, 10, 16));
+
+        await press(wrapper, iso(1400, 10, 16), 'ArrowRight');
+        expect(focusedIso()).toBe(iso(1400, 10, 15));
+
+        await press(wrapper, DAY, 'ArrowDown');
+        expect(focusedIso()).toBe(iso(1400, 10, 22));
+    });
+
+    it('rolls over month boundaries when the cursor leaves the grid edge', async () => {
+        const edge = iso(1400, 10, 30);
+        const wrapper = mountPicker({ modelValue: edge });
+
+        await press(wrapper, edge, 'ArrowLeft');
+        expect(focusedIso()).toBe(iso(1400, 11, 1));
+        expect(monthLabel(wrapper)).toBe('calendar.months.10 1400');
+    });
+
+    it('jumps to the week row edges with Home and End', async () => {
+        const wrapper = mountPicker();
+
+        await press(wrapper, DAY, 'Home');
+        const homeJ = jalaaliOf(focusedIso()!);
+        expect(homeJ).toMatchObject({ jy: 1400, jm: 10 });
+        expect(homeJ.jd).toBeLessThan(15); // the 15th is never a row start in this month
+
+        await press(wrapper, focusedIso()!, 'End');
+        const endJ = jalaaliOf(focusedIso()!);
+        expect(endJ).toMatchObject({ jy: 1400, jm: 10 }); // rows never spill across months
+        expect(endJ.jd).toBe(homeJ.jd + 6);
+    });
+
+    it('flips months with PageUp/PageDown and clamps onto short months', async () => {
+        const bahman30 = iso(1400, 11, 30);
+        const wrapper = mountPicker({ modelValue: bahman30 });
+
+        await press(wrapper, bahman30, 'PageDown');
+        // Esfand 1400 has 29 days — the cursor clamps to the 29th
+        expect(focusedIso()).toBe(iso(1400, 12, 29));
+        expect(monthLabel(wrapper)).toBe('calendar.months.11 1400');
+
+        await press(wrapper, iso(1400, 12, 29), 'PageUp');
+        // The day value is kept (standard picker behavior) — 29 of Esfand
+        // becomes 29 of Bahman, not the clamped-away 30th.
+        expect(focusedIso()).toBe(iso(1400, 11, 29));
+        expect(monthLabel(wrapper)).toBe('calendar.months.10 1400');
+    });
+
+    it('never moves the cursor onto a day outside the min/max range', async () => {
+        const max = iso(1400, 10, 20);
+        const wrapper = mountPicker({ maxDate: max });
+
+        for (let i = 0; i < 5; i++) {
+            await press(wrapper, focusedIso() ?? DAY, 'ArrowLeft');
+        }
+        expect(focusedIso()).toBe(max); // cursor stops at the edge
+
+        await press(wrapper, max, 'ArrowLeft'); // one more attempt — still blocked
+        expect(focusedIso()).toBe(max);
+    });
+
+    it('emits the selected ISO date when a day is clicked', async () => {
+        const wrapper = mountPicker();
+        const target = iso(1400, 10, 21);
+
+        await wrapper.find(`button[data-iso="${target}"]`).trigger('click');
+
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([target]);
+    });
+});
