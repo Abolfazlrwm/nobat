@@ -40,27 +40,34 @@ Demo accounts (password for all: `password`):
 
 ---
 
-## 🖼️ Screenshots
+## Product tour
 
-| Live landing | Admin dashboard |
+The gallery prioritizes real product screens already present in the repository. It focuses on the main customer journey and the operational tools rather than decorative concept mockups.
+
+| Customer experience | Business workspace |
 |:---:|:---:|
-| ![Nobat home](docs/screenshots/home.png) | ![Admin dashboard](docs/screenshots/dashboard.png) |
-| **4-step booking wizard** | **ZarinPal sandbox gateway** |
-| ![Booking wizard](docs/screenshots/booking-wizard.png) | ![ZarinPal payment gateway](docs/screenshots/zarinpal.png) |
-| **Booking confirmation + calendar export (iCal)** | **⭐ Customer ratings & reviews** |
-| ![Booking confirmation and payment](docs/screenshots/payment.png) | ![Business ratings and reviews](docs/screenshots/business-reviews-full.png) |
-| **📈 Sales reports with CSV export** | **🗣️ Review moderation** |
-| ![Sales reports](docs/screenshots/reports.png) | ![Review moderation](docs/screenshots/reviews-moderation.png) |
-| **🌍 The English experience (LTR, Inter typeface)** | **🔐 Demo sign-in in English** |
-| ![English landing](docs/screenshots/home-en.png) | ![English sign-in](docs/screenshots/login-en.png) |
-| **🎟️ Discount code management (v1.7.0)** | **📊 Analytics dashboard (v1.8.0)** |
-| ![Discount codes](docs/screenshots/discounts.png) | ![Analytics dashboard](docs/screenshots/analytics.png) |
-| **⏳ The waitlist board** | |
-| ![Waitlist board](docs/screenshots/waitlist.png) | |
-| **🖼️ The photo gallery (v1.14.0)** | **🌐 The bilingual panels — gallery in English (LTR)** |
-| ![Photo gallery](docs/screenshots/gallery.png) | ![English gallery page](docs/screenshots/dashboard-en.png) |
-| **🗓️ The visual panel calendar — the working month at a glance (v1.34.0)** | **📱 The reception booking QR (v1.35.0)** |
-| ![Visual panel calendar](docs/screenshots/calendar.png) | ![Reception booking QR](docs/screenshots/qr.png) |
+| **Public landing and business directory** | **Business dashboard** |
+| ![Nobat home](docs/screenshots/home.png) | ![Business dashboard](docs/screenshots/dashboard.png) |
+| **Jalali booking flow** | **Availability calendar** |
+| ![Booking wizard](docs/screenshots/booking-wizard.png) | ![Calendar](docs/screenshots/calendar.png) |
+| **Booking confirmation and payment** | **Business analytics** |
+| ![Booking confirmation](docs/screenshots/payment.png) | ![Analytics dashboard](docs/screenshots/analytics.png) |
+
+<details>
+<summary>Explore more screens</summary>
+
+| Area | Screenshot |
+|:---|:---:|
+| Sales reports | ![Sales reports](docs/screenshots/reports.png) |
+| Customer management | ![Customers](docs/screenshots/customers.png) |
+| Waitlist | ![Waitlist](docs/screenshots/waitlist.png) |
+| Discount management | ![Discounts](docs/screenshots/discounts.png) |
+| Review moderation | ![Review moderation](docs/screenshots/reviews-moderation.png) |
+| Business gallery | ![Gallery](docs/screenshots/gallery.png) |
+| English dashboard | ![English dashboard](docs/screenshots/dashboard-en.png) |
+| Reception booking QR | ![Booking QR](docs/screenshots/qr.png) |
+
+</details>
 
 ---
 
