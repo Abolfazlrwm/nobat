@@ -36,19 +36,22 @@ false می‌شود — مونیتور uptime خود را روی همین فیل
 
 ## ۲. صف (Queue)
 
-- دمو: از 1.31.0 با `QUEUE_CONNECTION=database` می‌چرخد و اسکریپت بوتِ
-  demo-entrypoint ورکرِ صف را کنارِ شِدولر بالا می‌آورد — همان ریلِ
-  پروداکت، بدون Redis. توسعه‌ی محلی با `sync` همه‌چیز را در همان request
-  اجرا می‌کند و ورکر نمی‌خواهد.
-- **پروداکت:** `QUEUE_CONNECTION=database` (بدون وابستگی به Redis) و یک ورکر
-  دائمی:
+- **دموی Render:** فایل `render.yaml` عمداً `QUEUE_CONNECTION=sync` می‌گذارد؛
+  jobها در همان درخواست اجرا می‌شوند و worker جداگانه‌ای لازم نیست. اسکریپت
+  `docker/demo-entrypoint.sh` فقط وقتی درایور صف `sync` نباشد worker را بالا می‌آورد.
+  زمان‌بند همچنان کنار وب‌سرور اجرا می‌شود تا holdهای پرداخت منقضی آزاد شوند.
+- **Docker Compose:** نمونه‌ی `.env.docker.example` از `QUEUE_CONNECTION=redis`
+  استفاده می‌کند و سرویس `worker` در `docker-compose.yml` صف Redis را مصرف می‌کند.
+  پس از استقرار، worker را با `docker compose exec app php artisan queue:restart`
+  به‌صورت graceful راه‌اندازی مجدد کنید.
+- **استقرار بدون Redis:** می‌توانید `QUEUE_CONNECTION=database` را انتخاب کنید؛
+  جدول‌های صف باید با migrationهای استاندارد Laravel ساخته شوند و یک worker دائمی
+  با دستور زیر اجرا شود:
   ```
   php artisan queue:work database --tries=3 --backoff=5 --max-time=3600
   ```
-  (تحت systemd یا یک Background Worker. `--max-time` باعث می‌شود ورکر هر ساعت
-  با آرامش ری‌استارت شود تا نشت حافظه جمع شود.)
-- جدول‌های صف با migrationهای استاندارد لاراول ساخته می‌شوند (`queue:tables`
-  در استقرار اول).
+  `--max-time` باعث می‌شود worker هر ساعت برای آزادسازی حافظه خارج شود و
+  process manager آن را دوباره بالا بیاورد.
 - **پیامک‌های OTP هم روی همین صف** (`SendOtpSms`) — یعنی با `QUEUE_CONNECTION=sync`
   کد در همان request پیامک می‌شود (مناسب دمو)؛ در پروداکت با `database` صف می‌شود
   و خودش را تا سه بار با backoff ۳۰/۱۲۰ ثانیه تلاش می‌کند. سقفِ نرخ درخواستِ کد
@@ -124,7 +127,7 @@ false می‌شود — مونیتور uptime خود را روی همین فیل
 
 - [ ] `APP_ENV=production`، `APP_DEBUG=false`، `APP_URL` واقعی
 - [ ] `APP_KEY` ماندگار (نه تولیدشده در boot — دموی فعلی عمداً برعکس است)
-- [ ] دیتابیس MySQL/Postgres و `QUEUE_CONNECTION=database`
+- [ ] دیتابیس پایدار (MySQL/Postgres) و درایور صف متناسب با زیرساخت؛ در نمونه Docker Compose مقدار `redis` است و برای استقرار بدون Redis می‌توان `database` را به‌همراه worker انتخاب کرد
 - [ ] مهاجرت‌ها: `php artisan migrate --force` — **هرگز `db:seed` در پروداکت**
       (seedها فقط حساب‌های دمو می‌سازند)
 - [ ] زمان‌بند فعال (cron یا worker) و `/health` سبز
