@@ -12,7 +12,7 @@
 
 ## ۱. حالت توسعه (لوکال)
 
-پیش‌نیاز: PHP 8.4+, Composer, Node 20+
+پیش‌نیاز: PHP 8.4+, Composer, Node 22+
 
 ```bash
 git clone https://github.com/Abolfazlrwm/nobat.git && cd nobat
