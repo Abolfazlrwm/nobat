@@ -17,7 +17,7 @@
 
 <p align="center"><sub>فارسی — <a href="README.en.md">English README</a> 🌍</sub></p>
 
-<p align="center"><img src="assets/demo.gif" alt="demo" width="100%"></p>
+<p align="center"><img src="docs/screenshots/home.png" alt="Nobat booking platform — live product interface" width="100%"></p>
 
 
 ---
@@ -43,28 +43,34 @@
 
 ---
 
-## 🖼️ نمای پروژه
+## نمای محصول
 
-| صفحه اصلی — لندینگ زنده | داشبورد مدیریت |
+تصاویر زیر از رابط کاربری موجود در مخزن انتخاب شده‌اند؛ به‌جای موکاپ تزئینی یا تصویرسازی مفهومی، روی جریان‌های واقعی محصول تمرکز دارند.
+
+| تجربه مشتری | فضای مدیریت |
 |:---:|:---:|
+| **صفحه معرفی و فهرست کسب‌وکارها** | **داشبورد مدیر کسب‌وکار** |
 | ![صفحه اصلی نوبت](docs/screenshots/home.png) | ![داشبورد مدیریت](docs/screenshots/dashboard.png) |
-| **ویزارد رزرو ۴ مرحله‌ای** | **درگاه پرداخت زرین‌پال (سندباکس واقعی)** |
-| ![ویزارد رزرو](docs/screenshots/booking-wizard.png) | ![درگاه پرداخت زرین‌پال](docs/screenshots/zarinpal.png) |
-| **تأیید نوبت + افزودن به تقویم (iCal)** | **⭐ امتیاز و نظرات مشتریان** |
-| ![تأیید نوبت و پرداخت](docs/screenshots/payment.png) | ![امتیاز و نظرات کسب‌وکار](docs/screenshots/business-reviews-full.png) |
-| **📈 گزارش‌های فروش با خروجی CSV** | **🗣️ صفحه مدیریت نظرات** |
-| ![گزارش‌های فروش](docs/screenshots/reports.png) | ![مدیریت نظرات](docs/screenshots/reviews-moderation.png) |
-| **🌍 تجربه‌ی انگلیسی (LTR با فونت Inter)** | **🔐 ورود دمو به انگلیسی** |
-| ![نسخه‌ی انگلیسی لندینگ](docs/screenshots/home-en.png) | ![ورود به انگلیسی](docs/screenshots/login-en.png) |
-| **🎟️ مدیریت کدهای تخفیف (نسخه ۱.۷.۰)** | **📊 داشبورد تحلیل (نسخه ۱.۸.۰)** |
-| ![کدهای تخفیف](docs/screenshots/discounts.png) | ![داشبورد تحلیل](docs/screenshots/analytics.png) |
-| **⏳ برد لیست انتظار** | **👥 کتاب مشتری‌ها (نسخه ۱.۱۳.۰)** |
-| ![لیست انتظار](docs/screenshots/waitlist.png) | ![پنل مشتری‌ها](docs/screenshots/customers.png) |
-| ![پروفایل مشتری](docs/screenshots/customers-profile.png) | |
-| **🖼️ گالری تصاویر کسب‌وکار (نسخه ۱.۱۴.۰)** | **🌐 پنل چندزبانه — گالری به انگلیسی (LTR)** |
-| ![گالری تصاویر](docs/screenshots/gallery.png) | ![داشبورد انگلیسی](docs/screenshots/dashboard-en.png) |
-| **🗓️ تقویمِ بصریِ پنل — ماهِ کاری در یک نگاه (نسخه ۱.۳۴.۰)** | **📱 کدِ رزروِ پیشخوان (نسخه ۱.۳۵.۰)** |
-| ![تقویم بصری پنل](docs/screenshots/calendar.png) | ![کدِ رزروِ پیشخوان](docs/screenshots/qr.png) |
+| **رزرو مرحله‌به‌مرحله با تقویم جلالی** | **تقویم کاری و ظرفیت روزانه** |
+| ![فرایند رزرو](docs/screenshots/booking-wizard.png) | ![تقویم مدیریت](docs/screenshots/calendar.png) |
+| **پرداخت و تأیید رزرو** | **تحلیل عملکرد و درآمد** |
+| ![تأیید رزرو و پرداخت](docs/screenshots/payment.png) | ![داشبورد تحلیل](docs/screenshots/analytics.png) |
+
+<details>
+<summary>مشاهده سایر بخش‌های محصول</summary>
+
+| بخش | تصویر |
+|:---|:---:|
+| گزارش‌های فروش | ![گزارش‌ها](docs/screenshots/reports.png) |
+| مدیریت مشتریان | ![مشتریان](docs/screenshots/customers.png) |
+| لیست انتظار | ![لیست انتظار](docs/screenshots/waitlist.png) |
+| کدهای تخفیف | ![تخفیف‌ها](docs/screenshots/discounts.png) |
+| مدیریت نظرات | ![نظرات](docs/screenshots/reviews-moderation.png) |
+| گالری کسب‌وکار | ![گالری](docs/screenshots/gallery.png) |
+| نسخه انگلیسی پنل | ![پنل انگلیسی](docs/screenshots/dashboard-en.png) |
+| کد QR رزرو | ![QR رزرو](docs/screenshots/qr.png) |
+
+</details>
 
 ---
 
