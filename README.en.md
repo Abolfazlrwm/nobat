@@ -124,7 +124,7 @@ The gallery prioritizes real product screens already present in the repository. 
 
 ## 🚀 Quick start
 
-Requirements: PHP 8.4+, Composer, Node 20+
+Requirements: PHP 8.4+, Composer, Node 22+
 
 ```bash
 git clone https://github.com/Abolfazlrwm/nobat.git
@@ -205,7 +205,7 @@ vendor/bin/pint --test
 - [x] **v1.23** — the standing appointment: a recurring series booked in one go
 - [x] **v1.24–v1.27** — the identity stage: passwordless OTP sign-in, "my appointments" as the customer's personal book, SMS addressed by account name, a step-by-step ops book
 - [x] **v1.28–v1.30** — the real-money stage: ZarinPal on the real sandbox, cancel-paid with automatic refunds, Persian PDF invoices via mPDF (+ the v1.30.1 SQLite lock patch)
-- [x] **v1.31** — a real queue on the demo: `QUEUE_CONNECTION=database` and a worker running alongside the scheduler
+- [x] **v1.31** — queue and scheduler support; the Render demo uses `sync`, while the Docker deployment example uses Redis with a separate worker
 - [x] **v1.32** — international SMS: the Twilio driver with E.164 and `intl` routing (Iran → Kavenegar, the world → Twilio)
 - [x] **v1.33** — second-generation monitoring: `/health` with queue depth, disk space and the app version + the `nobat:doctor` command
 - [x] **v1.34** — the visual panel calendar: a Jalali month with each day's real load (status counts, busy minutes, waitlist demand) and the selected day's timeline
