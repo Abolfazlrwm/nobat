@@ -23,6 +23,13 @@ use Throwable;
  */
 class PaymentService
 {
+    /**
+     * The verify lock must outlive the slowest gateway verify: ZarinPal runs
+     * with a 10 s timeout and two retries. A lock that expired mid-verify let a
+     * second callback verify the same payment and repeat every side effect.
+     */
+    private const VERIFY_LOCK_SECONDS = 60;
+
     public function __construct(
         private readonly PaymentManager $gateways,
     ) {}
@@ -192,7 +199,7 @@ class PaymentService
             return ['outcome' => 'already_settled', 'appointment' => $appointment];
         }
 
-        $lock = Cache::lock('payments:verify:'.$payment->id, 10);
+        $lock = Cache::lock('payments:verify:'.$payment->id, self::VERIFY_LOCK_SECONDS);
 
         try {
             if (! $lock->get()) {
@@ -232,13 +239,29 @@ class PaymentService
 
                 $appointment = $payment->appointment()->with(['business', 'service', 'staff'])->firstOrFail();
 
-                $payment->forceFill([
-                    'status' => Payment::STATUS_PAID,
-                    'ref_id' => $result['ref_id'],
-                    'card_pan' => $result['card_pan'],
-                    'paid_at' => now(),
-                    'verified_at' => now(),
-                ])->save();
+                // Compare-and-set: only the callback that moves the row out of an
+                // unsettled state may confirm, notify and fire webhooks. Locks can
+                // expire; this conditional UPDATE cannot be won twice.
+                $claimed = Payment::query()
+                    ->whereKey($payment->id)
+                    ->whereNotIn('status', [Payment::STATUS_PAID, Payment::STATUS_REFUNDED])
+                    ->update([
+                        'status' => Payment::STATUS_PAID,
+                        'ref_id' => $result['ref_id'],
+                        'card_pan' => $result['card_pan'],
+                        'paid_at' => now(),
+                        'verified_at' => now(),
+                    ]);
+
+                $payment->refresh();
+
+                if ($claimed === 0) {
+                    Log::info('Payment callback — settled concurrently, side effects skipped', [
+                        'payment_id' => $payment->id,
+                    ]);
+
+                    return ['outcome' => 'already_settled', 'appointment' => $appointment];
+                }
 
                 // Money arrived, but the slot hold expired in the meantime:
                 // the appointment is gone, so the payment is auto-reversed.
@@ -292,6 +315,9 @@ class PaymentService
     public function refundPayment(Payment $payment, string $reason): Refund
     {
         return DB::transaction(function () use ($payment, $reason) {
+            // Row lock serialises concurrent cancels (guest + manager) on
+            // databases with row locking, so only one refund is ever created.
+            Payment::query()->whereKey($payment->id)->lockForUpdate()->first();
             $payment->refresh();
 
             $existing = $payment->refunds()->where('status', Refund::STATUS_SUCCEEDED)->first();
