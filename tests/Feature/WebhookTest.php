@@ -338,3 +338,38 @@ it('never sends a delivery once the endpoint host starts resolving to a private 
         ->and($delivery->attempts)->toBe(1)
         ->and($delivery->last_error)->toContain('non-public address');
 });
+
+it('queues a signed test ping for an active endpoint of the manager', function () {
+    $business = $this->makeBusiness();
+    $manager = User::query()->whereKey($business->owner_id)->firstOrFail();
+    $endpoint = webhookEndpointFor($business->id, [WebhookEndpoint::EVENT_APPOINTMENT_CREATED]);
+    Http::fake(['hooks.example.test/*' => ['ok' => true]]);
+
+    $this->actingAs($manager)
+        ->post(route('webhooks.ping', $endpoint))
+        ->assertRedirect()
+        ->assertSessionHas('success', __('webhooks.ping_queued'));
+
+    $delivery = WebhookDelivery::query()->sole();
+
+    expect($delivery->event)->toBe(WebhookEndpoint::EVENT_PING)
+        ->and($delivery->payload['data']['endpoint_id'])->toBe($endpoint->id)
+        ->and($delivery->status)->toBe(WebhookDelivery::STATUS_SUCCESS);
+
+    Http::assertSent(fn (Request $request) => $request->hasHeader('X-Nobat-Event', WebhookEndpoint::EVENT_PING)
+        && str_starts_with((string) $request->header('X-Nobat-Signature')[0], 't='));
+});
+
+it('refuses to ping inactive endpoints or endpoints of another business', function () {
+    $mine = $this->makeBusiness();
+    $other = $this->makeBusiness();
+    $manager = User::query()->whereKey($mine->owner_id)->firstOrFail();
+    $inactive = webhookEndpointFor($mine->id, [WebhookEndpoint::EVENT_APPOINTMENT_CREATED], ['is_active' => false]);
+    $foreign = webhookEndpointFor($other->id, [WebhookEndpoint::EVENT_APPOINTMENT_CREATED]);
+
+    $this->actingAs($manager)->post(route('webhooks.ping', $inactive))->assertSessionHas('error', __('webhooks.ping_inactive'));
+    $this->actingAs($manager)->post(route('webhooks.ping', $foreign))->assertNotFound();
+
+    expect(WebhookDelivery::count())->toBe(0)
+        ->and(WebhookEndpoint::EVENTS)->not->toContain(WebhookEndpoint::EVENT_PING);
+});

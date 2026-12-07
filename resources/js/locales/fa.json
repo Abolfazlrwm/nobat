@@ -661,7 +661,9 @@
             "redeliver": "ارسال مجدد",
             "status_success": "موفق",
             "status_pending": "در انتظار",
-            "status_failed": "ناموفق"
+            "status_failed": "ناموفق",
+            "ping": "ارسال آزمایشی",
+            "pingHint": "یک رویداد webhook.ping امضاشده به این آدرس بفرست"
         },
         "businesses": {
             "title": "کسب‌وکارها",

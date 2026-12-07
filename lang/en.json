@@ -200,5 +200,7 @@
     "webhooks.url_unresolvable": "The host of this URL could not be resolved.",
     "webhooks.url_blocked_address": "This URL points to a private or reserved network address and is not allowed.",
     "appointment.refund_failed_keep": "The gateway refund failed; the booking was not cancelled and the payment is untouched. Try again shortly or refund from the gateway panel.",
-    "payments.gateway_unavailable": "The payment gateway is not responding right now; your booking is still held — please try again in a moment."
+    "payments.gateway_unavailable": "The payment gateway is not responding right now; your booking is still held — please try again in a moment.",
+    "webhooks.ping_queued": "A webhook.ping test event was queued; check the delivery log for the result.",
+    "webhooks.ping_inactive": "This endpoint is inactive; activate it before sending a test event."
 }

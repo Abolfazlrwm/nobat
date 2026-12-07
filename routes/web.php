@@ -169,6 +169,9 @@ Route::middleware('auth')->group(function () {
     Route::get('webhooks', [WebhookController::class, 'index'])->name('webhooks.index');
     Route::post('webhooks', [WebhookController::class, 'store'])->name('webhooks.store');
     Route::patch('webhooks/{webhookEndpoint}/toggle', [WebhookController::class, 'toggle'])->name('webhooks.toggle');
+    Route::post('webhooks/{webhookEndpoint}/ping', [WebhookController::class, 'ping'])
+        ->name('webhooks.ping')
+        ->middleware('throttle:6,1');
     Route::delete('webhooks/{webhookEndpoint}', [WebhookController::class, 'destroy'])->name('webhooks.destroy');
     Route::post('webhooks/deliveries/{webhookDelivery}/redeliver', [WebhookController::class, 'redeliver'])->name('webhooks.redeliver');
 
