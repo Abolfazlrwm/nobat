@@ -79,6 +79,15 @@
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite"
+        ],
+        "test": [
+            "@php vendor/bin/pest"
+        ],
+        "analyse": [
+            "@php vendor/bin/phpstan analyse --memory-limit=1G"
+        ],
+        "lint": [
+            "@php vendor/bin/pint --test"
         ]
     },
     "extra": {
@@ -96,5 +105,11 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "scripts-descriptions": {
+        "dev": "Run the web server, queue worker, log tail and Vite together",
+        "test": "Run the Pest test suite",
+        "analyse": "Run PHPStan/Larastan static analysis",
+        "lint": "Check PHP code style with Pint"
+    }
 }
