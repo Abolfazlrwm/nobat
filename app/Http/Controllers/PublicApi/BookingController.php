@@ -96,6 +96,12 @@ class BookingController extends Controller
             return back()
                 ->withErrors(['starts_at' => $exception->getMessage()])
                 ->withInput();
+        } catch (DiscountCodeException $exception) {
+            // The code ran out between validation and the locked redemption;
+            // the whole reservation rolled back, nothing was booked.
+            return back()
+                ->withErrors(['discount_code' => $exception->getMessage()])
+                ->withInput();
         }
 
         if (in_array($appointment->status, [Appointment::STATUS_PENDING, Appointment::STATUS_PENDING_PAYMENT], true)) {

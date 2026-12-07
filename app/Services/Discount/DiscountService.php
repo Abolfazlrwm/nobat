@@ -52,6 +52,8 @@ class DiscountService
     /**
      * Attach the code to an appointment and record the redemption.
      * Idempotent: an appointment that already carries the code is returned untouched.
+     *
+     * @throws DiscountCodeException when the code was exhausted or disabled after resolve()
      */
     public function apply(Appointment $appointment, DiscountCode $discount): int
     {
@@ -62,6 +64,18 @@ class DiscountService
         return DB::transaction(function () use ($appointment, $discount): int {
             /** @var DiscountCode $locked */
             $locked = DiscountCode::query()->whereKey($discount->id)->lockForUpdate()->firstOrFail();
+
+            // resolve() ran before this lock was held: a concurrent booking may
+            // have used the last redemption, the per-customer allowance, or the
+            // manager may have disabled the code since. Re-check under the lock
+            // so the cap is a guarantee, not a best effort.
+            if (! $locked->isUsable()) {
+                throw new DiscountCodeException(__('discounts.not_usable'));
+            }
+
+            if (! $locked->canBeUsedBy((string) $appointment->customer_phone)) {
+                throw new DiscountCodeException(__('discounts.user_limit'));
+            }
 
             $amount = $locked->discountFor((int) $appointment->service->price);
 
