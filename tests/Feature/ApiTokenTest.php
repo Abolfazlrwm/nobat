@@ -4,6 +4,8 @@ use App\Models\ApiToken;
 use App\Models\Appointment;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Hashing\HashManager;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 function apiTokenFor(User $user, string $name = 'cli'): array
@@ -180,4 +182,28 @@ it('refreshes last_used_at on every authenticated call', function () {
     $this->getJson('/api/v1/me', bearer($plain))->assertOk();
 
     expect($token->refresh()->last_used_at)->not->toEqual($before);
+});
+
+it('spends a password hash check even when the e-mail has no account', function () {
+    $hasher = new class(app()) extends HashManager
+    {
+        public int $checks = 0;
+
+        public function check($value, $hashedValue, array $options = []): bool
+        {
+            $this->checks++;
+
+            return parent::check($value, $hashedValue, $options);
+        }
+    };
+    app()->instance('hash', $hasher);
+    Hash::clearResolvedInstance('hash');
+
+    $this->postJson('/api/v1/tokens', [
+        'email' => 'nobody@example.test',
+        'password' => 'whatever',
+        'device_name' => 'probe',
+    ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+    expect($hasher->checks)->toBe(1);
 });
