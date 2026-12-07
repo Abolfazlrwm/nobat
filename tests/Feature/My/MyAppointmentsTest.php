@@ -4,10 +4,12 @@ namespace Tests\Feature\My;
 
 use App\Models\Appointment;
 use App\Models\Business;
+use App\Models\Invoice;
 use App\Models\Service;
 use App\Models\Staff;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -139,6 +141,24 @@ class MyAppointmentsTest extends TestCase
                 ->has('upcoming.0.series', 1)
                 ->where('upcoming.0.series.0.code', $second->code)
             );
+    }
+
+    public function test_paid_occurrences_include_their_signed_invoice_download(): void
+    {
+        $customer = User::factory()->create();
+        $appointment = $this->book($customer);
+        $invoice = $appointment->invoice()->create([
+            'number' => (string) Str::ulid(),
+            'business_id' => $this->business->id,
+            'amount' => 90000,
+            'status' => Invoice::STATUS_PAID,
+            'snapshot' => [],
+        ]);
+
+        $this->actingAs($customer)->get(route('my.appointments'))->assertOk()
+            ->assertInertia(fn ($page) => $page->where('upcoming.0.invoice_pdf_url', fn ($url) => is_string($url)
+                && str_starts_with($url, route('invoices.pdf', $invoice->number).'?')
+                && Request::create($url)->hasValidSignature()));
     }
 
     public function test_an_owner_cancels_without_the_phone_proof(): void
