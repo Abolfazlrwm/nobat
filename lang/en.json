@@ -198,5 +198,7 @@
     "webhooks.url_not_https": "The webhook URL must start with https://.",
     "webhooks.url_malformed": "The webhook URL is invalid; credentials inside URLs are not allowed.",
     "webhooks.url_unresolvable": "The host of this URL could not be resolved.",
-    "webhooks.url_blocked_address": "This URL points to a private or reserved network address and is not allowed."
+    "webhooks.url_blocked_address": "This URL points to a private or reserved network address and is not allowed.",
+    "appointment.refund_failed_keep": "The gateway refund failed; the booking was not cancelled and the payment is untouched. Try again shortly or refund from the gateway panel.",
+    "payments.gateway_unavailable": "The payment gateway is not responding right now; your booking is still held — please try again in a moment."
 }
