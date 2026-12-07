@@ -42,6 +42,8 @@ docker compose exec app php artisan key:generate --force
 docker compose exec app php artisan migrate --seed --force
 ```
 
+در محیط production، سیدر پیش‌فرض فقط نقش‌ها را می‌سازد. برای ساخت حساب‌های نمونه با رمز عمومی، `NOBAT_DEMO` را فقط روی یک نصب نمایشی و جداگانه فعال کنید. این تغییر حساب‌های موجود را حذف یا غیرفعال نمی‌کند؛ حساب‌های نمونه را در استقرارهای قبلی بررسی کنید.
+
 برنامه روی پورت `8080` بالا می‌آید (`web` → nginx).
 
 ### نکته‌های مهم production
