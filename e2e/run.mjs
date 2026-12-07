@@ -11,11 +11,16 @@ const parent = resolve('storage/framework/testing');
 mkdirSync(parent, { recursive: true });
 const run = mkdtempSync(join(parent, 'browser-'));
 try {
-    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-        /^(PATH|HOME|USERPROFILE|LOCALAPPDATA|APPDATA|SYSTEMROOT|WINDIR|COMSPEC|PATHEXT|TEMP|TMP|TMPDIR|LANG|DISPLAY|XAUTHORITY|CI|PHP_BIN|PHPRC|PHP_INI_SCAN_DIR|PLAYWRIGHT_BROWSERS_PATH|NOBAT_E2E_CHANNEL)$/i.test(key),
-    ));
+    const env = Object.fromEntries(
+        Object.entries(process.env).filter(([key]) =>
+            /^(PATH|HOME|USERPROFILE|LOCALAPPDATA|APPDATA|SYSTEMROOT|WINDIR|COMSPEC|PATHEXT|TEMP|TMP|TMPDIR|LANG|DISPLAY|XAUTHORITY|CI|PHP_BIN|PHPRC|PHP_INI_SCAN_DIR|PLAYWRIGHT_BROWSERS_PATH|NOBAT_E2E_CHANNEL|NOBAT_E2E_PORT)$/i.test(
+                key,
+            ),
+        ),
+    );
     Object.assign(env, {
         APP_ENV: 'e2e',
+        APP_URL: `http://127.0.0.1:${Number(process.env.NOBAT_E2E_PORT || 8080)}`,
         APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
         APP_CONFIG_CACHE: join(run, 'config.php'),
         APP_ROUTES_CACHE: join(run, 'routes.php'),
@@ -36,9 +41,8 @@ try {
     }
 
     const status = execute(env.PHP_BIN || 'php', ['artisan', 'migrate', '--seed', '--no-interaction']);
-    process.exitCode = status || execute(process.execPath, [
-        createRequire(import.meta.url).resolve('@playwright/test/cli'), 'test', ...process.argv.slice(2),
-    ]);
+    process.exitCode =
+        status || execute(process.execPath, [createRequire(import.meta.url).resolve('@playwright/test/cli'), 'test', ...process.argv.slice(2)]);
 } finally {
     rmSync(run, { recursive: true, force: true, maxRetries: 3 });
 }

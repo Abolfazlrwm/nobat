@@ -68,5 +68,5 @@ After installing Composer and npm dependencies, run `npx playwright install chro
 `npm run build`, then `npm run test:e2e`. The launcher creates a disposable SQLite
 database, app key, and log directory for each run. It never resets your development
 database, edits your environment file, or attaches to an existing server. Leave
-loopback port 8080 free. To select individual specs, pass arguments after `--`.
+loopback port 8080 free, or choose another with `NOBAT_E2E_PORT`. To select individual specs, pass arguments after `--`.
 If the Chromium download is unavailable, set `NOBAT_E2E_CHANNEL=chrome` to use an installed Google Chrome.
