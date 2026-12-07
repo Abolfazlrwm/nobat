@@ -5,11 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.44.0] - 2026-12-07
+
+### Upgrade notes
+
+- **Webhook destinations:** endpoints must use `https://` and resolve only to public addresses. Endpoints registered earlier with `http://` or an internal address stop receiving deliveries. Run `php artisan nobat:doctor` before or after upgrading: the new `webhooks` row lists every active endpoint the policy blocks.
+- **Seeding:** `php artisan db:seed` in production now creates roles only. Demo accounts are created in local/testing environments or when `NOBAT_DEMO=true` (the Render demo image sets it). Existing demo accounts on earlier installs are not removed — review them.
+- No database migrations.
 
 ### Added
 
 - **Webhook test event:** a "Send test" action on the Webhooks page queues a signed `webhook.ping` delivery through the normal pipeline (rate limited, shown in the delivery log), so integrators can verify reachability and signature checks before the first real booking.
+- `nobat:doctor` reports active webhook endpoints that the destination policy blocks.
 - **CodeQL** security scanning for the TypeScript front end and the GitHub Actions workflows; `composer test`, `composer analyse` and `composer lint` scripts.
 
 ### Performance
