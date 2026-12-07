@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- The booking wizard now offers each start time once for “any staff”, with only the active, scheduled and available staff for that slot. Minimum booking notice carries over midnight.
+- The customer ledger restores signed PDF links for paid invoices. Recurring appointments reuse the signed-in customer's loaded history instead of requerying all series members.
+- SQLite backups refuse to run inside a caller's transaction and report non-throwing remote write failures. Backup tests no longer prune development snapshots.
+- Browser tests run against a new SQLite database and private storage on each run, without changing the development environment or reusing another server.
+
+### Security
+
+- Normal production seeding creates roles without creating shared demo accounts. Existing installations must review previously seeded accounts; deploying this change does not remove them.
+- Patched the Vue I18n stack and the development dependency `cross-spawn`; rebuilt the assets shipped in the demo image.
+
 ## [1.43.0] - 2026-12-02
 
 ### Added
