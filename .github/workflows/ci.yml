@@ -119,12 +119,7 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
-      - name: Prepare environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate
-
-      - name: Run E2E suite
+      - name: Run isolated E2E suite
         run: npm run test:e2e
 
       - name: Upload Playwright report

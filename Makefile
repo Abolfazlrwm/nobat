@@ -30,7 +30,7 @@ test-js:
 test-cov:
 	vendor/bin/pest --coverage --min=85
 
-## Run the Playwright E2E suite (e2e/serve.sh seeds a server on :8080)
+## Run the Playwright E2E suite (disposable SQLite server on :8080)
 test-e2e:
 	npm run test:e2e
 
