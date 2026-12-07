@@ -1,0 +1,54 @@
+name: CodeQL
+
+# Static security analysis of the Vue/TypeScript front end and of the GitHub
+# Actions workflows themselves (injection, over-broad permissions). PHP is not
+# a CodeQL language; the backend is covered by PHPStan/Larastan in CI.
+on:
+    push:
+        branches: [main, develop]
+    pull_request:
+    schedule:
+        - cron: '27 3 * * 1'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: codeql-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    analyze:
+        name: Analyze (${{ matrix.language }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            actions: read
+            contents: read
+            security-events: write
+
+        strategy:
+            fail-fast: false
+            matrix:
+                language: [javascript-typescript, actions]
+
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Initialize CodeQL
+              uses: github/codeql-action/init@v4
+              with:
+                  languages: ${{ matrix.language }}
+                  build-mode: none
+                  queries: security-extended
+                  config: |
+                      paths-ignore:
+                        - public/build
+                        - vendor
+                        - node_modules
+
+            - name: Analyze
+              uses: github/codeql-action/analyze@v4
+              with:
+                  category: /language:${{ matrix.language }}
