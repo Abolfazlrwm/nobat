@@ -39,12 +39,11 @@ class BackupDatabase extends Command
 
         $db = DB::connection()->getPdo();
 
-        // SQLite refuses to VACUUM inside a transaction (e.g. a wrapping
-        // transaction from the caller or the test harness). Close any open
-        // ones through the connection's own bookkeeping — in normal
-        // operation there is none and this is a no-op.
-        while (DB::connection()->transactionLevel() > 0) {
-            DB::connection()->commit();
+        // A backup must never commit or roll back work owned by its caller.
+        if ($db->inTransaction()) {
+            $this->error('Cannot back up SQLite inside an open transaction.');
+
+            return self::FAILURE;
         }
 
         // VACUUM INTO yields a self-consistent snapshot even while the live
@@ -99,7 +98,11 @@ class BackupDatabase extends Command
             }
 
             try {
-                $store->writeStream($remote, $stream);
+                if (! $store->writeStream($remote, $stream)) {
+                    $this->error('Local backup ok, but off-site copy failed.');
+
+                    return false;
+                }
             } finally {
                 fclose($stream);
             }

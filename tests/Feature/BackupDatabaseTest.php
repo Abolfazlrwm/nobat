@@ -3,7 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Business;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PDO;
 use Tests\TestCase;
@@ -15,12 +16,19 @@ use Tests\TestCase;
  */
 class BackupDatabaseTest extends TestCase
 {
-    use RefreshDatabase;
+    use DatabaseMigrations;
+
+    private string $directory;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->directory = Storage::fake('backup-test')->path('');
+    }
 
     public function test_creates_a_consistent_backup_of_the_live_database(): void
     {
-        $dir = storage_path('app/backups');
-        $this->clearBackups($dir);
+        $dir = $this->directory;
 
         Business::query()->create([
             'name' => 'کافیه روشن',
@@ -28,7 +36,7 @@ class BackupDatabaseTest extends TestCase
             'phone' => '09121110000',
         ]);
 
-        $this->artisan('nobat:backup')->assertSuccessful();
+        $this->artisan('nobat:backup', ['--path' => $this->directory])->assertSuccessful();
 
         $backups = glob($dir.'/nobat-*.sqlite') ?: [];
         $this->assertCount(1, $backups);
@@ -41,12 +49,11 @@ class BackupDatabaseTest extends TestCase
 
     public function test_keep_option_prunes_oldest_backups(): void
     {
-        $dir = storage_path('app/backups');
-        $this->clearBackups($dir);
+        $dir = $this->directory;
         touch($dir.'/nobat-20260101-000000-000000.sqlite');
         touch($dir.'/nobat-20260101-000000-000001.sqlite');
 
-        $this->artisan('nobat:backup', ['--keep' => 1])->assertSuccessful();
+        $this->artisan('nobat:backup', ['--path' => $this->directory, '--keep' => 1])->assertSuccessful();
 
         $remaining = glob($dir.'/nobat-*.sqlite') ?: [];
         $this->assertCount(1, $remaining);
@@ -57,11 +64,11 @@ class BackupDatabaseTest extends TestCase
     {
         config(['database.default' => 'mysql']);
 
-        $this->artisan('nobat:backup')
+        $this->artisan('nobat:backup', ['--path' => $this->directory])
             ->assertFailed()
             ->expectsOutputToContain('nobat:backup supports SQLite only');
 
-        // Restore before RefreshDatabase's teardown rolls back — it
+        // Restore before the test migrations are rolled back — teardown
         // re-resolves the default connection, and 'mysql' would try to
         // open a real server connection that no test environment has.
         config(['database.default' => 'sqlite']);
@@ -69,8 +76,7 @@ class BackupDatabaseTest extends TestCase
 
     public function test_ships_a_copy_to_the_configured_remote_disk(): void
     {
-        $dir = storage_path('app/backups');
-        $this->clearBackups($dir);
+        $dir = $this->directory;
         Storage::fake('remote');
         config(['nobat.backup.disk' => 'remote']);
 
@@ -80,7 +86,7 @@ class BackupDatabaseTest extends TestCase
             'phone' => '09121110000',
         ]);
 
-        $this->artisan('nobat:backup')->assertSuccessful();
+        $this->artisan('nobat:backup', ['--path' => $this->directory])->assertSuccessful();
 
         $remote = Storage::disk('remote')->files('backups');
         $this->assertCount(1, $remote, 'exactly one snapshot must land off-site');
@@ -97,37 +103,39 @@ class BackupDatabaseTest extends TestCase
 
     public function test_remote_upload_failure_fails_the_command(): void
     {
-        $this->clearBackups(storage_path('app/backups'));
         config(['nobat.backup.disk' => 'no-such-disk']);
 
-        $this->artisan('nobat:backup')
+        $this->artisan('nobat:backup', ['--path' => $this->directory])
             ->assertFailed()
             ->expectsOutputToContain('off-site copy failed');
     }
 
     public function test_default_retention_comes_from_config(): void
     {
-        $dir = storage_path('app/backups');
-        $this->clearBackups($dir);
+        $dir = $this->directory;
         config(['nobat.backup.keep' => 1]);
         touch($dir.'/nobat-20260101-000000-000001.sqlite');
         touch($dir.'/nobat-20260101-000000-000002.sqlite');
 
         // No --keep option: the daily schedule runs exactly like this.
-        $this->artisan('nobat:backup')->assertSuccessful();
+        $this->artisan('nobat:backup', ['--path' => $this->directory])->assertSuccessful();
 
         $remaining = glob($dir.'/nobat-*.sqlite') ?: [];
         $this->assertCount(1, $remaining, 'config retention must apply without --keep');
         $this->assertStringContainsString(now()->format('Ymd'), basename($remaining[0]));
     }
 
-    private function clearBackups(string $dir): void
+    public function test_backup_leaves_an_open_transaction_under_the_callers_control(): void
     {
-        if (! is_dir($dir)) {
-            mkdir($dir, 0755, true);
+        DB::beginTransaction();
+        try {
+            Business::query()->create(['name' => 'Pending', 'slug' => 'not-committed', 'phone' => '02100000000']);
+            $this->artisan('nobat:backup', ['--path' => $this->directory])->assertFailed();
+            $this->assertSame(1, DB::transactionLevel());
+            $this->assertSame([], glob($this->directory.'/*.sqlite'));
+        } finally {
+            DB::rollBack();
         }
-        foreach (glob($dir.'/nobat-*.sqlite') ?: [] as $file) {
-            unlink($file);
-        }
+        $this->assertDatabaseMissing('businesses', ['slug' => 'not-committed']);
     }
 }
