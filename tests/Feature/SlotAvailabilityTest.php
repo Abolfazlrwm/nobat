@@ -123,3 +123,51 @@ it('ignores cancelled appointments when freeing slots', function () {
 
     expect($slots)->toHaveCount(4);
 });
+
+it('shows the union of individual schedules once with only the available staff', function () {
+    $business = $this->makeBusiness();
+    $service = $this->serviceOf($business);
+    $default = $this->addStaff($business);
+    $custom = $this->addStaff($business);
+    $inactive = $this->addStaff($business);
+    $inactive->update(['is_active' => false]);
+    $date = $this->nextOpenDate();
+
+    foreach ([[$custom, '11:00', '15:00'], [$inactive, '15:00', '16:00']] as [$staff, $start, $end]) {
+        $business->workingHours()->create([
+            'staff_id' => $staff->id,
+            'weekday' => WorkingHour::weekdayFromCarbon($date),
+            'starts_at' => $start,
+            'ends_at' => $end,
+        ]);
+    }
+    $this->createAppointment($custom, $service, $this->slotAt($date, '12:00'));
+
+    $slots = $this->getJson(route('businesses.slots', [
+        'business' => $business->slug,
+        'service_id' => $service->id,
+        'date' => $date->toDateString(),
+    ]))->assertOk()->json('slots');
+
+    expect(array_column($slots, 'label'))->toBe(['09:00', '10:00', '11:00', '12:00', '13:00', '14:00'])
+        ->and(array_column($slots, 'staff_ids'))->toBe([
+            [$default->id], [$default->id], [$default->id, $custom->id], [$default->id], [$custom->id], [$custom->id],
+        ]);
+});
+
+it('enforces the minimum booking notice across midnight', function () {
+    $this->travelTo(CarbonImmutable::parse('2030-01-05 23:45:00'));
+    $business = $this->makeBusiness();
+    $staff = $this->addStaff($business);
+    $tomorrow = CarbonImmutable::tomorrow();
+    $business->workingHours()->create([
+        'staff_id' => $staff->id,
+        'weekday' => WorkingHour::weekdayFromCarbon($tomorrow),
+        'starts_at' => '00:00',
+        'ends_at' => '03:00',
+    ]);
+
+    $slots = generator()->generate($business, $this->serviceOf($business), $staff, $tomorrow);
+
+    expect($slots->pluck('startsAt')->map->format('H:i')->all())->toBe(['01:00', '02:00']);
+});
