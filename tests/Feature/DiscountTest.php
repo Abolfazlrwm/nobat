@@ -4,6 +4,9 @@ use App\Models\Appointment;
 use App\Models\DiscountCode;
 use App\Models\DiscountRedemption;
 use App\Models\User;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\Exceptions\DiscountCodeException;
+use App\Services\Discount\DiscountService;
 use App\Services\Payment\PaymentService;
 
 it('applies a percent code to a booking and discounts the invoice', function () {
@@ -298,13 +301,13 @@ it('never redeems a capped code past its limit when two bookings race', function
     ]);
 
     // Both visitors validated the code while one redemption was still left.
-    $staleForSecondVisitor = app(\App\Services\Discount\DiscountService::class)
+    $staleForSecondVisitor = app(DiscountService::class)
         ->resolve($business, 'LASTONE', (int) $service->price, '09127654321');
 
     $first = $this->validBookingPayload($business, $service, $this->slotAt($date, '09:00'), $staff->id);
     $this->post(route('bookings.store', $business->slug), $first + ['discount_code' => 'LASTONE'])->assertRedirect();
 
-    expect(fn () => app(\App\Services\Booking\BookingService::class)->reserve(
+    expect(fn () => app(BookingService::class)->reserve(
         business: $business,
         service: $service,
         staff: $staff,
@@ -312,7 +315,7 @@ it('never redeems a capped code past its limit when two bookings race', function
         customerPhone: '09127654321',
         startsAt: $this->slotAt($date, '10:00'),
         discount: $staleForSecondVisitor,
-    ))->toThrow(\App\Services\Booking\Exceptions\DiscountCodeException::class);
+    ))->toThrow(DiscountCodeException::class);
 
     expect(DiscountCode::query()->where('code', 'LASTONE')->value('used_count'))->toBe(1)
         ->and(DiscountRedemption::count())->toBe(1)
