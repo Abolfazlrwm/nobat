@@ -1,16 +1,28 @@
 name: Labeler
 
+# GitHub blocks pull_request_target in public repositories by default (Dec 2026),
+# and that trigger runs with a write token next to untrusted fork input. The
+# labeler only needs file paths, so it runs on pull_request: same-repository
+# branches are labelled; forks and Dependabot receive a read-only token and are
+# skipped instead of failing.
 on:
-    pull_request_target:
+    pull_request:
+        types: [opened, synchronize, reopened]
 
 permissions:
     contents: read
     pull-requests: write
 
+concurrency:
+    group: labeler-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
 jobs:
     label:
         name: Auto-label by paths
+        if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
         runs-on: ubuntu-latest
+        timeout-minutes: 5
 
         steps:
-            - uses: actions/labeler@v5
+            - uses: actions/labeler@v6
