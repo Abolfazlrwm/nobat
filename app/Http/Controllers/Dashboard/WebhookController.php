@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\DeliverWebhook;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
+use App\Rules\PublicHttpsUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,7 @@ class WebhookController extends Controller
         $business = $this->managedBusiness($request, $request->integer('business_id') ?: null);
 
         $data = $request->validate([
-            'url' => ['required', 'url', 'max:2048'],
+            'url' => ['required', 'url', 'max:2048', 'bail', new PublicHttpsUrl],
             'events' => ['required', 'array', 'min:1'],
             'events.*' => ['required', 'string', Rule::in(WebhookEndpoint::EVENTS)],
         ]);
@@ -103,6 +104,37 @@ class WebhookController extends Controller
         $webhookEndpoint->delete();
 
         return redirect()->route('webhooks.index');
+    }
+
+    /**
+     * Send a signed test event to one endpoint, so an integrator can verify
+     * reachability and signature checking without waiting for a real booking.
+     * It goes through the normal delivery pipeline and appears in the log.
+     */
+    public function ping(Request $request, WebhookEndpoint $webhookEndpoint): RedirectResponse
+    {
+        $this->authorizeEndpoint($request, $webhookEndpoint);
+
+        if (! $webhookEndpoint->is_active) {
+            return back()->with('error', __('webhooks.ping_inactive'));
+        }
+
+        $delivery = WebhookDelivery::query()->create([
+            'webhook_endpoint_id' => $webhookEndpoint->id,
+            'event' => WebhookEndpoint::EVENT_PING,
+            'payload' => [
+                'event' => WebhookEndpoint::EVENT_PING,
+                'business_id' => $webhookEndpoint->business_id,
+                'data' => [
+                    'endpoint_id' => $webhookEndpoint->id,
+                    'sent_at' => now()->toISOString(),
+                ],
+            ],
+        ]);
+
+        DeliverWebhook::dispatch($delivery)->afterCommit();
+
+        return back()->with('success', __('webhooks.ping_queued'));
     }
 
     /**

@@ -7,6 +7,8 @@ use App\Models\Appointment;
 use App\Services\Payment\PaymentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class PaymentController extends Controller
 {
@@ -30,7 +32,20 @@ class PaymentController extends Controller
                 ->with('error', __('payments.expired'));
         }
 
-        $session = $this->payments->startSession($appointment);
+        try {
+            $session = $this->payments->startSession($appointment);
+        } catch (Throwable $exception) {
+            // Gateway outage or misconfiguration: the hold is untouched and the
+            // customer can retry from the tracking page instead of a 500.
+            report($exception);
+            Log::warning('Payment session could not be started', [
+                'appointment_code' => $appointment->code,
+                'exception' => $exception->getMessage(),
+            ]);
+
+            return to_route('bookings.show', $appointment->code)
+                ->with('error', __('payments.gateway_unavailable'));
+        }
 
         return redirect()->away($session['redirect_url']);
     }

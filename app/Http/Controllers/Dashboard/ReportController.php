@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\ResolvesManagedBusiness;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Business;
+use App\Support\CsvCell;
 use App\Support\XlsxWriter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -71,7 +72,7 @@ class ReportController extends Controller
             $this->appointmentRows($business->id, $from, $to)
                 ->cursor()
                 ->each(function (Appointment $appointment) use ($out): void {
-                    fputcsv($out, [
+                    fputcsv($out, CsvCell::row([
                         $appointment->code,
                         $appointment->customer_name,
                         $appointment->customer_phone,
@@ -80,7 +81,7 @@ class ReportController extends Controller
                         $appointment->starts_at->format('Y-m-d H:i'),
                         $appointment->localizedStatusLabel(),
                         $appointment->service_price,
-                    ]);
+                    ]));
                 });
 
             fclose($out);

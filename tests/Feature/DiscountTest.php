@@ -4,6 +4,9 @@ use App\Models\Appointment;
 use App\Models\DiscountCode;
 use App\Models\DiscountRedemption;
 use App\Models\User;
+use App\Services\Booking\BookingService;
+use App\Services\Booking\Exceptions\DiscountCodeException;
+use App\Services\Discount\DiscountService;
 use App\Services\Payment\PaymentService;
 
 it('applies a percent code to a booking and discounts the invoice', function () {
@@ -282,4 +285,39 @@ it('never grants a percent discount beyond the purchase amount', function () {
     ]);
 
     expect($code->discountFor(500_000))->toBe(500_000);
+});
+
+it('never redeems a capped code past its limit when two bookings race', function () {
+    $business = $this->makeBusiness();
+    $service = $this->serviceOf($business);
+    $staff = $this->addStaff($business);
+    $date = $this->nextOpenDate();
+    $business->discountCodes()->create([
+        'code' => 'LASTONE',
+        'type' => DiscountCode::TYPE_PERCENT,
+        'value' => 20,
+        'max_uses' => 1,
+        'is_active' => true,
+    ]);
+
+    // Both visitors validated the code while one redemption was still left.
+    $staleForSecondVisitor = app(DiscountService::class)
+        ->resolve($business, 'LASTONE', (int) $service->price, '09127654321');
+
+    $first = $this->validBookingPayload($business, $service, $this->slotAt($date, '09:00'), $staff->id);
+    $this->post(route('bookings.store', $business->slug), $first + ['discount_code' => 'LASTONE'])->assertRedirect();
+
+    expect(fn () => app(BookingService::class)->reserve(
+        business: $business,
+        service: $service,
+        staff: $staff,
+        customerName: 'دومی',
+        customerPhone: '09127654321',
+        startsAt: $this->slotAt($date, '10:00'),
+        discount: $staleForSecondVisitor,
+    ))->toThrow(DiscountCodeException::class);
+
+    expect(DiscountCode::query()->where('code', 'LASTONE')->value('used_count'))->toBe(1)
+        ->and(DiscountRedemption::count())->toBe(1)
+        ->and(Appointment::query()->where('customer_phone', '09127654321')->exists())->toBeFalse();
 });

@@ -1,15 +1,13 @@
 import { defineConfig } from '@playwright/test';
 
-/**
- * E2E smoke suite — a real browser against the real Laravel server.
- *
- * The webServer boots a freshly migrated + seeded SQLite install on :8080
- * and /health is used as the readiness probe. Auth flows need these env
- * vars (export them before `npm run test:e2e`, the CI e2e job does too):
- *   NOBAT_DEMO=true          — shows the one-click demo accounts
- *   NOBAT_SMS_DRIVER=log     — OTP codes land in storage/logs/laravel.log
- *   QUEUE_CONNECTION=sync    — the SMS job runs inline, log is written at once
- */
+if (process.env.APP_ENV !== 'e2e' || !process.env.LARAVEL_STORAGE_PATH) {
+    throw new Error('Start the isolated browser suite with npm run test:e2e.');
+}
+
+// Overridable for hosts where 8080 is taken or reserved (Hyper-V/WSL ranges).
+const port = Number(process.env.NOBAT_E2E_PORT || 8080);
+const origin = `http://127.0.0.1:${port}`;
+
 export default defineConfig({
     testDir: './e2e',
     timeout: 30_000,
@@ -19,16 +17,17 @@ export default defineConfig({
     retries: process.env.CI ? 1 : 0,
     reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
     use: {
-        baseURL: 'http://127.0.0.1:8080',
+        baseURL: origin,
+        channel: process.env.NOBAT_E2E_CHANNEL,
         trace: 'retain-on-failure',
     },
     webServer: {
-        // e2e/serve.sh seeds a fresh install, writes the demo env into .env
-        // (process env does not survive artisan serve's child on some PHP
-        // builds) and boots on :8080. PHP_BIN overrides the php binary.
-        command: 'bash e2e/serve.sh',
-        url: 'http://127.0.0.1:8080/health',
-        reuseExistingServer: !process.env.CI,
+        // Start the router directly so the PHP process serving requests inherits
+        // the same environment (including its isolated storage path) as migrations.
+        cwd: 'public',
+        command: `"${process.env.PHP_BIN || 'php'}" -d variables_order=EGPCS -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
+        url: `${origin}/health`,
+        reuseExistingServer: false,
         timeout: 120_000,
     },
 });

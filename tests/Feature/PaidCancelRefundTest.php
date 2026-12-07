@@ -50,6 +50,20 @@ it('does not cancel a paid booking when the gateway refund fails', function () {
 
     settleThePayment($appointment, $payment);
 
+    useFailingRefundGateway();
+
+    $this->post(route('bookings.guest_cancel', $appointment->code), [
+        'customer_phone' => '09120009999',
+    ])->assertSessionHasErrors('customer_phone');
+
+    // Money and slot stay put together — neither half of the deal moves.
+    $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
+    $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
+    $this->assertSame(Refund::STATUS_FAILED, $payment->refunds()->firstOrFail()->status);
+});
+
+function useFailingRefundGateway(): void
+{
     $manager = app(PaymentManager::class);
     $manager->extend('failing', get_class(new class implements PaymentGateway
     {
@@ -69,15 +83,34 @@ it('does not cancel a paid booking when the gateway refund fails', function () {
         }
     }));
     config()->set('nobat.payment.driver', 'failing');
+}
 
-    $this->post(route('bookings.guest_cancel', $appointment->code), [
-        'customer_phone' => '09120009999',
-    ])->assertSessionHasErrors('customer_phone');
+it('keeps a paid booking and its money together when the manager cancel cannot refund', function () {
+    [$business, $service, $staff, $appointment, $payment] = $this->paidBookingWorld();
+    settleThePayment($appointment, $payment);
+    useFailingRefundGateway();
+    $manager = User::query()->whereKey($business->owner_id)->firstOrFail();
 
-    // Money and slot stay put together — neither half of the deal moves.
+    $this->actingAs($manager)
+        ->patch(route('appointments.status', $appointment), ['status' => Appointment::STATUS_CANCELLED])
+        ->assertSessionHasErrors(['status' => __('appointment.refund_failed_keep')]);
+
     $this->assertSame(Appointment::STATUS_CONFIRMED, $appointment->fresh()->status);
     $this->assertSame(Payment::STATUS_PAID, $payment->fresh()->status);
     $this->assertSame(Refund::STATUS_FAILED, $payment->refunds()->firstOrFail()->status);
+});
+
+it('refunds before cancelling when the manager cancels a paid booking', function () {
+    [$business, $service, $staff, $appointment, $payment] = $this->paidBookingWorld();
+    settleThePayment($appointment, $payment);
+    $manager = User::query()->whereKey($business->owner_id)->firstOrFail();
+
+    $this->actingAs($manager)
+        ->patch(route('appointments.status', $appointment), ['status' => Appointment::STATUS_CANCELLED])
+        ->assertSessionHasNoErrors();
+
+    $this->assertSame(Appointment::STATUS_CANCELLED, $appointment->fresh()->status);
+    $this->assertSame(Payment::STATUS_REFUNDED, $payment->fresh()->status);
 });
 
 it('still refuses a stranger cancelling a paid booking', function () {

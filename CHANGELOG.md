@@ -5,6 +5,46 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.44.0] - 2026-12-07
+
+### Upgrade notes
+
+- **Webhook destinations:** endpoints must use `https://` and resolve only to public addresses. Endpoints registered earlier with `http://` or an internal address stop receiving deliveries. Run `php artisan nobat:doctor` before or after upgrading: the new `webhooks` row lists every active endpoint the policy blocks.
+- **Seeding:** `php artisan db:seed` in production now creates roles only. Demo accounts are created in local/testing environments or when `NOBAT_DEMO=true` (the Render demo image sets it). Existing demo accounts on earlier installs are not removed — review them.
+- No database migrations.
+
+### Added
+
+- **Webhook test event:** a "Send test" action on the Webhooks page queues a signed `webhook.ping` delivery through the normal pipeline (rate limited, shown in the delivery log), so integrators can verify reachability and signature checks before the first real booking.
+- `nobat:doctor` reports active webhook endpoints that the destination policy blocks.
+- **CodeQL** security scanning for the TypeScript front end and the GitHub Actions workflows; `composer test`, `composer analyse` and `composer lint` scripts.
+
+### Performance
+
+- Main JavaScript bundle reduced from 568.47 kB to 386.25 kB (gzip 191.08 → 133.11 kB): English/Arabic catalogs and the Sentry SDK now load only when used.
+
+### Fixed
+
+- Payment callbacks settle with a compare-and-set update. Previously, when the 10-second verify lock expired during a slow gateway verify, a repeat callback could confirm first and the original caller then auto-refunded the legitimate payment.
+- A manager cancelling a paid booking now refunds first; a failed refund keeps the booking and the payment together instead of cancelling a booking that still holds the customer's money.
+- A payment gateway outage when starting a payment sends the customer back to the tracking page with a retry message instead of a 500 error.
+- Discount redemption caps and per-customer limits are re-checked under the row lock, so concurrent bookings can no longer exceed them.
+- Appointment reminders are unique per appointment while queued, preventing duplicate SMS when the queue lags behind the hourly scheduler.
+- Labeler and Greetings workflows no longer fail at startup after GitHub began blocking `pull_request_target` in public repositories.
+
+- The booking wizard now offers each start time once for “any staff”, with only the active, scheduled and available staff for that slot. Minimum booking notice carries over midnight.
+- The customer ledger restores signed PDF links for paid invoices. Recurring appointments reuse the signed-in customer's loaded history instead of requerying all series members.
+- SQLite backups refuse to run inside a caller's transaction and report non-throwing remote write failures. Backup tests no longer prune development snapshots.
+- Browser tests run against a new SQLite database and private storage on each run, without changing the development environment or reusing another server.
+
+### Security
+
+- **Webhook SSRF:** endpoint URLs must be HTTPS and resolve only to public addresses; private, loopback, link-local/cloud-metadata, CGNAT, multicast, documentation and IPv4-embedding IPv6 ranges are refused. Each delivery re-vets the host, pins the vetted address and disables redirects (DNS-rebinding and redirect bypasses).
+- **CSV formula injection:** report exports neutralise cells that spreadsheets would evaluate (`=`, `+`, `-`, `@`, tab, CR and full-width variants).
+- API token login performs a password hash check even for unknown e-mail addresses, removing a user-enumeration timing signal.
+- Normal production seeding creates roles without creating shared demo accounts. Existing installations must review previously seeded accounts; deploying this change does not remove them.
+- Patched the Vue I18n stack and the development dependency `cross-spawn`; rebuilt the assets shipped in the demo image.
+
 ## [1.43.0] - 2026-12-02
 
 ### Added

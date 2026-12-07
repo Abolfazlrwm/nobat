@@ -38,5 +38,8 @@ test.describe('public pages', () => {
         await page.getByRole('menuitem', { name: 'English' }).click();
 
         await expect(page.locator('html')).toHaveAttribute('lang', 'en', { timeout: 10_000 });
+        // The English catalog is a lazy chunk: real English copy proves it loaded
+        // instead of the Persian fallback rendering under an English lang attribute.
+        await expect(page.getByText('Everything an appointment-driven business needs').first()).toBeVisible();
     });
 });

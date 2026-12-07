@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SendReviewInviteSms;
 use App\Models\Appointment;
 use App\Models\Payment;
+use App\Models\Refund;
 use App\Models\WebhookEndpoint;
 use App\Notifications\AppointmentStatusChanged;
 use App\Services\Booking\WaitlistPromotion;
@@ -43,6 +44,17 @@ class AppointmentStatusController extends Controller
 
         $wasPaid = $appointment->payments()->where('status', Payment::STATUS_PAID)->exists();
 
+        // Refund before the status moves, exactly like the guest flow: if the
+        // gateway reversal fails, the booking and the money stay together and
+        // the manager is told, instead of a cancelled booking keeping the money.
+        if ($status === Appointment::STATUS_CANCELLED && $wasPaid) {
+            $refund = $this->payments->cancelPaidAppointment($appointment, __('appointment.cancel_note'));
+
+            if ($refund !== null && $refund->status !== Refund::STATUS_SUCCEEDED) {
+                return back()->withErrors(['status' => __('appointment.refund_failed_keep')]);
+            }
+        }
+
         $previousStatus = $appointment->status;
 
         $appointment->update(['status' => $status]);
@@ -53,11 +65,6 @@ class AppointmentStatusController extends Controller
                 $appointment->business_id,
                 WebhookDispatcher::appointmentData($appointment) + ['previous_status' => $previousStatus],
             );
-
-        // Cancelling a paid booking automatically reverses its payment.
-        if ($status === Appointment::STATUS_CANCELLED && $wasPaid) {
-            $this->payments->cancelPaidAppointment($appointment, __('appointment.cancel_note'));
-        }
 
         $appointment->customer?->notify(new AppointmentStatusChanged($appointment));
 

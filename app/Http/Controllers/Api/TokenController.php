@@ -23,7 +23,11 @@ class TokenController extends Controller
 
         $user = User::query()->where('email', $data['email'])->first();
 
-        if ($user === null || ! Hash::check($data['password'], $user->password)) {
+        // Always pay for one hash check, so response time does not reveal
+        // whether the e-mail address has an account (user enumeration).
+        $passwordMatches = Hash::check($data['password'], $user->password ?? self::timingEqualiserHash());
+
+        if ($user === null || ! $passwordMatches) {
             throw ValidationException::withMessages([
                 'email' => __('auth.invalid_credentials'),
             ]);
@@ -42,6 +46,13 @@ class TokenController extends Controller
             'name' => $token->name,
             'created_at' => $token->created_at?->toISOString(),
         ], 201);
+    }
+
+    private static function timingEqualiserHash(): string
+    {
+        static $hash = null;
+
+        return $hash ??= Hash::make('nobat-timing-equaliser');
     }
 
     public function destroy(Request $request, ApiToken $apiToken): JsonResponse

@@ -661,7 +661,9 @@
             "redeliver": "إعادة الإرسال",
             "status_success": "ناجح",
             "status_pending": "قيد الانتظار",
-            "status_failed": "فاشل"
+            "status_failed": "فاشل",
+            "ping": "إرسال تجريبي",
+            "pingHint": "أرسل حدث webhook.ping موقّعاً إلى هذا العنوان"
         },
         "businesses": {
             "title": "الأنشطة التجارية",

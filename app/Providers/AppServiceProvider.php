@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Services\Booking\SlotGenerator;
 use App\Services\Payment\PaymentManager;
 use App\Services\Sms\SmsManager;
+use App\Support\Network\HostResolver;
+use App\Support\Network\SystemHostResolver;
 use App\View\Creators\SeoMetaCreator;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\URL;
@@ -25,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
+        $this->app->bind(HostResolver::class, SystemHostResolver::class);
         $this->app->singleton(SmsManager::class);
         $this->app->singleton(PaymentManager::class);
     }

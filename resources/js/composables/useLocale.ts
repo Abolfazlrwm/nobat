@@ -1,3 +1,4 @@
+import { loadLocaleMessages } from '@/i18n';
 import { faDate, faDigits, faPrice, parseLocal, weekdayName } from '@/lib/persian';
 import { router } from '@inertiajs/vue3';
 import { computed } from 'vue';
@@ -72,10 +73,13 @@ export function useLocale() {
                 preserveScroll: true,
                 preserveState: true,
                 onSuccess: () => {
-                    locale.value = next;
-                    document.documentElement.lang = next;
-                    // fa and ar read right-to-left; only English flips to LTR.
-                    document.documentElement.dir = next === 'en' ? 'ltr' : 'rtl';
+                    // English/Arabic catalogs are lazy chunks; switch once loaded.
+                    void loadLocaleMessages(next).then(() => {
+                        locale.value = next;
+                        document.documentElement.lang = next;
+                        // fa and ar read right-to-left; only English flips to LTR.
+                        document.documentElement.dir = next === 'en' ? 'ltr' : 'rtl';
+                    });
                 },
             },
         );

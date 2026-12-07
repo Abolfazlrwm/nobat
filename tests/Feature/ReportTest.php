@@ -72,3 +72,23 @@ it('requires authentication for the report and the export', function () {
     $this->get(route('reports.index'))->assertRedirect(route('login'));
     $this->get(route('reports.export'))->assertRedirect(route('login'));
 });
+
+it('neutralises spreadsheet formulas a guest smuggles into the csv export', function () {
+    $business = $this->makeBusiness();
+    $staff = $this->addStaff($business);
+    $service = $this->serviceOf($business);
+    $appointment = $this->createAppointment($staff, $service, $this->nextOpenDate()->setTimeFromTimeString('10:00'));
+    $appointment->update(['customer_name' => '=HYPERLINK("https://evil.example","باز کنید")']);
+    $manager = User::query()->whereKey($business->owner_id)->firstOrFail();
+
+    $body = $this->actingAs($manager)
+        ->get(route('reports.export', ['from' => now()->format('Y-m-d'), 'to' => now()->addDays(2)->format('Y-m-d')]))
+        ->assertOk()
+        ->streamedContent();
+
+    $rows = array_map('str_getcsv', array_filter(explode("\n", substr($body, 3))));
+    $row = collect($rows)->first(fn (array $columns) => $columns[0] === $appointment->code);
+
+    expect($row[1])->toBe('\'=HYPERLINK("https://evil.example","باز کنید")')
+        ->and($row[2])->toBe('09120000000');
+});

@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\WebhookEndpoint;
+use App\Support\Network\HostResolver;
 use Illuminate\Support\Facades\Cache;
 
 it('runs the full preflight and exits green on a healthy install', function () {
@@ -17,4 +19,23 @@ it('names every check in its report table', function () {
         ->expectsOutputToContain('sms driver')
         ->expectsOutputToContain('payment driver')
         ->expectsOutputToContain('APP_KEY');
+});
+
+it('warns about active webhook endpoints the destination policy would block', function () {
+    app()->instance(HostResolver::class, new class implements HostResolver
+    {
+        public function resolve(string $host): array
+        {
+            return ['hooks.example.test' => ['93.184.216.34'], 'intranet.example.test' => ['10.0.0.8']][$host] ?? [];
+        }
+    });
+    $business = $this->makeBusiness();
+    $legacy = [];
+    foreach (['http://hooks.example.test/in', 'https://intranet.example.test/in', 'https://hooks.example.test/in'] as $url) {
+        $legacy[] = WebhookEndpoint::query()->create(['business_id' => $business->id, 'url' => $url, 'secret' => 's', 'events' => ['appointment.created']]);
+    }
+
+    $this->artisan('nobat:doctor')
+        ->expectsOutputToContain("#{$legacy[0]->id} (not_https), #{$legacy[1]->id} (blocked_address)")
+        ->assertSuccessful();
 });

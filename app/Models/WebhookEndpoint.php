@@ -17,6 +17,9 @@ class WebhookEndpoint extends Model
 
     public const EVENT_PAYMENT_CONFIRMED = 'payment.confirmed';
 
+    /** Sent on demand from the dashboard to test an endpoint; not subscribable. */
+    public const EVENT_PING = 'webhook.ping';
+
     public const EVENTS = [
         self::EVENT_APPOINTMENT_CREATED,
         self::EVENT_APPOINTMENT_STATUS_CHANGED,

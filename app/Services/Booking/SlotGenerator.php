@@ -56,45 +56,45 @@ class SlotGenerator
             return collect();
         }
 
-        $windows = $this->windowsFor($business, $staff, $weekday);
+        $hours = WorkingHour::query()
+            ->where('business_id', $business->id)
+            ->where('weekday', $weekday)
+            ->where(fn ($query) => $query->whereNull('staff_id')->orWhereIn('staff_id', $staffCandidates->pluck('id')))
+            ->orderBy('starts_at')
+            ->get()
+            ->groupBy('staff_id');
 
-        if ($windows->isEmpty()) {
+        if ($hours->isEmpty()) {
             return collect();
         }
 
         $busy = $this->busyIntervals($staffCandidates, $date, $except);
-        $earliestStart = $date->isSameDay($today)
-            ? CarbonImmutable::now()->addMinutes($this->leadTimeMinutes)
-            : null;
+        $earliestStart = CarbonImmutable::now()->addMinutes($this->leadTimeMinutes);
+        $defaults = $hours->get('', collect());
+        $starts = $staffByStart = [];
 
-        $slots = collect();
+        foreach ($staffCandidates as $candidate) {
+            foreach ($hours->get($candidate->id, $defaults) as $window) {
+                $cursor = $date->setTimeFrom($window->starts_at);
+                $end = $date->setTimeFrom($window->ends_at);
 
-        foreach ($windows as [$windowStart, $windowEnd]) {
-            $cursor = $date->setTimeFrom($windowStart);
-
-            while (true) {
-                $slotEnd = $cursor->addMinutes($service->duration_minutes);
-                $windowEndOnDate = $date->setTimeFrom($windowEnd);
-
-                if ($slotEnd->gt($windowEndOnDate)) {
-                    break;
+                while (($slotEnd = $cursor->addMinutes($service->duration_minutes))->lte($end)) {
+                    if ($cursor->gte($earliestStart) && ! $this->overlaps($busy[$candidate->id] ?? [], $cursor, $slotEnd)) {
+                        $starts[$cursor->timestamp] = $cursor;
+                        $staffByStart[$cursor->timestamp][$candidate->id] = $candidate->id;
+                    }
+                    $cursor = $slotEnd;
                 }
-
-                $freeStaffIds = $this->freeStaffIds($staffCandidates, $busy, $cursor, $slotEnd);
-
-                if ($earliestStart !== null && $cursor->lt($earliestStart)) {
-                    $freeStaffIds = [];
-                }
-
-                if ($freeStaffIds !== []) {
-                    $slots->push(new Slot($cursor, $slotEnd, $freeStaffIds));
-                }
-
-                $cursor = $cursor->addMinutes($service->duration_minutes);
             }
         }
 
-        return $slots->sortBy(fn (Slot $slot) => $slot->startsAt->timestamp)->values();
+        ksort($starts);
+
+        return collect($starts)->map(fn (CarbonImmutable $start) => new Slot(
+            $start,
+            $start->addMinutes($service->duration_minutes),
+            array_values($staffByStart[$start->timestamp]),
+        ))->values();
     }
 
     /**
@@ -113,34 +113,6 @@ class SlotGenerator
         }
 
         return $business->activeStaff()->orderBy('id')->get();
-    }
-
-    /**
-     * @return Collection<int, array{0: CarbonImmutable, 1: CarbonImmutable}>
-     */
-    private function windowsFor(Business $business, ?Staff $staff, int $weekday): Collection
-    {
-        $hours = WorkingHour::query()
-            ->where('business_id', $business->id)
-            ->where('weekday', $weekday)
-            ->when($staff !== null, fn ($q) => $q->where('staff_id', $staff->id))
-            ->orderBy('starts_at')
-            ->get();
-
-        // Staff without personal hours fall back to the business defaults.
-        if ($staff !== null && $hours->isEmpty()) {
-            $hours = WorkingHour::query()
-                ->where('business_id', $business->id)
-                ->whereNull('staff_id')
-                ->where('weekday', $weekday)
-                ->orderBy('starts_at')
-                ->get();
-        }
-
-        return $hours->map(fn (WorkingHour $hour) => [
-            CarbonImmutable::parse($hour->starts_at),
-            CarbonImmutable::parse($hour->ends_at),
-        ]);
     }
 
     /**
@@ -171,26 +143,16 @@ class SlotGenerator
     }
 
     /**
-     * @param  Collection<int, Staff>  $staffCandidates
-     * @param  array<int, list<array{0: CarbonImmutable, 1: CarbonImmutable}>>  $busy
-     * @return list<int>
+     * @param  list<array{0: CarbonImmutable, 1: CarbonImmutable}>  $intervals
      */
-    private function freeStaffIds(Collection $staffCandidates, array $busy, CarbonImmutable $startsAt, CarbonImmutable $endsAt): array
+    private function overlaps(array $intervals, CarbonImmutable $startsAt, CarbonImmutable $endsAt): bool
     {
-        $free = [];
-
-        foreach ($staffCandidates as $candidate) {
-            $intervals = $busy[$candidate->id] ?? [];
-
-            $isBusy = collect($intervals)->contains(
-                fn (array $interval) => $startsAt->lt($interval[1]) && $interval[0]->lt($endsAt),
-            );
-
-            if (! $isBusy) {
-                $free[] = $candidate->id;
+        foreach ($intervals as [$start, $end]) {
+            if ($startsAt->lt($end) && $start->lt($endsAt)) {
+                return true;
             }
         }
 
-        return $free;
+        return false;
     }
 }

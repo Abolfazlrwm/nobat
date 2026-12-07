@@ -9,7 +9,7 @@ import { useLocale } from '@/composables/useLocale';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { BreadcrumbItem } from '@/types';
 import { Head, router, useForm } from '@inertiajs/vue3';
-import { Copy, ExternalLink, Plus, RefreshCw, Trash2, Webhook as WebhookIcon } from 'lucide-vue-next';
+import { Copy, ExternalLink, Plus, RefreshCw, Send, Trash2, Webhook as WebhookIcon } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface EndpointRow {
@@ -72,6 +72,13 @@ function toggleEndpoint(endpoint: EndpointRow): void {
 
 function destroyEndpoint(endpoint: EndpointRow): void {
     router.delete(route('webhooks.destroy', { webhookEndpoint: endpoint.id }), { preserveScroll: true });
+}
+
+const pinging = ref<number | null>(null);
+
+function pingEndpoint(endpoint: EndpointRow): void {
+    pinging.value = endpoint.id;
+    router.post(route('webhooks.ping', { webhookEndpoint: endpoint.id }), {}, { preserveScroll: true, onFinish: () => (pinging.value = null) });
 }
 
 function redeliver(delivery: DeliveryRow): void {
@@ -191,6 +198,17 @@ function statusLabel(status: DeliveryRow['status']): string {
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                class="gap-1"
+                                :title="t('panel.webhooks.pingHint')"
+                                :disabled="!endpoint.is_active || pinging === endpoint.id"
+                                @click="pingEndpoint(endpoint)"
+                            >
+                                <Send class="size-4" />
+                                {{ t('panel.webhooks.ping') }}
+                            </Button>
                             <Button size="sm" :variant="endpoint.is_active ? 'outline' : 'default'" @click="toggleEndpoint(endpoint)">
                                 {{ endpoint.is_active ? t('panel.webhooks.deactivate') : t('panel.webhooks.activate') }}
                             </Button>

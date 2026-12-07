@@ -111,3 +111,17 @@ it('pins the reminder locale to the appointment row, not the CLI default', funct
     Queue::assertPushed(SendReminderSms::class, fn (SendReminderSms $job) => $job->appointment->is($english) && $job->locale === 'en');
     Queue::assertPushed(SendReminderSms::class, fn (SendReminderSms $job) => $job->appointment->is($arabic) && $job->locale === 'ar');
 });
+
+it('never queues a second reminder while the first is still waiting on the queue', function () {
+    Queue::fake();
+    $business = $this->makeBusiness();
+    $staff = $this->addStaff($business);
+    $service = $this->serviceOf($business);
+    $this->createAppointment($staff, $service, CarbonImmutable::now()->addHours(5), Appointment::STATUS_CONFIRMED);
+
+    // Two scheduler passes before any worker picked the job up.
+    $this->artisan('nobat:send-reminders')->assertSuccessful();
+    $this->artisan('nobat:send-reminders')->assertSuccessful();
+
+    Queue::assertPushed(SendReminderSms::class, 1);
+});

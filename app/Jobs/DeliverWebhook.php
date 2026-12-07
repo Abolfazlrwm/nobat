@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
+use App\Support\Network\OutboundUrlGuard;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -28,7 +29,7 @@ class DeliverWebhook implements ShouldQueue
 
     public function __construct(public WebhookDelivery $delivery) {}
 
-    public function handle(): void
+    public function handle(OutboundUrlGuard $guard): void
     {
         /** @var WebhookEndpoint $endpoint */
         $endpoint = $this->delivery->endpoint()->firstOrFail();
@@ -43,14 +44,20 @@ class DeliverWebhook implements ShouldQueue
         $signature = 't='.$timestamp.',v1='.hash_hmac('sha256', $timestamp.'.'.$body, $endpoint->secret);
 
         try {
+            // Re-vet on every attempt: the endpoint's DNS may have changed since
+            // registration (rebinding). The vetted address is pinned and redirects
+            // are refused, so the request can only reach what was checked.
+            $target = $guard->vet($endpoint->url);
+
             $response = Http::timeout(15)
+                ->withOptions($target->clientOptions())
                 ->withHeaders([
                     'Content-Type' => 'application/json',
                     'X-Nobat-Event' => $this->delivery->event,
                     'X-Nobat-Delivery' => (string) $this->delivery->id,
                     'X-Nobat-Signature' => $signature,
                 ])
-                ->send('POST', $endpoint->url, ['body' => $body]);
+                ->send('POST', $target->url, ['body' => $body]);
 
             $this->delivery->forceFill([
                 'attempts' => $attempt,

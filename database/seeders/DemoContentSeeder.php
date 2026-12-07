@@ -19,6 +19,11 @@ class DemoContentSeeder extends Seeder
 {
     public function run(): void
     {
+        // The default production seed must provision roles, never shared demo logins.
+        if (! app()->environment(['local', 'testing']) && ! config('nobat.demo')) {
+            return;
+        }
+
         $admin = User::query()->create([
             'name' => 'مدیر سامانه',
             'email' => 'admin@nobat.ir',

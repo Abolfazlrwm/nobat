@@ -7,7 +7,7 @@ import { test } from '@playwright/test';
  * and the real OTP path — a code is minted, the SMS job runs inline (log
  * driver) and the test fishes the code out of the log like a dev would.
  */
-const LOG = 'storage/logs/laravel.log';
+const LOG = `${process.env.LARAVEL_STORAGE_PATH}/logs/laravel.log`;
 
 const PERSIAN_DIGITS: Record<string, string> = {
     '۰': '0',

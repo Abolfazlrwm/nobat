@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Invoice;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
@@ -22,48 +23,45 @@ class AppointmentsController extends Controller
     {
         $appointments = Appointment::query()
             ->where('user_id', $request->user()->id)
-            ->with(['business:id,name,slug', 'service:id,name', 'staff:id,name', 'invoice:id,number,status'])
+            ->with(['business:id,name,slug', 'service:id,name', 'staff:id,name', 'invoice:invoices.id,invoices.appointment_id,invoices.number,invoices.status'])
             ->orderBy('starts_at')
             ->get();
 
-        $upcoming = $appointments->filter(
-            fn (Appointment $appointment): bool => $appointment->starts_at->isFuture()
+        [$upcoming, $past] = $appointments->partition(
+            fn (Appointment $appointment): bool => Carbon::parse($appointment->starts_at)->isFuture()
                 && ! in_array($appointment->status, [Appointment::STATUS_CANCELLED, Appointment::STATUS_EXPIRED], true)
-        )->values();
-
-        $past = $appointments->reject(fn (Appointment $appointment): bool => $upcoming->contains($appointment))
-            ->sortByDesc('starts_at')
-            ->values();
+        );
+        // All occurrences visible to this account are already in chronological order.
+        // Build sibling lists from that same ownership-scoped result, without more queries.
+        $siblingsByToken = [];
+        foreach ($appointments as $appointment) {
+            if ($appointment->series_token !== null) {
+                $siblingsByToken[$appointment->series_token][$appointment->id] = [
+                    'code' => $appointment->code,
+                    'starts_at' => Carbon::parse($appointment->starts_at)->toIso8601String(),
+                    'status' => $appointment->status,
+                    'status_label' => $appointment->localizedStatusLabel(),
+                ];
+            }
+        }
 
         return Inertia::render('my/Appointments', [
-            'upcoming' => $this->shape($upcoming),
-            'past' => $this->shape($past),
+            'upcoming' => $this->shape($upcoming->values(), $siblingsByToken),
+            'past' => $this->shape($past->sortByDesc('starts_at')->values(), $siblingsByToken),
         ]);
     }
 
     /**
      * @param  Collection<int, Appointment>  $appointments
+     * @param  array<string, array<int, array<string, string>>>  $siblingsByToken
      * @return list<array<string, mixed>>
      */
-    private function shape(Collection $appointments): array
+    private function shape(Collection $appointments, array $siblingsByToken): array
     {
-        // Series history used to run one fresh query per series appointment
-        // while mapping the list; fetch every sibling set on this page with
-        // a single query instead.
-        $tokens = $appointments->pluck('series_token')->filter()->unique()->values();
-
-        $siblingsByToken = $tokens->isEmpty()
-            ? collect()
-            : Appointment::query()
-                ->whereIn('series_token', $tokens)
-                ->orderBy('starts_at')
-                ->get()
-                ->groupBy('series_token');
-
         return $appointments->map(fn (Appointment $appointment): array => [
             'code' => $appointment->code,
-            'starts_at' => $appointment->starts_at->toIso8601String(),
-            'ends_at' => $appointment->ends_at->toIso8601String(),
+            'starts_at' => Carbon::parse($appointment->starts_at)->toIso8601String(),
+            'ends_at' => Carbon::parse($appointment->ends_at)->toIso8601String(),
             'status' => $appointment->status,
             'status_label' => $appointment->localizedStatusLabel(),
             'cancellable' => $this->cancellable($appointment),
@@ -74,14 +72,7 @@ class AppointmentsController extends Controller
                 ? URL::signedRoute('invoices.pdf', $appointment->invoice->number, now()->addDays(7))
                 : null,
             'series_token' => $appointment->series_token,
-            'series' => $appointment->series_token === null ? [] : ($siblingsByToken->get($appointment->series_token) ?? collect())
-                ->reject(fn (Appointment $sibling): bool => $sibling->is($appointment))
-                ->map(fn (Appointment $sibling): array => [
-                    'code' => $sibling->code,
-                    'starts_at' => $sibling->starts_at->toIso8601String(),
-                    'status' => $sibling->status,
-                    'status_label' => $sibling->localizedStatusLabel(),
-                ])->values()->all(),
+            'series' => array_values(array_diff_key($siblingsByToken[$appointment->series_token] ?? [], [$appointment->id => true])),
         ])->all();
     }
 
@@ -96,6 +87,6 @@ class AppointmentsController extends Controller
             Appointment::STATUS_PENDING_PAYMENT,
             Appointment::STATUS_CONFIRMED,
         ], true)
-            && $appointment->starts_at->isFuture();
+            && Carbon::parse($appointment->starts_at)->isFuture();
     }
 }
