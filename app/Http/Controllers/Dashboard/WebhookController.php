@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\DeliverWebhook;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
+use App\Rules\PublicHttpsUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,7 +69,7 @@ class WebhookController extends Controller
         $business = $this->managedBusiness($request, $request->integer('business_id') ?: null);
 
         $data = $request->validate([
-            'url' => ['required', 'url', 'max:2048'],
+            'url' => ['required', 'url', 'max:2048', 'bail', new PublicHttpsUrl],
             'events' => ['required', 'array', 'min:1'],
             'events.*' => ['required', 'string', Rule::in(WebhookEndpoint::EVENTS)],
         ]);

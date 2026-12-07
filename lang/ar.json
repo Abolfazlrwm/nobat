@@ -194,5 +194,9 @@
     "auth.otp_default_name": "عميل نوبت",
     "bookings.refund_on_cancel_reason": "إلغاء الموعد من قبل العميل — استرداد تلقائي",
     "bookings.guest_cancelled_refunded": "تم إلغاء الموعد واسترداد المبلغ المدفوع.",
-    "bookings.refund_failed_keep": "فشل الاسترداد لدى بوابة الدفع — الموعد والدفع كما هما؛ حاول مرة أخرى بعد قليل."
+    "bookings.refund_failed_keep": "فشل الاسترداد لدى بوابة الدفع — الموعد والدفع كما هما؛ حاول مرة أخرى بعد قليل.",
+    "webhooks.url_not_https": "يجب أن يبدأ عنوان الويب هوك بـ https://.",
+    "webhooks.url_malformed": "عنوان الويب هوك غير صالح؛ لا يُسمح ببيانات الدخول داخل العنوان.",
+    "webhooks.url_unresolvable": "تعذّر العثور على نطاق هذا العنوان.",
+    "webhooks.url_blocked_address": "يشير هذا العنوان إلى شبكة داخلية أو عنوان محجوز وهو غير مسموح."
 }

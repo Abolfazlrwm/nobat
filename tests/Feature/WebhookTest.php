@@ -5,9 +5,30 @@ use App\Models\Appointment;
 use App\Models\User;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
+use App\Support\Network\HostResolver;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+
+/**
+ * Tests never touch real DNS: hosts resolve through a fixed table.
+ *
+ * @param  array<string, list<string>>  $table
+ */
+function fakeDns(array $table): void
+{
+    app()->instance(HostResolver::class, new class($table) implements HostResolver
+    {
+        public function __construct(private array $table) {}
+
+        public function resolve(string $host): array
+        {
+            return $this->table[$host] ?? [];
+        }
+    });
+}
+
+beforeEach(fn () => fakeDns(['hooks.example.test' => ['93.184.216.34']]));
 
 function webhookEndpointFor(int $businessId, array $events, array $attributes = []): WebhookEndpoint
 {
@@ -133,7 +154,7 @@ it('delivers a signed payload and records the success', function () {
 
     Http::fake(['hooks.example.test/*' => ['ok' => true]]);
 
-    (new DeliverWebhook($delivery->refresh()))->handle();
+    dispatch_sync(new DeliverWebhook($delivery->refresh()));
 
     $delivery->refresh();
 
@@ -166,7 +187,7 @@ it('schedules a retry when the consumer answers with a server error', function (
 
     Http::fake(['hooks.example.test/*' => Http::response(['error' => 'boom'], 500)]);
 
-    (new DeliverWebhook($delivery->refresh()))->handle();
+    dispatch_sync(new DeliverWebhook($delivery->refresh()));
 
     $delivery->refresh();
 
@@ -190,7 +211,7 @@ it('abandons the delivery and counts a failure after the last attempt', function
 
     Http::fake(['hooks.example.test/*' => Http::response(['error' => 'boom'], 500)]);
 
-    (new DeliverWebhook($delivery->refresh()))->handle();
+    dispatch_sync(new DeliverWebhook($delivery->refresh()));
 
     $delivery->refresh();
     $endpoint->refresh();
@@ -213,7 +234,7 @@ it('skips delivery entirely when the endpoint is deactivated', function () {
 
     Http::fake();
 
-    (new DeliverWebhook($delivery->refresh()))->handle();
+    dispatch_sync(new DeliverWebhook($delivery->refresh()));
 
     Http::assertNothingSent();
 
@@ -267,4 +288,53 @@ it('redelivers a failed delivery as a fresh pending row', function () {
         ->and($retry->event)->toBe(WebhookEndpoint::EVENT_PAYMENT_CONFIRMED)
         ->and($retry->payload['data']['amount'])->toBe(250000)
         ->and($retry->webhook_endpoint_id)->toBe($endpoint->id);
+});
+
+it('refuses to register endpoints that point at internal or non-https targets', function (string $url, string $message) {
+    fakeDns([
+        'hooks.example.test' => ['93.184.216.34'],
+        'metadata.attacker.test' => ['169.254.169.254'],
+        'rebind.attacker.test' => ['93.184.216.34', '10.0.0.5'],
+        'v6.attacker.test' => ['::ffff:127.0.0.1'],
+    ]);
+    $business = $this->makeBusiness();
+    $manager = User::query()->whereKey($business->owner_id)->firstOrFail();
+
+    $this->actingAs($manager)->post(route('webhooks.store'), [
+        'url' => $url,
+        'events' => [WebhookEndpoint::EVENT_APPOINTMENT_CREATED],
+    ])->assertSessionHasErrors(['url' => __($message)]);
+
+    expect(WebhookEndpoint::count())->toBe(0);
+})->with([
+    'plain http' => ['http://hooks.example.test/nobat', 'webhooks.url_not_https'],
+    'loopback literal' => ['https://127.0.0.1/hook', 'webhooks.url_blocked_address'],
+    'ipv6 loopback' => ['https://[::1]/hook', 'webhooks.url_blocked_address'],
+    'cloud metadata via dns' => ['https://metadata.attacker.test/latest', 'webhooks.url_blocked_address'],
+    'one private record among public ones' => ['https://rebind.attacker.test/hook', 'webhooks.url_blocked_address'],
+    'ipv4-mapped ipv6' => ['https://v6.attacker.test/hook', 'webhooks.url_blocked_address'],
+    'embedded credentials' => ['https://user:pass@hooks.example.test/hook', 'webhooks.url_malformed'],
+    'unresolvable host' => ['https://nowhere.example.test/hook', 'webhooks.url_unresolvable'],
+]);
+
+it('never sends a delivery once the endpoint host starts resolving to a private address', function () {
+    $business = $this->makeBusiness();
+    $endpoint = webhookEndpointFor($business->id, [WebhookEndpoint::EVENT_APPOINTMENT_CREATED]);
+    $delivery = WebhookDelivery::query()->create([
+        'webhook_endpoint_id' => $endpoint->id,
+        'event' => WebhookEndpoint::EVENT_APPOINTMENT_CREATED,
+        'payload' => ['event' => WebhookEndpoint::EVENT_APPOINTMENT_CREATED],
+    ]);
+
+    // DNS rebinding: public at registration, internal at delivery time.
+    fakeDns(['hooks.example.test' => ['192.168.1.10']]);
+    Http::fake();
+
+    dispatch_sync(new DeliverWebhook($delivery->refresh()));
+
+    Http::assertNothingSent();
+
+    expect($delivery->refresh()->status)->toBe(WebhookDelivery::STATUS_PENDING)
+        ->and($delivery->attempts)->toBe(1)
+        ->and($delivery->last_error)->toContain('non-public address');
 });

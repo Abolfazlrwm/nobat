@@ -194,5 +194,9 @@
     "auth.otp_default_name": "مشتری نوبت",
     "bookings.refund_on_cancel_reason": "لغو نوبت توسط مشتری — بازپرداخت خودکار",
     "bookings.guest_cancelled_refunded": "نوبت لغو شد و مبلغ پرداختی برگشت داده شد.",
-    "bookings.refund_failed_keep": "بازپرداخت در درگاه ناکام ماند — نوبت و پرداخت سرِ جایشان ماندند؛ چند دقیقهٔ دیگر دوباره تلاش کنید."
+    "bookings.refund_failed_keep": "بازپرداخت در درگاه ناکام ماند — نوبت و پرداخت سرِ جایشان ماندند؛ چند دقیقهٔ دیگر دوباره تلاش کنید.",
+    "webhooks.url_not_https": "آدرس وب‌هوک باید با https:// شروع شود.",
+    "webhooks.url_malformed": "آدرس وب‌هوک معتبر نیست؛ نام کاربری و رمز در آدرس مجاز نیست.",
+    "webhooks.url_unresolvable": "دامنه‌ی این آدرس پیدا نشد.",
+    "webhooks.url_blocked_address": "این آدرس به شبکه‌ی داخلی یا یک نشانی رزروشده اشاره می‌کند و مجاز نیست."
 }
