@@ -2,8 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\WebhookEndpoint;
 use App\Services\Payment\PaymentManager;
 use App\Services\Sms\SmsManager;
+use App\Support\Network\OutboundUrlGuard;
+use App\Support\Network\UnsafeOutboundUrl;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -24,10 +27,12 @@ class Doctor extends Command
     public function handle(): int
     {
         $healthy = true;
+        $database = false;
         $rows = [];
 
         try {
             DB::select('select 1');
+            $database = true;
             $rows[] = ['database', 'ok', 'answers to select 1'];
         } catch (Throwable $e) {
             $healthy = false;
@@ -91,6 +96,24 @@ class Doctor extends Command
         $paymentOk = ! str_starts_with($paymentDetail, 'UNRESOLVED');
         $rows[] = ['payment driver', $paymentOk ? 'ok' : 'FAIL', $paymentDetail];
         $healthy = $healthy && $paymentOk;
+
+        // Since v1.44 deliveries go only to https endpoints on public
+        // addresses. Endpoints registered earlier that no longer qualify keep
+        // failing their retries silently, so surface them here. A WARN, not a
+        // FAIL: it is a tenant integration issue, not an unhealthy install.
+        $blocked = [];
+        if ($database) {
+            WebhookEndpoint::query()->active()->orderBy('id')->each(function (WebhookEndpoint $endpoint) use (&$blocked): void {
+                try {
+                    app(OutboundUrlGuard::class)->vet($endpoint->url);
+                } catch (UnsafeOutboundUrl $exception) {
+                    $blocked[] = "#{$endpoint->id} ({$exception->reason})";
+                }
+            });
+        }
+        $rows[] = ['webhooks', $blocked === [] ? 'ok' : 'WARN', $blocked === []
+            ? 'every active endpoint passes the destination policy'
+            : 'blocked by destination policy: '.implode(', ', $blocked)];
 
         $keyOk = filled((string) config('app.key'));
         $rows[] = ['APP_KEY', $keyOk ? 'ok' : 'FAIL', $keyOk ? 'set' : 'missing — sessions and signed URLs cannot work'];
