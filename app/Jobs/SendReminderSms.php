@@ -5,13 +5,19 @@ namespace App\Jobs;
 use App\Models\Appointment;
 use App\Services\Sms\SmsManager;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\App;
 
-class SendReminderSms implements ShouldQueue
+/**
+ * Unique per appointment while queued or running: the hourly scheduler pass
+ * re-selects every unreminded appointment, so a backlog longer than an hour
+ * (or two workers) used to queue and send the same reminder twice.
+ */
+class SendReminderSms implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -30,6 +36,14 @@ class SendReminderSms implements ShouldQueue
         public readonly Appointment $appointment,
         public readonly string $locale = 'fa',
     ) {}
+
+    /** Covers the full retry schedule ([60, 300] s backoff) with margin. */
+    public int $uniqueFor = 3600;
+
+    public function uniqueId(): string
+    {
+        return (string) $this->appointment->getKey();
+    }
 
     public function handle(SmsManager $sms): void
     {
