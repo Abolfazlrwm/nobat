@@ -22,6 +22,13 @@ class BackupDatabaseTest extends TestCase
 
     protected function setUp(): void
     {
+        // nobat:backup is SQLite-only by design (MySQL deployments use mysqldump,
+        // docs/OPERATIONS.md). Skip before the migrations trait runs, so a MySQL
+        // test run never rolls back the schema the other tests share.
+        if ((getenv('DB_CONNECTION') ?: 'sqlite') !== 'sqlite') {
+            $this->markTestSkipped('nobat:backup supports SQLite only.');
+        }
+
         parent::setUp();
         $this->directory = Storage::fake('backup-test')->path('');
     }
