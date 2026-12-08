@@ -75,6 +75,16 @@ describe('JalaliDatePicker keyboard grid', () => {
         expect(tabbable[0].attributes('data-iso')).toBe(DAY); // cursor anchors on the selection
     });
 
+    it('moves the Tab stop to a suggested date in the same month without moving focus', async () => {
+        const wrapper = mountPicker();
+        const before = document.activeElement;
+        const suggested = iso(1400, 10, 22);
+        await wrapper.setProps({ modelValue: suggested });
+
+        expect(wrapper.find('button[data-iso][tabindex="0"]').attributes('data-iso')).toBe(suggested);
+        expect(document.activeElement).toBe(before);
+    });
+
     it('moves the cursor with arrows — left is the next day in RTL', async () => {
         const wrapper = mountPicker();
 

@@ -234,7 +234,14 @@
         "waitlistError": "Please provide a valid name and mobile number.",
         "waitlistDuplicate": "You have already joined for this day.",
         "stepAnnounce": "Step {n} of {total}: {name}",
-        "loadingSlots": "Loading free times…"
+        "loadingSlots": "Loading free times…",
+        "firstAvailable": "Find the first available time",
+        "availabilityError": "We couldn’t load availability. Check your connection and try again.",
+        "retryAvailability": "Try again",
+        "noAvailability": "No times are available in the booking window.",
+        "noAvailabilityHint": "Choose a day on the calendar to see its waitlist.",
+        "suggestedTime": "Selected time: {time}. You can choose a different slot.",
+        "waitlistNetworkError": "We couldn’t confirm your waitlist request. Check your connection."
     },
     "auth": {
         "loginTitle": "Sign in to your account",
