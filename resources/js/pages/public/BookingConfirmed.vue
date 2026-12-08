@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnimatedCheck from '@/components/AnimatedCheck.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
@@ -11,10 +12,8 @@ import PublicLayout from '@/layouts/PublicLayout.vue';
 import { BookingConfirmation } from '@/types';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import {
-    BadgeCheck,
     CalendarClock,
     CalendarPlus,
-    CheckCircle2,
     ChevronDown,
     Clock3,
     CreditCard,
@@ -74,6 +73,19 @@ const deadline = computed(() =>
 );
 
 const displayStatusLabel = computed(() => statusLabel(props.appointment.status, props.appointment.status_label));
+
+// A cancelled, expired or no-show booking must not greet the visitor with
+// a green tick and "booked successfully".
+const closed = computed(() => ['cancelled', 'expired', 'no_show'].includes(props.appointment.status));
+
+const headline = computed(() => {
+    const status = props.appointment.status;
+
+    if (status === 'pending_payment') return t('booking.pendingTitle');
+    if (closed.value || status === 'completed') return t(`booking.statusTitle.${status}`);
+
+    return t('booking.confirmedTitle');
+});
 
 const cancellable = computed(() => ['pending', 'pending_payment', 'confirmed'].includes(props.appointment.status));
 
@@ -139,12 +151,11 @@ function submitReschedule() {
             <FlashMessages />
             <Card>
                 <CardHeader class="items-center text-center">
-                    <BadgeCheck v-if="appointment.status === 'confirmed'" class="mx-auto size-12 text-emerald-500" />
-                    <Clock3 v-else-if="appointment.status === 'pending_payment'" class="mx-auto size-12 text-amber-500" />
-                    <CheckCircle2 v-else class="mx-auto size-12 text-emerald-500" />
+                    <Clock3 v-if="appointment.status === 'pending_payment'" class="mx-auto size-12 text-amber-500" />
+                    <XCircle v-else-if="closed" class="mx-auto size-12 text-muted-foreground" />
+                    <AnimatedCheck v-else class="mx-auto" />
 
-                    <CardTitle v-if="appointment.status === 'pending_payment'" class="mt-2 text-xl">{{ t('booking.pendingTitle') }}</CardTitle>
-                    <CardTitle v-else class="mt-2 text-xl">{{ t('booking.confirmedTitle') }}</CardTitle>
+                    <CardTitle class="mt-2 text-xl">{{ headline }}</CardTitle>
                     <CardDescription>{{ t('booking.subtitle') }}</CardDescription>
                 </CardHeader>
 
@@ -198,8 +209,10 @@ function submitReschedule() {
 
                     <div class="print-receipt rounded-xl border border-dashed p-4 text-center">
                         <div class="text-xs text-muted-foreground">{{ t('booking.trackingCode') }}</div>
-                        <div class="mt-1 font-mono text-lg font-bold select-all" dir="ltr">
-                            {{ num(appointment.code) }}
+                        <!-- Shown verbatim: the code is an identifier people copy and
+                             type back, so its digits are never localized. -->
+                        <div class="mt-1 font-mono text-lg font-bold tracking-wide select-all" dir="ltr">
+                            {{ appointment.code }}
                         </div>
                         <img v-if="qrDataUrl" :src="qrDataUrl" :alt="t('booking.trackingCode')" class="mx-auto mt-3 size-32" />
                         <p class="mt-2 text-xs text-muted-foreground">{{ t('booking.qrHint') }}</p>

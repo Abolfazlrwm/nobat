@@ -42,4 +42,27 @@ test.describe('public pages', () => {
         // instead of the Persian fallback rendering under an English lang attribute.
         await expect(page.getByText('Everything an appointment-driven business needs').first()).toBeVisible();
     });
+
+    test('a chosen palette and dark mode survive a reload without a flash', async ({ page }) => {
+        await page.goto('/');
+
+        await page.getByRole('button', { name: 'ظاهر' }).click();
+        await page.getByRole('button', { name: 'تاریک' }).click();
+        // The radio itself is visually hidden behind its swatch; click the swatch like a person would.
+        const lajvard = page.getByRole('radio', { name: 'لاجوردی' });
+        await page.locator('label', { has: lajvard }).click();
+        await expect(lajvard).toBeChecked();
+
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'lajvard');
+        await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+
+        // The server renders both from cookies, so the raw HTML already has them.
+        const html = await (await page.request.get('/')).text();
+        expect(html).toMatch(/<html[^>]*data-theme="lajvard"/);
+        expect(html).toMatch(/<html[^>]*class="[^"]*\bdark\b/);
+
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'lajvard');
+        await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    });
 });

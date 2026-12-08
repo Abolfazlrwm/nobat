@@ -186,7 +186,13 @@
         "rescheduleSlotsLoading": "جارٍ جلب المواعيد المتاحة…",
         "rescheduleNoSlots": "لا توجد مواعيد متاحة في هذا اليوم.",
         "reschedulePick": "اختر موعدًا",
-        "rescheduleButton": "حفظ الموعد الجديد"
+        "rescheduleButton": "حفظ الموعد الجديد",
+        "statusTitle": {
+            "completed": "اكتمل هذا الموعد",
+            "cancelled": "تم إلغاء هذا الموعد",
+            "expired": "انتهت مهلة الدفع لهذا الحجز",
+            "no_show": "أُغلق هذا الموعد لعدم الحضور"
+        }
     },
     "wizard": {
         "steps": {
@@ -226,7 +232,9 @@
         "waitlistSubmitting": "جارٍ التسجيل…",
         "waitlistSuccess": "سُجل! سيتم إخطارك إن تحرر موعد.",
         "waitlistError": "أدخل الاسم ورقم هاتف محمول صالحاً.",
-        "waitlistDuplicate": "لقد سجلت لهذا اليوم بالفعل."
+        "waitlistDuplicate": "لقد سجلت لهذا اليوم بالفعل.",
+        "stepAnnounce": "الخطوة {n} من {total}: {name}",
+        "loadingSlots": "جارٍ تحميل الأوقات المتاحة…"
     },
     "auth": {
         "loginTitle": "الدخول إلى الحساب",

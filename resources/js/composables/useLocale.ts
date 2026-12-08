@@ -56,7 +56,9 @@ export function useLocale() {
         const date = iso instanceof Date ? iso : parseLocal(iso);
         const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 
-        return `${dateShort(date)} - ${time}`;
+        // The time follows the locale's digits too: "۱۴۰۵/۰۹/۱۷ - ۱۰:۰۰", never a
+        // Persian date beside a Latin clock.
+        return `${dateShort(date)} - ${num(time)}`;
     };
 
     /** Server labels (STATUS_LABELS) are Persian; overlay the EN ones when active. */

@@ -186,7 +186,13 @@
         "rescheduleSlotsLoading": "Loading available slots…",
         "rescheduleNoSlots": "No slots are free on this day.",
         "reschedulePick": "Pick a slot",
-        "rescheduleButton": "Save new time"
+        "rescheduleButton": "Save new time",
+        "statusTitle": {
+            "completed": "This appointment is complete",
+            "cancelled": "This appointment was cancelled",
+            "expired": "The payment window for this booking has closed",
+            "no_show": "This appointment was closed as a no-show"
+        }
     },
     "wizard": {
         "steps": {
@@ -226,7 +232,9 @@
         "waitlistSubmitting": "Joining…",
         "waitlistSuccess": "You are on the list! The business will reach out if a slot opens.",
         "waitlistError": "Please provide a valid name and mobile number.",
-        "waitlistDuplicate": "You have already joined for this day."
+        "waitlistDuplicate": "You have already joined for this day.",
+        "stepAnnounce": "Step {n} of {total}: {name}",
+        "loadingSlots": "Loading free times…"
     },
     "auth": {
         "loginTitle": "Sign in to your account",
