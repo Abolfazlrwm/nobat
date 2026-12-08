@@ -219,6 +219,7 @@ vendor/bin/pint --test
 - [x] **v1.45** — production-database & platform hardening: the full suite now runs on MySQL 8.4 in CI and found two production bugs SQLite hid (a 500 on the tracking page of paid bookings, an irreversible migration); a parallel-process race check proves one booking per slot and capped discount redemptions on a real server; CI builds the production image and boots the demo; Inertia v3 (server + client), Vite 8 and ESLint 10, `npm audit` at zero
 - [x] **v1.46** — Tailwind CSS 4, verified with 24 before/after full-page screenshots (21 pixel-identical; the rest explained: ClearType antialiasing, a corrected RTL gap, fixed pagination labels); fixes found along the way: codemod variant false positives, English pages silently in Vazirmatn, and v1.45.1's shared rate-limit bucket that made bookings fail with 429 after normal browsing
 - [x] **v1.47** — five colour themes (firouzeh, zafaran, anar, lajvard, khonsa) rendered server-side with no flash; a shamseh brand mark; a landing page with a live booking-flow preview and girih ornament; purposeful motion that switches off under prefers-reduced-motion; fixes for dashboard charts that were not to scale, a "booked successfully" heading on cancelled bookings, and mixed Persian/Latin digits
+- [x] **v1.48** — find the first available time for the selected service and staff without reserving it; retry interrupted lookups and keep late responses out of the current day.
 
 Have an idea? Open a [feature request](../../issues/new?template=feature_request.yml).
 

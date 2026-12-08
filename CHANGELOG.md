@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.48.0] - 2026-12-08
+
+### Added
+
+- **First available time:** the booking wizard can find the earliest opening for the chosen service and staff, highlight its date, and show all alternatives on that day. This is a suggestion, not a reservation. Guests still confirm their details before submitting.
+- The public slots endpoint accepts `next_available=1` in place of `date`. The search respects the existing booking horizon, working hours, staff overrides, blocking bookings and minimum notice. Calendar days are scanned in memory after at most three availability queries; no client-side request loop.
+- After a demo deployment, a hosted Chromium check opens the actual public booking interface, verifies the published version and assets, and reads availability without creating an appointment.
+
+### Fixed
+
+- An unavailable slot service no longer appears as a fully booked day: it offers a retry instead of an inappropriate waitlist. Rapid changes of day discard old responses; changing a choice cannot leave the previous slot selected.
+- The calendar's keyboard Tab stop follows a suggested date, including within the same Jalali month, without moving focus unexpectedly.
+
+No schema migrations, new secrets or production runtime dependencies.
+
 ## [1.47.0] - 2026-12-08
 
 ### Upgrade notes
