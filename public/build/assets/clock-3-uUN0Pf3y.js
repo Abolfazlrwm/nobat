@@ -1,0 +1,1 @@
+import{s as e}from"./LanguageSwitcher-5U68Jwn_.js";var t=e(`Clock3Icon`,[[`circle`,{cx:`12`,cy:`12`,r:`10`,key:`1mglay`}],[`polyline`,{points:`12 6 12 12 16.5 12`,key:`1aq6pp`}]]);export{t};
