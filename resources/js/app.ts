@@ -6,6 +6,7 @@ import type { DefineComponent } from 'vue';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from 'ziggy-js';
 import { initializeTheme } from './composables/useAppearance';
+import { migrateStoredTheme } from './composables/useTheme';
 import { activateInitialLocale, i18n } from './i18n';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -57,3 +58,4 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 
 // This will set light / dark mode on page load...
 initializeTheme();
+migrateStoredTheme();

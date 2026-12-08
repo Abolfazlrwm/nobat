@@ -2,6 +2,7 @@
 import { Head } from '@inertiajs/vue3';
 
 import AppearanceTabs from '@/components/AppearanceTabs.vue';
+import ThemePicker from '@/components/ThemePicker.vue';
 import HeadingSmall from '@/components/HeadingSmall.vue';
 import { useLocale } from '@/composables/useLocale';
 import { type BreadcrumbItem } from '@/types';
@@ -28,6 +29,11 @@ const breadcrumbItems = computed<BreadcrumbItem[]>(() => [
             <div class="space-y-6">
                 <HeadingSmall :title="t('panel.settings.appearanceTitle')" :description="t('panel.settings.appearanceDesc')" />
                 <AppearanceTabs />
+            </div>
+
+            <div class="space-y-6">
+                <HeadingSmall :title="t('theme.palette')" :description="t('theme.paletteDesc')" />
+                <ThemePicker />
             </div>
         </SettingsLayout>
     </AppLayout>

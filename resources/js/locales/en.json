@@ -319,7 +319,18 @@
     "theme": {
         "light": "Light",
         "dark": "Dark",
-        "system": "System"
+        "system": "System",
+        "palette": "Colour theme",
+        "mode": "Mode",
+        "menu": "Appearance",
+        "paletteDesc": "The accent colour of buttons, links and charts; saved in this browser.",
+        "colors": {
+            "firouzeh": "Turquoise",
+            "zafaran": "Saffron",
+            "anar": "Pomegranate",
+            "lajvard": "Lapis",
+            "khonsa": "Graphite"
+        }
     },
     "panel": {
         "common": {
