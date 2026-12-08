@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **MySQL:** the booking tracking page of any paid booking returned a 500 error on MySQL — it selected a non-existent `invoices.payment_id` column, which SQLite silently tolerates.
+- **MySQL:** rolling back `add_discount_fields_to_appointments_table` failed (error 1553); `down()` now drops the foreign key before its index. `up()` is unchanged, so existing databases are unaffected.
+- PHP 8.5: removed the `PDO::MYSQL_ATTR_SSL_CA` deprecation emitted on every boot.
+
+### Added
+
+- CI job running the full Pest suite on **MySQL 8.4**, plus `scripts/concurrency-check.php`: independent PHP processes race for one slot and one single-use discount code and the invariants are asserted (against the pre-fix discount service the check fails with nine redemptions of a one-use code).
+- CI job building the production image and booting the demo image, probing `/health`.
+- Migration reversibility test (full `migrate:reset` + `migrate`) on whichever database the suite runs.
+
+### Changed
+
+- Dependencies: tinker 3.2, laravel-permission 8.6, Ziggy 2.7, @vueuse/core 15, concurrently 10, current GitHub Actions; scoped npm overrides clear the remaining dev advisories (`npm audit`: 0). Dependabot now groups minor/patch updates.
+
 ## [1.44.0] - 2026-12-07
 
 ### Upgrade notes
