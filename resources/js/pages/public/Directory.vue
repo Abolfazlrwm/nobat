@@ -119,7 +119,7 @@ const steps = computed(() =>
     })),
 );
 
-const techStack = ['Laravel 12', 'Inertia 2', 'Vue 3 + TypeScript', 'Tailwind CSS', 'Pest', 'Docker', 'Render'];
+const techStack = ['Laravel 12', 'Inertia 3', 'Vue 3 + TypeScript', 'Tailwind CSS', 'Pest', 'Docker', 'Render'];
 
 const demoAccounts = computed(() => [
     { label: t('landing.demoSuperAdmin'), email: 'admin@nobat.ir' },
