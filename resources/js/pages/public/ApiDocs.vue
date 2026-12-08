@@ -123,8 +123,7 @@ function entriesOf(value: any): [string, any][] {
                                 v-if="op['x-curl']"
                                 dir="ltr"
                                 class="mt-3 overflow-x-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-6"
-                                >{{ op['x-curl'] }}</pre
-                            >
+                                >{{ op['x-curl'] }}</pre>
                         </div>
                     </CardContent>
                 </Card>
