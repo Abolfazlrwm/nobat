@@ -286,7 +286,7 @@ function onGridKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-    <div :dir="isEn ? 'ltr' : 'rtl'" class="w-72 rounded-xl border bg-card p-3 text-card-foreground shadow-sm">
+    <div :dir="isEn ? 'ltr' : 'rtl'" class="w-72 rounded-xl border bg-card p-3 text-card-foreground shadow-xs">
         <div class="mb-2 flex items-center justify-between">
             <Button variant="ghost" size="icon" type="button" :aria-label="t('calendar.prevMonth')" @click="go(-1)">
                 <component :is="prevIcon" class="size-4" />

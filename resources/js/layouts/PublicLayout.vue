@@ -27,7 +27,7 @@ function track(): void {
 
 <template>
     <div class="flex min-h-dvh flex-col bg-muted/30">
-        <header class="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
+        <header class="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-sm">
             <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
                 <Link :href="route('home')" class="flex items-center gap-2">
                     <AppLogo />

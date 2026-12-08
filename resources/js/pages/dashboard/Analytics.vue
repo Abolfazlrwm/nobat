@@ -331,16 +331,17 @@ const statCards = computed(() => [
                             <table class="w-full min-w-96 border-separate border-spacing-1 text-center text-[11px]">
                                 <thead>
                                     <tr>
-                                        <th class="w-14"></th>
-                                        <th v-for="hour in heatmapHours" :key="hour" class="font-medium text-muted-foreground">
+                                        <th class="w-14 p-px"></th>
+                                        <th v-for="hour in heatmapHours" :key="hour" class="p-px font-medium text-muted-foreground">
                                             {{ num(hour) }}
                                         </th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <tr v-for="row in heatWeekdays" :key="row.weekday">
-                                        <td class="text-start text-xs font-medium text-muted-foreground">{{ row.label }}</td>
-                                        <td v-for="hour in heatmapHours" :key="hour">
+                                        <td class="p-px text-start text-xs font-medium text-muted-foreground">{{ row.label }}</td>
+                                        <!-- p-px: Tailwind 4 preflight zeroes the 1px UA cell padding the heatmap was designed with -->
+                                        <td v-for="hour in heatmapHours" :key="hour" class="p-px">
                                             <div
                                                 class="mx-auto flex h-7 w-full min-w-7 items-center justify-center rounded-md"
                                                 :style="heatStyle(row.weekday, hour)"

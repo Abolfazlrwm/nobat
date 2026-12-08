@@ -112,7 +112,7 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
 
     <PublicLayout>
         <section class="mx-auto max-w-6xl px-4 py-8">
-            <div class="rounded-2xl border bg-background p-6 shadow-sm">
+            <div class="rounded-2xl border bg-background p-6 shadow-xs">
                 <div class="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <h1 class="text-2xl font-bold">{{ business.name }}</h1>
@@ -180,7 +180,7 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
                         />
                         <span
                             v-if="photo.caption"
-                            class="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-2 pb-1 pt-4 text-xs text-white"
+                            class="absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/80 to-transparent px-2 pt-4 pb-1 text-xs text-white"
                         >
                             {{ photo.caption }}
                         </span>

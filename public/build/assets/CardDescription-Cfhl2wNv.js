@@ -1,1 +1,0 @@
-import{H as e,et as t,w as n,x as r,xt as i,z as a}from"./app-BHbqKjIS.js";import{W as o}from"./LanguageSwitcher-5U68Jwn_.js";var s=n({__name:`CardDescription`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(n){let s=n;return(n,c)=>(a(),r(`p`,{class:t(i(o)(`text-sm text-muted-foreground`,s.class))},[e(n.$slots,`default`)],2))}});export{s as t};

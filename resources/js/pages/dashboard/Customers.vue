@@ -69,7 +69,7 @@ const noShowVariant = (rate: number): 'destructive' | 'secondary' | 'outline' =>
             </div>
 
             <form class="relative max-w-sm" @submit.prevent="submitSearch">
-                <Search class="absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Search class="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input v-model="query" :placeholder="t('panel.customers.search')" class="pr-9" @keydown.enter.prevent="submitSearch" />
             </form>
 

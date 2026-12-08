@@ -198,7 +198,7 @@ function submitReschedule() {
 
                     <div class="print-receipt rounded-xl border border-dashed p-4 text-center">
                         <div class="text-xs text-muted-foreground">{{ t('booking.trackingCode') }}</div>
-                        <div class="mt-1 select-all font-mono text-lg font-bold" dir="ltr">
+                        <div class="mt-1 font-mono text-lg font-bold select-all" dir="ltr">
                             {{ num(appointment.code) }}
                         </div>
                         <img v-if="qrDataUrl" :src="qrDataUrl" :alt="t('booking.trackingCode')" class="mx-auto mt-3 size-32" />

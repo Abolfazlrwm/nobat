@@ -190,7 +190,7 @@ function onLightboxKeydown(event: KeyboardEvent): void {
                     <div class="relative aspect-video overflow-hidden">
                         <img :src="photo.url" :alt="photo.caption ?? ''" class="size-full object-cover" loading="lazy" />
 
-                        <Badge v-if="photo.is_cover" class="absolute start-2 top-2 gap-1">
+                        <Badge v-if="photo.is_cover" class="absolute inset-s-2 top-2 gap-1">
                             <Star class="size-3" />
                             {{ t('panel.gallery.coverBadge') }}
                         </Badge>
