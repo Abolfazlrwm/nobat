@@ -70,3 +70,17 @@ database, app key, and log directory for each run. It never resets your developm
 database, edits your environment file, or attaches to an existing server. Leave
 loopback port 8080 free, or choose another with `NOBAT_E2E_PORT`. To select individual specs, pass arguments after `--`.
 If the Chromium download is unavailable, set `NOBAT_E2E_CHANNEL=chrome` to use an installed Google Chrome.
+
+### Database compatibility and concurrency
+
+The suite runs on SQLite by default; CI also runs it on MySQL 8.4. To reproduce
+locally against a disposable MySQL database (its name must contain `test`):
+
+```bash
+DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 DB_DATABASE=nobat_test \
+DB_USERNAME=root DB_PASSWORD=... vendor/bin/pest
+php scripts/concurrency-check.php 12   # destructive: migrate:fresh on that database
+```
+
+`scripts/concurrency-check.php` refuses production, SQLite and database names
+without `test`. New migrations must roll back cleanly on both engines.

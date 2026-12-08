@@ -93,6 +93,104 @@ jobs:
           PCT=$(php -r '$m = simplexml_load_file("coverage.xml")->project->metrics; echo round(100 * $m["coveredstatements"] / max(1, $m["statements"]), 1);')
           echo "Backend line coverage: **${PCT}%**" >> "$GITHUB_STEP_SUMMARY"
 
+  mysql:
+    name: Pest & concurrency (MySQL 8.4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    # The production stack runs MySQL; SQLite tolerates things MySQL rejects
+    # (unknown identifiers, irreversible down() methods) and cannot exercise
+    # row locks. This job runs the whole suite and the parallel-process
+    # booking/discount race check against a real server.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+          MYSQL_DATABASE: nobat_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci-only-password"
+          --health-interval=5s --health-timeout=3s --health-retries=30
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: nobat_test
+      DB_USERNAME: root
+      DB_PASSWORD: ci-only-password
+      QUEUE_CONNECTION: sync
+      CACHE_STORE: array
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Install PHP dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Tests (Pest on MySQL)
+        run: vendor/bin/pest
+
+      - name: Concurrency check (parallel processes)
+        run: php scripts/concurrency-check.php 12
+
+  docker:
+    name: Docker images (build & demo smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: false
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,scope=app,mode=max
+
+      - name: Build demo image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.demo
+          push: false
+          load: true
+          tags: nobat-demo:ci
+          cache-from: type=gha,scope=demo
+          cache-to: type=gha,scope=demo,mode=max
+
+      - name: Boot the demo image and probe /health
+        run: |
+          docker run -d --name demo -p 8080:8080 nobat-demo:ci
+          for attempt in $(seq 1 60); do
+            if body=$(curl -fsS http://127.0.0.1:8080/health); then
+              echo "$body"
+              echo "$body" | grep -q '"status":"ok"'
+              exit 0
+            fi
+            sleep 3
+          done
+          docker logs demo
+          exit 1
+
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest

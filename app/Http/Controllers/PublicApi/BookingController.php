@@ -126,7 +126,9 @@ class BookingController extends Controller
                 // review()->first() and $payment->invoice?->number.
                 'review:id,appointment_id,rating,comment',
                 'payments' => fn ($query) => $query->whereNotIn('status', [Payment::STATUS_FAILED, Payment::STATUS_CANCELED]),
-                'payments.invoice:id,number,payment_id',
+                // invoices has no payment_id: SQLite silently read the unknown
+                // identifier as a string literal, MySQL rejects the query.
+                'payments.invoice:id,number',
             ])
             ->firstOrFail();
 

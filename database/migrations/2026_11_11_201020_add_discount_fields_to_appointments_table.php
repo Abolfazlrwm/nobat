@@ -19,9 +19,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('appointments', function (Blueprint $table) {
+            // MySQL backs the foreign key with this index, so the constraint
+            // must go first; dropping the index first fails with error 1553.
+            $table->dropForeign(['discount_code_id']);
             $table->dropIndex(['discount_code_id']);
-            $table->dropConstrainedForeignId('discount_code_id');
-            $table->dropColumn('discount_amount');
+            $table->dropColumn(['discount_code_id', 'discount_amount']);
         });
     }
 };
