@@ -35,6 +35,16 @@ The priority was to protect existing data and restore advertised workflows, not 
 
 Each new regression test was executed against the previous implementation and failed there before passing with the fix.
 
+## Third pass: production database, concurrency and dependencies (v1.45.0)
+
+| Area | Finding | Evidence and protection |
+| --- | --- | --- |
+| MySQL compatibility | The suite only ran on SQLite. On MySQL 8.4, 48 tests failed: the tracking page of every paid booking selected a non-existent `invoices.payment_id` (SQLite reads unknown identifiers as string literals), and `add_discount_fields_to_appointments_table::down()` could not roll back (error 1553), which cascaded into the remaining failures. | Both fixed. CI now runs the full suite on a MySQL 8.4 service (411 passed, 7 SQLite-only backup tests skipped) and a reversibility test resets and re-runs the schema on either engine. |
+| Real concurrency | Row-lock claims were only reasoned about. | `scripts/concurrency-check.php` releases 12 independent PHP processes on one slot and on a one-use discount code, against MySQL, locally and in CI: 1 booking / 11 rejected, 1 redemption / 8 rejected. Run against the pre-fix discount service it fails with 9 redemptions. |
+| Container images | Dockerfiles were not built in CI. | A CI job builds the production image and boots the demo image until `/health` reports `ok`. |
+| Dependencies | 12 open Dependabot PRs, several of them coordinated majors that fail alone. | Inertia v3 server + client, Vite 8 + laravel-vite-plugin 3, ESLint 10 + eslint-plugin-vue 10, tinker 3 and grouped minor/patch updates, each verified on SQLite, MySQL, Playwright and Docker. `npm audit` reports 0 across prod and dev; Dependabot now groups minor/patch updates. Tailwind 4 is planned with visual snapshots in #47. |
+| PHP 8.5 | `PDO::MYSQL_ATTR_SSL_CA` emitted a deprecation on every boot. | Version-aware constant. |
+
 ## Verification on Windows
 
 - PHP 8.5 / SQLite (second pass): **416 tests, 2,755 assertions**; first pass: 354 tests. Before the booking and invoice fixes, all three new customer-facing regressions failed.
