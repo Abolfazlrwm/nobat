@@ -84,3 +84,20 @@ php scripts/concurrency-check.php 12   # destructive: migrate:fresh on that data
 
 `scripts/concurrency-check.php` refuses production, SQLite and database names
 without `test`. New migrations must roll back cleanly on both engines.
+
+### Visual checks for styling changes
+
+Styling migrations (Tailwind upgrades, theme or layout refactors) are checked
+pixel by pixel. `e2e/visual.spec.ts` captures 24 full-page screenshots (fa/en,
+dark, mobile, every dashboard page, super-admin) and only runs when
+`NOBAT_VISUAL_DIR` is set:
+
+```bash
+NOBAT_VISUAL_DIR=/tmp/before npm run test:e2e -- e2e/visual.spec.ts   # on main
+NOBAT_VISUAL_DIR=/tmp/after  npm run test:e2e -- e2e/visual.spec.ts   # on your branch
+```
+
+Compare the two directories on the same machine (font rasterisation differs
+between operating systems, so screenshots are not committed as baselines).
+Two runs of the same build are pixel-identical, so every difference is caused
+by the change under review.

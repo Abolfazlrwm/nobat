@@ -16,7 +16,6 @@ export default defineConfigWithVueTs(
             'test-results',
             'playwright-report',
             'blob-report',
-            'tailwind.config.js',
             'resources/js/components/ui/*',
         ],
     },

@@ -74,7 +74,7 @@ const submit = () => {
                                 :href="route('verification.send')"
                                 method="post"
                                 as="button"
-                                class="focus:outline-hidden rounded-md text-sm underline hover:text-neutral-900 dark:hover:text-neutral-100"
+                                class="rounded-md text-sm underline hover:text-neutral-900 focus:outline-hidden dark:hover:text-neutral-100"
                             >
                                 {{ t('auth.resendVerification') }}
                             </Link>

@@ -119,7 +119,7 @@ const steps = computed(() =>
     })),
 );
 
-const techStack = ['Laravel 12', 'Inertia 3', 'Vue 3 + TypeScript', 'Tailwind CSS', 'Pest', 'Docker', 'Render'];
+const techStack = ['Laravel 12', 'Inertia 3', 'Vue 3 + TypeScript', 'Tailwind CSS 4', 'Pest', 'Docker', 'Render'];
 
 const demoAccounts = computed(() => [
     { label: t('landing.demoSuperAdmin'), email: 'admin@nobat.ir' },
@@ -133,8 +133,8 @@ const bookingPreviewRows = computed(() => [0, 1, 2].map((i) => t(`landing.previe
 // English reads left-to-right; Persian and Arabic both point "forward" left.
 const forwardIcon = isEn.value ? ArrowRight : ArrowLeft;
 const heroGradient = isEn.value
-    ? 'bg-gradient-to-r from-primary via-primary/80 to-primary/40'
-    : 'bg-gradient-to-l from-primary via-primary/80 to-primary/40';
+    ? 'bg-linear-to-r from-primary via-primary/80 to-primary/40'
+    : 'bg-linear-to-l from-primary via-primary/80 to-primary/40';
 </script>
 
 <template>
@@ -149,20 +149,20 @@ const heroGradient = isEn.value
         <section class="relative overflow-hidden">
             <!-- decorative background -->
             <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
-                <div class="absolute -top-32 start-[-10%] h-96 w-96 rounded-full bg-gradient-to-br from-primary/15 to-transparent blur-3xl"></div>
-                <div class="absolute end-[-8%] top-40 h-80 w-80 rounded-full bg-gradient-to-bl from-primary/10 to-transparent blur-3xl"></div>
+                <div class="absolute inset-s-[-10%] -top-32 h-96 w-96 rounded-full bg-linear-to-br from-primary/15 to-transparent blur-3xl"></div>
+                <div class="absolute inset-e-[-8%] top-40 h-80 w-80 rounded-full bg-linear-to-bl from-primary/10 to-transparent blur-3xl"></div>
             </div>
 
             <FlashMessages />
 
-            <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-14 lg:grid-cols-2 lg:pb-24 lg:pt-20">
+            <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 pb-16 lg:grid-cols-2 lg:pt-20 lg:pb-24">
                 <div>
                     <Badge variant="secondary" class="gap-1.5 rounded-full px-3 py-1 text-xs">
                         <Sparkles class="h-3.5 w-3.5 text-amber-500" />
                         {{ t('landing.badge', { version: num(APP_VERSION) }) }}
                     </Badge>
 
-                    <h1 class="mt-5 text-4xl font-bold leading-[1.25] tracking-tight md:text-5xl md:leading-[1.25]">
+                    <h1 class="mt-5 text-4xl leading-tight font-bold tracking-tight md:text-5xl md:leading-tight">
                         {{ t('landing.heroTitleA') }}
                         <span :class="['bg-clip-text text-transparent', heroGradient]">
                             {{ t('landing.heroTitleB') }}
@@ -201,7 +201,7 @@ const heroGradient = isEn.value
 
                 <!-- decorative booking preview -->
                 <div class="relative mx-auto hidden w-full max-w-md lg:block">
-                    <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-tr from-primary/10 via-transparent to-primary/5 blur-xl"></div>
+                    <div class="absolute -inset-6 -z-10 rounded-4xl bg-linear-to-tr from-primary/10 via-transparent to-primary/5 blur-xl"></div>
                     <Card class="rotate-1 rounded-2xl border-border/60 shadow-xl transition-transform duration-500 hover:rotate-0">
                         <CardHeader class="flex-row items-center justify-between space-y-0">
                             <CardTitle class="text-base">{{ t('landing.previewTitle') }}</CardTitle>
@@ -259,7 +259,7 @@ const heroGradient = isEn.value
             <ol class="mt-10 grid gap-6 md:grid-cols-3">
                 <li v-for="(step, index) in steps" :key="step.title" class="relative rounded-xl border bg-background p-6">
                     <span
-                        class="absolute -top-4 start-6 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
+                        class="absolute inset-s-6 -top-4 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
                     >
                         {{ num(index + 1) }}
                     </span>
@@ -280,7 +280,7 @@ const heroGradient = isEn.value
                 <!-- search + category filter: every combination is a shareable URL -->
                 <div class="mx-auto mt-8 max-w-2xl">
                     <div class="relative">
-                        <Search class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                        <Search class="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <Input v-model="searchQuery" type="search" class="ps-10" :placeholder="t('landing.searchPlaceholder')" />
                     </div>
 
@@ -364,7 +364,7 @@ const heroGradient = isEn.value
         <!-- demo panel -->
         <section class="mx-auto max-w-6xl px-4 py-16">
             <div class="relative overflow-hidden rounded-3xl bg-primary px-6 py-12 text-primary-foreground md:px-12">
-                <div aria-hidden="true" class="pointer-events-none absolute -top-24 end-[-5%] h-72 w-72 rounded-full bg-white/10 blur-3xl"></div>
+                <div aria-hidden="true" class="pointer-events-none absolute inset-e-[-5%] -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"></div>
 
                 <div class="grid items-center gap-8 lg:grid-cols-2">
                     <div>
@@ -390,7 +390,7 @@ const heroGradient = isEn.value
                         <div
                             v-for="account in demoAccounts"
                             :key="account.email"
-                            class="rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur transition-colors hover:bg-white/15"
+                            class="rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-white/15"
                         >
                             <p class="text-sm font-medium">{{ account.label }}</p>
                             <p dir="ltr" class="mt-1 text-xs text-primary-foreground/70">{{ account.email }}</p>

@@ -122,7 +122,7 @@
 | لایه | فناوری |
 |---|---|
 | بک‌اند | Laravel 12, PHP 8.4+ |
-| فرانت‌اند | Inertia 3, Vue 3, TypeScript, Tailwind CSS, shadcn-vue |
+| فرانت‌اند | Inertia 3, Vue 3, TypeScript, Tailwind CSS 4, shadcn-vue |
 | احراز هویت و نقش‌ها | Laravel Auth + Spatie Permission |
 | تست | Pest (Feature + Domain) · Vitest · Playwright E2E |
 | صف و کش | Redis (در Docker) / Database |

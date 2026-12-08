@@ -476,7 +476,7 @@ function submit(): void {
                     <Label for="discount_code">{{ t('wizard.discountLabel') }}</Label>
                     <div class="flex gap-2">
                         <div class="relative flex-1">
-                            <Tag class="pointer-events-none absolute start-3 top-2.5 size-4 text-muted-foreground" />
+                            <Tag class="pointer-events-none absolute inset-s-3 top-2.5 size-4 text-muted-foreground" />
                             <Input
                                 id="discount_code"
                                 v-model="discountInput"

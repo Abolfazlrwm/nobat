@@ -1,1 +1,0 @@
-import{s as e}from"./LanguageSwitcher-5U68Jwn_.js";var t=e(`LoaderCircleIcon`,[[`path`,{d:`M21 12a9 9 0 1 1-6.219-8.56`,key:`13zald`}]]);export{t};

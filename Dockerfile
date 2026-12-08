@@ -14,7 +14,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY resources ./resources
-COPY vite.config.ts tailwind.config.js tsconfig.json ./
+COPY vite.config.ts tsconfig.json ./
 RUN npm run build
 
 # ---------- Stage 2: php-fpm runtime ----------
