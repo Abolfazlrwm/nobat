@@ -4,6 +4,7 @@ use App\Models\Appointment;
 use App\Models\WorkingHour;
 use App\Services\Booking\SlotGenerator;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 covers(SlotGenerator::class);
 
@@ -170,4 +171,59 @@ it('enforces the minimum booking notice across midnight', function () {
     $slots = generator()->generate($business, $this->serviceOf($business), $staff, $tomorrow);
 
     expect($slots->pluck('startsAt')->map->format('H:i')->all())->toBe(['01:00', '02:00']);
+});
+
+it('suggests the first bookable day without creating a reservation', function () {
+    // Thursday is full (less than the required notice); Friday is closed.
+    $this->travelTo(CarbonImmutable::parse('2030-01-03 12:55:00'));
+    $business = $this->makeBusiness();
+    $staff = $this->addStaff($business);
+    $service = $this->serviceOf($business);
+    $saturday = CarbonImmutable::parse('2030-01-05');
+    $this->createAppointment($staff, $service, $saturday->setTime(9, 0));
+    $url = ['business' => $business->slug, 'service_id' => $service->id, 'staff_id' => $staff->id];
+
+    $suggestion = $this->getJson(route('businesses.slots', $url + ['next_available' => 1]))->assertOk()
+        ->assertJsonPath('date', '2030-01-05')->assertJsonPath('slots.0.label', '10:00')->json();
+    expect($suggestion)->toBe($this->getJson(route('businesses.slots', $url + ['date' => '2030-01-05']))->json())
+        ->and(Appointment::count())->toBe(1);
+});
+
+it('does not look past the configured booking horizon or outside the selected staff schedule', function () {
+    $this->travelTo(CarbonImmutable::parse('2030-01-03 13:00:00'));
+    config(['nobat.booking.max_advance_days' => 1]);
+    $business = $this->makeBusiness();
+    $service = $this->serviceOf($business);
+    $selected = $this->addStaff($business);
+    $other = $this->addStaff($business);
+    // Friday is closed except for this other staff member.
+    $business->workingHours()->create(['staff_id' => $other->id, 'weekday' => WorkingHour::FRIDAY, 'starts_at' => '15:00', 'ends_at' => '17:00']);
+    $params = ['business' => $business->slug, 'service_id' => $service->id, 'next_available' => 1];
+
+    $this->getJson(route('businesses.slots', $params + ['staff_id' => $selected->id]))->assertOk()
+        ->assertJsonPath('date', null)->assertJsonCount(0, 'slots');
+    $this->getJson(route('businesses.slots', $params))->assertOk()
+        ->assertJsonPath('date', '2030-01-04')->assertJsonPath('slots.0.staff_ids', [$other->id]);
+});
+
+it('uses the same bounded number of reads even when only the last day has capacity', function () {
+    $this->travelTo(CarbonImmutable::parse('2030-01-03 18:00:00'));
+    $business = $this->makeBusiness();
+    $service = $this->serviceOf($business);
+    $staff = $this->addStaff($business);
+    $business->workingHours()->delete();
+    $business->workingHours()->create(['weekday' => WorkingHour::THURSDAY, 'starts_at' => '09:00', 'ends_at' => '10:00']);
+    $this->createAppointment($staff, $service, CarbonImmutable::today()->addWeek()->setTime(9, 0));
+
+    DB::enableQueryLog();
+    try {
+        DB::flushQueryLog();
+        $slots = generator()->firstAvailableDay($business, $service, null);
+        $readCount = count(DB::getQueryLog());
+    } finally {
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+    }
+
+    expect($slots->first()?->startsAt->toDateString())->toBe('2030-01-17')->and($readCount)->toBe(3);
 });

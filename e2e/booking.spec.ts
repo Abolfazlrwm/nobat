@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 /**
  * A guest books a real appointment end to end: service, staff, a free day
@@ -47,4 +47,68 @@ test.describe('guest booking', () => {
         // The tracking code is printed exactly as it must be typed back.
         await expect(page.getByText(code, { exact: true })).toBeVisible();
     });
+});
+
+async function openTimeStep(page: Page) {
+    await page.goto('/b/pars-clinic');
+    await page.getByRole('button', { name: /ویزیت عمومی/ }).click();
+    await page.getByRole('button', { name: 'بعدی' }).click();
+    await page.getByRole('button', { name: 'بعدی' }).click();
+    await expect(page.getByRole('button', { name: 'پیدا کردن اولین وقت آزاد' })).toBeVisible();
+}
+
+test('a mobile guest can retry an unavailable calendar and select the first real opening', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const next = page.getByRole('button', { name: 'بعدی' });
+    await openTimeStep(page);
+    // One simulated outage, then use the real seeded backend.
+    await page.route('**/slots?**', (route) => route.fulfill({ status: 503, body: '' }), { times: 1 });
+    await page.getByRole('button', { name: 'پیدا کردن اولین وقت آزاد' }).click();
+    await expect(page.getByRole('alert')).toContainText('ساعت‌های آزاد دریافت نشد');
+    await expect(next).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'ثبت‌نام در لیست انتظار' })).toHaveCount(0);
+
+    const response = page.waitForResponse((r) => new URL(r.url()).searchParams.get('next_available') === '1' && r.ok());
+    await page.getByRole('button', { name: 'تلاش دوباره' }).click();
+    const { date, slots } = await (await response).json();
+    expect(slots.length).toBeGreaterThan(0);
+    await expect(page.locator(`button[data-iso="${date}"]`)).toHaveClass(/bg-primary/);
+    await expect(page.getByRole('button', { pressed: true, name: /^[۰-۹]{2}:[۰-۹]{2}$/ })).toHaveText(
+        slots[0].label.replace(/\d/g, (d: string) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]),
+    );
+    await expect(next).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await next.click();
+    await expect(page.getByLabel('نام و نام خانوادگی')).toBeVisible();
+});
+
+test('a late response from a previous day does not replace the selected day’s slots', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openTimeStep(page);
+    const cursor = page.locator('button[data-iso][tabindex="0"]:not([data-iso=""])');
+    const first = await cursor.getAttribute('data-iso');
+    let releaseFirst!: () => void;
+    const gate = new Promise<void>((resolve) => {
+        releaseFirst = resolve;
+    });
+    await page.route('**/slots?**', async (route) => {
+        const day = new URL(route.request().url()).searchParams.get('date');
+        if (day === first) await gate;
+        const time = day === first ? '09:00' : '13:00';
+        await route.fulfill({ json: { date: day, slots: [{ starts_at: `${day}T${time}:00`, label: time, ends_label: time, staff_ids: [1] }] } });
+    });
+    try {
+        const requested = page.waitForRequest((r) => new URL(r.url()).searchParams.get('date') === first);
+        await cursor.click();
+        await requested;
+        await cursor.focus();
+        await page.keyboard.press('ArrowLeft');
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('button', { name: '۱۳:۰۰' })).toBeVisible();
+    } finally {
+        releaseFirst();
+    }
+    await page.unrouteAll({ behavior: 'wait' });
+    await expect(page.getByRole('button', { name: '۰۹:۰۰' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '۱۳:۰۰' })).toBeVisible();
 });

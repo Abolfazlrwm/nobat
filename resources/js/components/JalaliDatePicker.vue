@@ -30,6 +30,7 @@ const todayJ = toJalaali(today);
 
 const viewYear = ref(todayJ.jy);
 const viewMonth = ref(todayJ.jm);
+const cursorIso = ref<string | null>(null);
 
 // When the selected value moves outside the visible month, follow it.
 watch(
@@ -40,6 +41,9 @@ watch(
         const { jy, jm } = toJalaali(parseLocal(value));
         viewYear.value = jy;
         viewMonth.value = jm;
+        // A suggestion can change the date without going through a grid key.
+        // Update the Tab stop without stealing focus from the shortcut.
+        cursorIso.value = value;
     },
     { immediate: true },
 );
@@ -144,7 +148,6 @@ function select(cell: DayCell): void {
 // Shift+PageUp/PageDown flips years. The cursor never lands on a disabled
 // day — it stops at the min/max edge instead.
 const gridRef = ref<HTMLElement | null>(null);
-const cursorIso = ref<string | null>(null);
 
 function isoOf(jy: number, jm: number, jd: number): string {
     const g = toGregorian(jy, jm, jd);
@@ -310,6 +313,7 @@ function onGridKeydown(event: KeyboardEvent): void {
                 :disabled="cell.disabled || cell.day === 0"
                 :tabindex="cell.day !== 0 && index === cursorIndex ? 0 : -1"
                 :aria-label="cellAriaLabel(cell)"
+                :aria-pressed="cell.day ? cell.isSelected : undefined"
                 :aria-current="cell.isToday ? 'date' : undefined"
                 :class="
                     cn(

@@ -12,8 +12,8 @@ import { toDateString } from '@/lib/persian';
 import { cn } from '@/lib/utils';
 import { BusinessWithServices, ServiceItem, SlotItem } from '@/types';
 import { router } from '@inertiajs/vue3';
-import { Calendar, Check, CheckCircle2, Clock, Hourglass, Loader2, Tag, UserRound, X } from 'lucide-vue-next';
-import { computed, ref, watch } from 'vue';
+import { Calendar, Check, CheckCircle2, Clock, CalendarSearch, Hourglass, Loader2, Tag, UserRound, X } from 'lucide-vue-next';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
 const props = defineProps<{
     business: BusinessWithServices;
@@ -54,7 +54,11 @@ const form = ref({
 });
 
 const slots = ref<SlotItem[]>([]);
-const loadingSlots = ref(false);
+type LookupMode = 'day' | 'next';
+const lookupMode = ref<LookupMode>('day');
+const lookupState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
+let activeLookup: AbortController | null = null;
+let waitlistContext = 0;
 const submitting = ref(false);
 const formErrors = ref<Record<string, string>>({});
 
@@ -87,52 +91,76 @@ const canContinue = computed(() => {
 
 const minDate = toDateString(new Date());
 
-watch(step, (value) => {
-    if (value === 2) {
-        loadSlots();
-    }
-});
+function cancelLookup(): void {
+    activeLookup?.abort();
+    activeLookup = null;
+}
 
-watch(selectedDate, () => {
-    selectedSlot.value = null;
-    if (step.value === 2) {
-        loadSlots();
-    }
-});
-
-// Leaving the slot step (or changing the service) resets the waitlist panel.
-watch([step, () => selectedService.value?.id], () => {
+function resetWaitlist(): void {
+    waitlistContext++;
     showWaitlistForm.value = false;
     waitlistDone.value = false;
+    waitlistSubmitting.value = false;
     waitlistError.value = '';
+}
+
+watch(step, (value) => {
+    cancelLookup();
+    resetWaitlist();
+    if (value === 2) void loadSlots('day');
 });
 
-async function loadSlots(): Promise<void> {
-    if (!selectedService.value || !selectedDate.value) return;
+onBeforeUnmount(() => {
+    cancelLookup();
+    waitlistContext++;
+});
 
-    loadingSlots.value = true;
+function chooseDay(date: string): void {
+    selectedDate.value = date;
+    void loadSlots('day');
+}
+
+async function loadSlots(mode: LookupMode): Promise<void> {
+    cancelLookup();
+    resetWaitlist();
+    lookupMode.value = mode;
     slots.value = [];
-
-    const params = new URLSearchParams({
-        service_id: String(selectedService.value.id),
-        date: selectedDate.value,
-    });
-
-    if (selectedStaffId.value !== null) {
-        params.set('staff_id', String(selectedStaffId.value));
+    selectedSlot.value = null;
+    if (mode === 'next') selectedDate.value = null;
+    if (!selectedService.value || (mode === 'day' && !selectedDate.value)) {
+        lookupState.value = 'idle';
+        return;
     }
 
-    try {
-        const response = await fetch(`/b/${props.business.slug}/slots?${params}`, {
-            headers: { Accept: 'application/json' },
-        });
+    const controller = new AbortController();
+    activeLookup = controller;
+    lookupState.value = 'loading';
+    const params = new URLSearchParams({ service_id: String(selectedService.value.id) });
+    if (mode === 'next') params.set('next_available', '1');
+    else params.set('date', selectedDate.value!);
+    if (selectedStaffId.value !== null) params.set('staff_id', String(selectedStaffId.value));
 
-        if (response.ok) {
-            const data = await response.json();
-            slots.value = data.slots ?? [];
+    try {
+        const response = await fetch(`${route('businesses.slots', props.business.slug)}?${params}`, {
+            headers: { Accept: 'application/json' },
+            signal: controller.signal,
+        });
+        if (!response.ok) throw new Error('Availability request failed');
+        const data = await response.json();
+        if (!Array.isArray(data.slots)) throw new Error('Missing availability data');
+        // The visitor may have changed date, left the step, or started a new
+        // suggestion while the old response body was being read.
+        if (activeLookup !== controller) return;
+        slots.value = data.slots;
+        if (mode === 'next') {
+            selectedDate.value = data.date;
+            selectedSlot.value = slots.value[0] ?? null;
         }
+        lookupState.value = 'ready';
+    } catch {
+        if (activeLookup === controller) lookupState.value = 'error';
     } finally {
-        loadingSlots.value = false;
+        if (activeLookup === controller) activeLookup = null;
     }
 }
 
@@ -186,6 +214,7 @@ async function joinWaitlist(): Promise<void> {
         return;
     }
 
+    const context = waitlistContext;
     waitlistSubmitting.value = true;
     waitlistError.value = '';
 
@@ -205,6 +234,7 @@ async function joinWaitlist(): Promise<void> {
         });
 
         const data = await response.json().catch(() => null);
+        if (context !== waitlistContext) return;
 
         if (response.ok) {
             waitlistDone.value = true;
@@ -216,8 +246,10 @@ async function joinWaitlist(): Promise<void> {
         } else {
             waitlistError.value = t('wizard.waitlistError');
         }
+    } catch {
+        if (context === waitlistContext) waitlistError.value = t('wizard.waitlistNetworkError');
     } finally {
-        waitlistSubmitting.value = false;
+        if (context === waitlistContext) waitlistSubmitting.value = false;
     }
 }
 
@@ -263,7 +295,6 @@ function submit(): void {
 
                 if (errors.starts_at) {
                     step.value = 2;
-                    loadSlots();
                 }
             },
         },
@@ -373,15 +404,25 @@ function submit(): void {
                 </div>
 
                 <!-- Step 3: date + slots -->
-                <div v-else-if="step === 2" key="time" class="flex flex-col gap-6 lg:flex-row">
+                <section v-else-if="step === 2" key="time" :aria-label="t('wizard.steps.2')" class="flex flex-col gap-6 lg:flex-row">
                     <div class="mx-auto">
-                        <JalaliDatePicker v-model="selectedDate" :min-date="minDate" />
-                        <p v-if="!selectedDate" class="mt-2 text-center text-xs text-muted-foreground">{{ t('wizard.pickDayFirst') }}</p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            class="mb-3 w-full gap-2"
+                            @click="loadSlots('next')"
+                            :disabled="lookupState === 'loading' && lookupMode === 'next'"
+                        >
+                            <CalendarSearch class="size-4 text-primary" aria-hidden="true" />
+                            {{ t('wizard.firstAvailable') }}
+                        </Button>
+                        <JalaliDatePicker :model-value="selectedDate" :min-date="minDate" @update:model-value="chooseDay" />
+                        <p v-if="lookupState === 'idle'" class="mt-2 text-center text-xs text-muted-foreground">{{ t('wizard.pickDayFirst') }}</p>
                     </div>
 
                     <div class="flex-1">
                         <div
-                            v-if="!selectedDate"
+                            v-if="lookupState === 'idle'"
                             class="flex h-full min-h-48 items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground"
                         >
                             <span class="inline-flex items-center gap-2"><Calendar class="size-4" /> {{ t('wizard.pickDateHint') }}</span>
@@ -389,7 +430,7 @@ function submit(): void {
 
                         <!-- skeleton in the shape of the slot grid, so nothing jumps when it lands -->
                         <div
-                            v-else-if="loadingSlots"
+                            v-else-if="lookupState === 'loading'"
                             class="grid grid-cols-3 gap-2 sm:grid-cols-4"
                             role="status"
                             :aria-label="t('wizard.loadingSlots')"
@@ -397,7 +438,31 @@ function submit(): void {
                             <span v-for="n in 8" :key="n" class="h-9.5 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
                         </div>
 
+                        <div
+                            v-else-if="lookupState === 'error'"
+                            class="flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-4 text-center"
+                        >
+                            <p role="alert" class="text-sm">{{ t('wizard.availabilityError') }}</p>
+                            <Button type="button" size="sm" variant="outline" @click="loadSlots(lookupMode)">{{
+                                t('wizard.retryAvailability')
+                            }}</Button>
+                        </div>
+                        <div
+                            v-else-if="lookupMode === 'next' && slots.length === 0"
+                            class="grid min-h-48 place-content-center gap-2 rounded-xl border border-dashed p-5 text-center"
+                            role="status"
+                        >
+                            <p class="font-medium">{{ t('wizard.noAvailability') }}</p>
+                            <p class="text-sm text-muted-foreground">{{ t('wizard.noAvailabilityHint') }}</p>
+                        </div>
                         <template v-else>
+                            <p
+                                v-if="lookupMode === 'next' && selectedSlot"
+                                role="status"
+                                class="mb-3 rounded-lg border-s-2 border-primary bg-primary/5 px-3 py-2 text-sm text-foreground"
+                            >
+                                {{ t('wizard.suggestedTime', { time: dateTime(selectedSlot.starts_at) }) }}
+                            </p>
                             <div
                                 v-if="slots.length === 0"
                                 class="flex h-full min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-4 text-center"
@@ -467,7 +532,7 @@ function submit(): void {
                             </div>
                         </template>
                     </div>
-                </div>
+                </section>
 
                 <!-- Step 4: customer info -->
                 <div v-else key="details" class="mx-auto max-w-md space-y-4">

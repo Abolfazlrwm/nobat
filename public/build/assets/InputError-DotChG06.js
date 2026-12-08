@@ -1,1 +1,0 @@
-import{O as e,S as t,T as n,U as r,m as i,nt as a,st as o}from"./app-DXNO7lgG.js";var s={class:`text-sm text-red-600 dark:text-red-500`},c=e({__name:`InputError`,props:{message:{}},setup(e){return(c,l)=>a((r(),n(`div`,null,[t(`p`,s,o(e.message),1)],512)),[[i,e.message]])}});export{c as t};

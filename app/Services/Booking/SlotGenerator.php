@@ -39,42 +39,88 @@ class SlotGenerator
      */
     public function generate(Business $business, Service $service, ?Staff $staff, CarbonImmutable $date, ?Appointment $except = null, bool $ignoreAdvanceWindow = false): Collection
     {
-        if (! $business->is_active || ! $service->is_active) {
-            return collect();
-        }
-
+        $date = $date->startOfDay();
         $today = CarbonImmutable::today();
-
         if (! $ignoreAdvanceWindow && ($date->lt($today) || $date->gt($today->addDays($this->maxAdvanceDays)))) {
             return collect();
         }
 
-        $weekday = WorkingHour::weekdayFromCarbon($date);
-        $staffCandidates = $this->staffCandidatesFor($business, $staff);
+        return $this->scan($business, $service, $staff, $date, $date, $except);
+    }
 
+    /**
+     * Return all slots on the first bookable day, not just the first start,
+     * so the visitor can compare alternatives without a second request.
+     *
+     * @return Collection<int, Slot>
+     */
+    public function firstAvailableDay(Business $business, Service $service, ?Staff $staff): Collection
+    {
+        $today = CarbonImmutable::today();
+
+        return $this->scan($business, $service, $staff, $today, $today->addDays($this->maxAdvanceDays));
+    }
+
+    /**
+     * Load staff, working hours and blocking intervals once for the window.
+     * A single-day lookup and a multi-day suggestion use identical slot rules.
+     *
+     * @return Collection<int, Slot>
+     */
+    private function scan(Business $business, Service $service, ?Staff $staff, CarbonImmutable $from, CarbonImmutable $until, ?Appointment $except = null): Collection
+    {
+        if (! $business->is_active || ! $service->is_active || $service->duration_minutes <= 0) {
+            return collect();
+        }
+
+        $staffCandidates = $this->staffCandidatesFor($business, $staff);
         if ($staffCandidates->isEmpty()) {
             return collect();
         }
 
-        $hours = WorkingHour::query()
+        $windows = WorkingHour::query()
             ->where('business_id', $business->id)
-            ->where('weekday', $weekday)
+            ->when($from->equalTo($until), fn ($query) => $query->where('weekday', WorkingHour::weekdayFromCarbon($from)))
             ->where(fn ($query) => $query->whereNull('staff_id')->orWhereIn('staff_id', $staffCandidates->pluck('id')))
             ->orderBy('starts_at')
-            ->get()
-            ->groupBy('staff_id');
-
-        if ($hours->isEmpty()) {
+            ->get();
+        if ($windows->isEmpty()) {
             return collect();
         }
 
-        $busy = $this->busyIntervals($staffCandidates, $date, $except);
+        $hours = [];
+        foreach ($windows as $window) {
+            $hours[$window->weekday][$window->staff_id ?? 0][] = $window;
+        }
+
+        $busy = $this->busyIntervals($staffCandidates, $from, $until, $except);
         $earliestStart = CarbonImmutable::now()->addMinutes($this->leadTimeMinutes);
-        $defaults = $hours->get('', collect());
+        for ($day = $from; $day->lte($until); $day = $day->addDay()) {
+            $schedule = $hours[WorkingHour::weekdayFromCarbon($day)] ?? [];
+            if ($schedule === []) {
+                continue;
+            }
+            $slots = $this->daySlots($day, $service, $staffCandidates, $schedule, $busy[$day->toDateString()] ?? [], $earliestStart);
+            if ($slots->isNotEmpty()) {
+                return $slots;
+            }
+        }
+
+        return collect();
+    }
+
+    /**
+     * @param  Collection<int, Staff>  $staffCandidates
+     * @param  array<int, list<WorkingHour>>  $hours
+     * @param  array<int, list<array{0: CarbonImmutable, 1: CarbonImmutable}>>  $busy
+     * @return Collection<int, Slot>
+     */
+    private function daySlots(CarbonImmutable $date, Service $service, Collection $staffCandidates, array $hours, array $busy, CarbonImmutable $earliestStart): Collection
+    {
         $starts = $staffByStart = [];
 
         foreach ($staffCandidates as $candidate) {
-            foreach ($hours->get($candidate->id, $defaults) as $window) {
+            foreach ($hours[$candidate->id] ?? $hours[0] ?? [] as $window) {
                 $cursor = $date->setTimeFrom($window->starts_at);
                 $end = $date->setTimeFrom($window->ends_at);
 
@@ -116,27 +162,30 @@ class SlotGenerator
     }
 
     /**
-     * Blocking appointments grouped by staff id.
+     * Blocking appointments grouped by day and staff id; intervals are half-open.
      *
      * @param  Collection<int, Staff>  $staffCandidates
-     * @return array<int, list<array{0: CarbonImmutable, 1: CarbonImmutable}>>
+     * @return array<string, array<int, list<array{0: CarbonImmutable, 1: CarbonImmutable}>>>
      */
-    private function busyIntervals(Collection $staffCandidates, CarbonImmutable $date, ?Appointment $except = null): array
+    private function busyIntervals(Collection $staffCandidates, CarbonImmutable $from, CarbonImmutable $until, ?Appointment $except = null): array
     {
         $appointments = Appointment::query()
             ->whereIn('staff_id', $staffCandidates->pluck('id'))
             ->blocking()
             ->when($except !== null, fn ($query) => $query->whereKeyNot($except->id))
-            ->whereBetween('starts_at', [$date->startOfDay(), $date->endOfDay()])
+            ->where('starts_at', '<', $until->addDay())
+            ->where('ends_at', '>', $from)
             ->get(['staff_id', 'starts_at', 'ends_at']);
 
         $busy = [];
 
         foreach ($appointments as $appointment) {
-            $busy[$appointment->staff_id][] = [
-                CarbonImmutable::parse($appointment->starts_at),
-                CarbonImmutable::parse($appointment->ends_at),
-            ];
+            $start = CarbonImmutable::parse($appointment->starts_at);
+            $end = CarbonImmutable::parse($appointment->ends_at);
+            // Include an interval on every affected day, but never outside the lookup window.
+            for ($day = $start->startOfDay()->max($from); $day->lt($end) && $day->lte($until); $day = $day->addDay()) {
+                $busy[$day->toDateString()][$appointment->staff_id][] = [$start, $end];
+            }
         }
 
         return $busy;

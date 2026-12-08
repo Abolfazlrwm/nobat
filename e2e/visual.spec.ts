@@ -39,6 +39,14 @@ test.describe('visual capture', () => {
         await expect(page.locator('button[data-iso][tabindex="0"]')).toHaveCount(1);
         await capture(page, '03-booking-calendar-fa');
 
+        await page.getByRole('button', { name: 'پیدا کردن اولین وقت آزاد' }).click();
+        await expect(page.getByRole('button', { pressed: true, name: /^[۰-۹]{2}:[۰-۹]{2}$/ })).toBeVisible();
+        await page.getByRole('region', { name: 'زمان', exact: true }).screenshot({
+            path: join(dir!, '25-first-available.png'),
+            animations: 'disabled',
+            caret: 'hide',
+        });
+
         await page.goto('/login');
         await capture(page, '04-login-fa');
 

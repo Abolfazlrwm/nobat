@@ -234,7 +234,14 @@
         "waitlistError": "أدخل الاسم ورقم هاتف محمول صالحاً.",
         "waitlistDuplicate": "لقد سجلت لهذا اليوم بالفعل.",
         "stepAnnounce": "الخطوة {n} من {total}: {name}",
-        "loadingSlots": "جارٍ تحميل الأوقات المتاحة…"
+        "loadingSlots": "جارٍ تحميل الأوقات المتاحة…",
+        "firstAvailable": "البحث عن أول موعد متاح",
+        "availabilityError": "تعذّر تحميل الأوقات المتاحة. تحقّق من اتصالك وحاول مرة أخرى.",
+        "retryAvailability": "إعادة المحاولة",
+        "noAvailability": "لا توجد أوقات متاحة ضمن فترة الحجز.",
+        "noAvailabilityHint": "اختر يوماً من التقويم للاطّلاع على قائمة الانتظار.",
+        "suggestedTime": "الوقت المحدد: {time}. يمكنك اختيار وقت آخر.",
+        "waitlistNetworkError": "تعذّر تأكيد طلب قائمة الانتظار. تحقّق من اتصالك."
     },
     "auth": {
         "loginTitle": "الدخول إلى الحساب",

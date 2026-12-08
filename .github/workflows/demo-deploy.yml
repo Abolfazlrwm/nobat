@@ -14,6 +14,7 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - name: Trigger deploy and wait until it goes live
+              id: render
               env:
                   RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
                   SVC: srv-dbm9l05g1s2s73ch4n10
@@ -45,8 +46,26 @@ jobs:
                           | python3 -c "import json,sys;print(json.load(sys.stdin)['status'])")
                       echo "poll $i: $ST"
                       case "$ST" in
-                          live) echo "Demo is live"; exit 0 ;;
+                          live) echo "Demo is live"; echo "live=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
                           build_failed|update_failed|deactivated|canceled) echo "Deploy failed: $ST"; exit 1 ;;
                       esac
                   done
                   echo "Deploy did not reach live within 15 minutes"; exit 1
+
+  public-browser:
+    name: Verify the deployed booking interface (read only)
+    needs: deploy
+    if: needs.deploy.outputs.live == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/verify-demo.mjs
