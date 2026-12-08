@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Third-party GitHub Actions (`shivammathur/setup-php`, `docker/setup-buildx-action`, `docker/build-push-action`, `softprops/action-gh-release`) are pinned to full commit SHAs with the version in a comment, closing CodeQL's `actions/unpinned-tag` supply-chain alerts; Dependabot keeps the pins current.
+
 ## [1.46.0] - 2026-12-08
 
 ### Upgrade notes
