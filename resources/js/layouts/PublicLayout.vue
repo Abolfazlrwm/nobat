@@ -51,7 +51,9 @@ function track(): void {
                         <Button variant="ghost" as-child class="shrink-0">
                             <Link :href="route('login')">{{ t('nav.login') }}</Link>
                         </Button>
-                        <Button as-child class="shrink-0">
+                        <!-- On phones the header keeps sign-in only; registration stays
+                             one tap away in the footer and on the sign-in page. -->
+                        <Button as-child class="hidden shrink-0 sm:inline-flex">
                             <Link :href="route('register')">{{ t('nav.register') }}</Link>
                         </Button>
                     </template>

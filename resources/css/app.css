@@ -442,3 +442,158 @@
         content: none;
     }
 }
+
+/* ------------------------------------------------------------------ */
+/* Motion & ornament                                                   */
+/* One easing curve and three durations for the whole product, so every */
+/* moving part feels related. Everything here collapses to an instant   */
+/* change under prefers-reduced-motion.                                 */
+/* ------------------------------------------------------------------ */
+:root {
+    --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+    --motion-fast: 150ms;
+    --motion-base: 280ms;
+    --motion-slow: 560ms;
+    /* +1 in left-to-right, -1 in right-to-left: horizontal motion reads
+       "forward" in both scripts. */
+    --dir: 1;
+}
+
+[dir='rtl'] {
+    --dir: -1;
+}
+
+/* Girih lattice: an eight-point star tile (two interlaced squares) used as
+   a mask, so it always takes the active theme colour. Pair with an
+   opacity utility. */
+:root {
+    --girih-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='black' stroke-width='1'%3E%3Cpath d='M13.75 13.75h20.5v20.5h-20.5zM24 9.5 38.5 24 24 38.5 9.5 24z'/%3E%3Cpath d='M0 0l13.75 13.75M48 0 34.25 13.75M0 48l13.75-13.75M48 48 34.25 34.25'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+@utility pattern-girih {
+    background-color: hsl(var(--primary));
+    /* The second layer fades the lattice out toward its edges; override
+       --girih-fade for a different falloff. */
+    mask-image: var(--girih-tile), var(--girih-fade, radial-gradient(ellipse at center, black 10%, transparent 70%));
+    mask-size:
+        48px 48px,
+        100% 100%;
+    mask-repeat: repeat, no-repeat;
+    mask-composite: intersect;
+}
+
+/* Scroll reveal (see resources/js/directives/reveal.ts). Content is only
+   hidden once the directive has confirmed it can reveal it again. */
+[data-reveal='pending'] {
+    opacity: 0;
+    translate: 0 0.75rem;
+}
+
+[data-reveal='done'] {
+    opacity: 1;
+    translate: 0 0;
+    transition:
+        opacity var(--motion-slow) var(--ease-out-soft),
+        translate var(--motion-slow) var(--ease-out-soft);
+    transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* Step transitions for wizards: the outgoing panel leaves backwards, the
+   incoming one arrives from the reading direction. */
+.step-forward-enter-active,
+.step-forward-leave-active,
+.step-back-enter-active,
+.step-back-leave-active {
+    transition:
+        opacity var(--motion-base) var(--ease-out-soft),
+        translate var(--motion-base) var(--ease-out-soft);
+}
+
+.step-forward-enter-from,
+.step-back-leave-to {
+    opacity: 0;
+    translate: calc(var(--dir) * 1.25rem) 0;
+}
+
+.step-forward-leave-to,
+.step-back-enter-from {
+    opacity: 0;
+    translate: calc(var(--dir) * -1.25rem) 0;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity var(--motion-base) var(--ease-out-soft);
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+/* Animated confirmation mark: the ring settles, then the tick draws. */
+@keyframes check-ring {
+    from {
+        scale: 0.6;
+        opacity: 0;
+    }
+    to {
+        scale: 1;
+        opacity: 1;
+    }
+}
+
+@keyframes check-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+.check-mark-ring {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: check-ring var(--motion-slow) var(--ease-out-soft) both;
+}
+
+.check-mark-tick {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: check-draw 420ms var(--ease-out-soft) 240ms forwards;
+}
+
+/* Tactile press on primary actions. */
+.press {
+    transition: scale var(--motion-fast) var(--ease-out-soft);
+}
+
+.press:active:not(:disabled) {
+    scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-reveal='pending'] {
+        opacity: 1;
+        translate: none;
+    }
+
+    [data-reveal='done'],
+    .step-forward-enter-active,
+    .step-forward-leave-active,
+    .step-back-enter-active,
+    .step-back-leave-active,
+    .fade-enter-active,
+    .fade-leave-active,
+    .press {
+        transition: none;
+    }
+
+    .press:active:not(:disabled) {
+        scale: none;
+    }
+
+    .check-mark-ring,
+    .check-mark-tick {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+}

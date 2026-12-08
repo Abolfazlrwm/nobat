@@ -15,7 +15,7 @@ export function updateTheme(value: Appearance) {
 const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
 const handleSystemThemeChange = () => {
-    const currentAppearance = localStorage.getItem('appearance') as Appearance | null;
+    const currentAppearance = readPreference('appearance') as Appearance | null;
     updateTheme(currentAppearance || 'system');
 };
 
@@ -40,7 +40,7 @@ export function useAppearance() {
     onMounted(() => {
         initializeTheme();
 
-        const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
+        const savedAppearance = readPreference('appearance') as Appearance | null;
 
         if (savedAppearance) {
             appearance.value = savedAppearance;

@@ -10,8 +10,23 @@ export function writePreference(key: string, value: string): void {
     document.cookie = `${key}=${encodeURIComponent(value)}; path=/; max-age=${ONE_YEAR}; SameSite=Lax`;
 }
 
+function readCookie(key: string): string | null {
+    const prefix = `${key}=`;
+    const entry = document.cookie.split('; ').find((part) => part.startsWith(prefix));
+
+    const value = entry === undefined ? '' : decodeURIComponent(entry.slice(prefix.length));
+
+    // An emptied cookie means "no preference", not a preference of "".
+    return value === '' ? null : value;
+}
+
+/**
+ * The cookie is the source of truth — it is what the server rendered the
+ * page with — so the client never repaints against it. localStorage only
+ * fills in for preferences saved before cookies were introduced.
+ */
 export function readPreference(key: string): string | null {
-    return localStorage.getItem(key);
+    return readCookie(key) ?? localStorage.getItem(key);
 }
 
 export function prefersReducedMotion(): boolean {
