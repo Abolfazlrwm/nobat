@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.47.0] - 2026-12-08
+
+### Upgrade notes
+
+- No database migrations and no new environment variables. Two new cookies, `nobat_theme` and `appearance`, carry display preferences only; they are left unencrypted on purpose (the server reads them against an allow-list), and the privacy policy's cookie section now lists them.
+- Preferences saved only in `localStorage` by earlier versions are copied into the cookies on the next visit.
+
+### Added
+
+- **Five colour themes.** Firouzeh (turquoise, the default), Zafaran (saffron), Anar (pomegranate), Lajvard (lapis) and Khonsa (graphite, the previous look). Each theme sets the primary, ring, sidebar and chart colours for light and dark mode and passes WCAG AA contrast for text on the primary colour. Pick one from the palette menu in the header or in Settings → Appearance.
+- **No flash on load.** The server renders `data-theme` and the `dark` class from cookies, so the first paint already has the right colours. "System" mode is resolved by a small inline script that carries the page's CSP nonce. Theme and mode switches cross-fade through the View Transitions API where it is available.
+- **Brand mark.** The Laravel starter logo is replaced with an eight-point shamseh, used for the favicon, the PWA icons and `public/logo.svg`.
+- **Landing page.** A self-playing miniature of the real booking flow replaces the static preview: service, then day and time, then confirmation. It plays only while it is on screen and the tab is visible, pauses on hover or from a visible pause button (WCAG 2.2.2), and shows one static frame under `prefers-reduced-motion`. Features read as a spec list instead of a six-card grid. A girih lattice ornament takes the theme colour. Business cards get monograms, and the demo accounts get copy buttons.
+- **Motion system.** It uses one easing curve and three durations, with RTL-aware step transitions, a `v-reveal` scroll-reveal directive and an animated confirmation check. Every animation is disabled under `prefers-reduced-motion`.
+- **Booking wizard feedback.** Steps slide in the reading direction, with a live region that announces "step n of 4". Selectable cards and slot chips expose `aria-pressed` and show a tick. Slot loading shows a skeleton shaped like the slot grid.
+- **E2E coverage.** A full guest booking runs from the business page to the tracking page. Another test checks that a chosen theme and dark mode survive a reload, and that both are present in the server-rendered HTML.
+
+### Fixed
+
+- **Dashboard charts were not to scale.** The 7-day chart and both analytics charts set bar heights as a percentage of a container without a definite height, so every bar collapsed to its minimum height. A day with ten bookings looked the same as a day with one. Bars are now drawn to scale. The 30- and 90-day axes label about ten evenly spaced days instead of printing every label on top of the others, and chart values use locale digits.
+- **The tracking page said "booked successfully" with a green tick for cancelled, expired and no-show bookings.** Each status now has its own heading and icon.
+- **Mixed digits.** Persian pages showed a Persian date next to a Latin clock (`۱۴۰۵/۰۹/۱۷ - 10:00`). The time now uses locale digits too.
+- **Tracking codes were partly localized** (`۰۱M۹AFJJ…`). They are now shown verbatim, because people copy them and type them back.
+- **The booking summary showed a raw `YYYY-MM-DD HH:MM:SS` timestamp.** It now shows the localized date and time.
+- **Persian weekday labels** were cut to three letters ("دوش", "یکش").
+- **The client repainted a server-rendered dark page as light** when `localStorage` was empty. The cookie now wins, and an emptied cookie means no preference.
+- **The phone header truncated the brand name.** Registration moves to the footer and the sign-in page on narrow screens.
+- **Revisiting the landing page added another `ld+json` node each time.** The node is now removed when the page unmounts.
+- **RTL fixes:** the header actions used `ml-auto` and `-ml-1`, and the sidebar menu used `text-left` and `pr-8`. They now use logical properties.
+
 ### Security
 
 - Third-party GitHub Actions (`shivammathur/setup-php`, `docker/setup-buildx-action`, `docker/build-push-action`, `softprops/action-gh-release`) are pinned to full commit SHAs with the version in a comment, closing CodeQL's `actions/unpinned-tag` supply-chain alerts; Dependabot keeps the pins current.

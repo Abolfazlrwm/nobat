@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureApiToken;
+use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PinClientIpFromProxyHeaders;
 use App\Http\Middleware\SetLocale;
@@ -30,7 +31,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // buckets key on the real visitor, not the rotating proxy edge.
         $middleware->append(PinClientIpFromProxyHeaders::class);
 
+        // Written by the client (theme picker) and allow-listed on read, so
+        // they stay plain text; everything else keeps Laravel's encryption.
+        $middleware->encryptCookies(except: [HandleAppearance::THEME_COOKIE, HandleAppearance::APPEARANCE_COOKIE]);
+
         $middleware->web(append: [
+            HandleAppearance::class,
             SetLocale::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

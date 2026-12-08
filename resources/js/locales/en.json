@@ -18,7 +18,7 @@
         "deployGuide": "Deployment guide",
         "changelog": "Release notes",
         "rights": "Nobat — online appointment booking · Released under the MIT license",
-        "builtWith": "Built with Laravel and Vue",
+        "builtWith": "Laravel 12 · Inertia 3 · Vue 3 · Tailwind CSS 4",
         "trackTitle": "Track your booking",
         "trackPlaceholder": "Tracking code",
         "trackButton": "Find",
@@ -28,7 +28,7 @@
         "legalColumn": "Legal"
     },
     "landing": {
-        "badge": "Open source and free — v{version}",
+        "badge": "Open source under MIT · v{version}",
         "heroTitleA": "Online booking,",
         "heroTitleB": "no calls, no waiting",
         "heroSubtitle": "Nobat makes online appointment booking effortless for clinics, salons and any appointment-driven business: customers pick their own day and time, staff manage their shifts, and SMS reminders go out automatically.",
@@ -39,11 +39,6 @@
         "statServices": "Bookable services",
         "statStaff": "Staff online",
         "previewTitle": "New booking",
-        "previewRows": {
-            "0": "General visit — Monday, 14:30",
-            "1": "Haircut — Tuesday, 10:00",
-            "2": "Cancel in one click — the slot frees up instantly"
-        },
         "previewNote": "Right now — without a single phone call",
         "featuresTitle": "Everything an appointment-driven business needs",
         "featuresSubtitle": "From the public booking page to the management dashboard — fully bilingual, RTL-native and Jalali-ready from day one.",
@@ -73,22 +68,6 @@
                 "description": "A fully RTL Persian interface with the Vazirmatn font, plus a polished English experience — switch anytime from the navbar."
             }
         },
-        "stepsTitle": "Booked in three steps",
-        "stepsSubtitle": "From picking a business to your tracking code in under a minute.",
-        "steps": {
-            "0": {
-                "title": "Pick a business",
-                "description": "Open the clinic or salon you like from the list of active businesses and browse its services."
-            },
-            "1": {
-                "title": "Choose a service and a time",
-                "description": "Only genuinely free slots are shown; you choose the day, the time and the staff member."
-            },
-            "2": {
-                "title": "Get confirmed, get reminded",
-                "description": "A tracking code is issued instantly and an SMS reminder arrives before your appointment."
-            }
-        },
         "dirTitle": "Active businesses",
         "dirSubtitle": "Pick one and book your slot right away.",
         "searchPlaceholder": "Search businesses, services, or neighborhoods…",
@@ -116,9 +95,41 @@
         "demoClinicManager": "Clinic manager — Pars Clinic",
         "demoClinicStaff": "Clinic staff — Pars Clinic",
         "demoSalonManager": "Manager — Aftab Salon",
-        "techNote": "Built with modern, testable technologies",
-        "changelogLink": "Read the release history in CHANGELOG",
-        "pageTitle": "Nobat — Online Appointment Booking"
+        "pageTitle": "Nobat — Online Appointment Booking",
+        "whatsNew": "What's new",
+        "featuresEyebrow": "Features",
+        "copyEmail": "Copy {email}",
+        "copied": "Copied",
+        "demoPassword": "Password",
+        "flow": {
+            "caption": "A preview of the booking form: pick a service, a free day and time, and get a tracking code.",
+            "month": "December 2026",
+            "stepLabels": {
+                "0": "Service",
+                "1": "Time",
+                "2": "Confirm"
+            },
+            "services": {
+                "0": "Skin check-up",
+                "1": "Nutrition consult",
+                "2": "Dental cleaning"
+            },
+            "minutes": "{n} min",
+            "days": {
+                "0": "Sat",
+                "1": "Sun",
+                "2": "Mon",
+                "3": "Tue",
+                "4": "Wed"
+            },
+            "pickDay": "Day",
+            "pickTime": "Free times",
+            "confirmTitle": "You're booked",
+            "confirmBody": "{service}, {day} at {time}",
+            "trackingLabel": "Tracking code",
+            "pause": "Pause preview",
+            "play": "Play preview"
+        }
     },
     "business": {
         "team": "Our team",
@@ -175,7 +186,13 @@
         "rescheduleSlotsLoading": "Loading available slots…",
         "rescheduleNoSlots": "No slots are free on this day.",
         "reschedulePick": "Pick a slot",
-        "rescheduleButton": "Save new time"
+        "rescheduleButton": "Save new time",
+        "statusTitle": {
+            "completed": "This appointment is complete",
+            "cancelled": "This appointment was cancelled",
+            "expired": "The payment window for this booking has closed",
+            "no_show": "This appointment was closed as a no-show"
+        }
     },
     "wizard": {
         "steps": {
@@ -215,7 +232,9 @@
         "waitlistSubmitting": "Joining…",
         "waitlistSuccess": "You are on the list! The business will reach out if a slot opens.",
         "waitlistError": "Please provide a valid name and mobile number.",
-        "waitlistDuplicate": "You have already joined for this day."
+        "waitlistDuplicate": "You have already joined for this day.",
+        "stepAnnounce": "Step {n} of {total}: {name}",
+        "loadingSlots": "Loading free times…"
     },
     "auth": {
         "loginTitle": "Sign in to your account",
@@ -319,7 +338,18 @@
     "theme": {
         "light": "Light",
         "dark": "Dark",
-        "system": "System"
+        "system": "System",
+        "palette": "Colour theme",
+        "mode": "Mode",
+        "menu": "Appearance",
+        "paletteDesc": "The accent colour of buttons, links and charts; saved in this browser.",
+        "colors": {
+            "firouzeh": "Turquoise",
+            "zafaran": "Saffron",
+            "anar": "Pomegranate",
+            "lajvard": "Lapis",
+            "khonsa": "Graphite"
+        }
     },
     "panel": {
         "common": {

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
-import { Badge } from '@/components/ui/badge';
+import HeroBookingDemo from '@/components/landing/HeroBookingDemo.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useLocale } from '@/composables/useLocale';
+import { vReveal } from '@/directives/reveal';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import { BusinessSummary, SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -14,21 +16,19 @@ import {
     BarChart3,
     Building2,
     CalendarClock,
-    CalendarDays,
-    CheckCircle2,
+    Check,
+    Copy,
     Github,
     Languages,
     MapPin,
     MessageSquareText,
     Phone,
     Search,
-    Sparkles,
     Star,
     Users,
     X,
-    Zap,
 } from 'lucide-vue-next';
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{
     businesses: BusinessSummary[];
@@ -78,6 +78,8 @@ function clearFilters(): void {
 
 // WebSite structured data for crawlers — Inertia renders client-side,
 // so the ld+json node is appended to the head after mount.
+let structuredData: HTMLScriptElement | undefined;
+
 onMounted(() => {
     const node = document.createElement('script');
     node.type = 'application/ld+json';
@@ -88,6 +90,7 @@ onMounted(() => {
         url: route('home'),
     });
     document.head.appendChild(node);
+    structuredData = node;
 });
 
 const GITHUB_URL = 'https://github.com/Abolfazlrwm/nobat';
@@ -112,15 +115,6 @@ const features = computed(() =>
     })),
 );
 
-const steps = computed(() =>
-    [0, 1, 2].map((i) => ({
-        title: t(`landing.steps.${i}.title`),
-        description: t(`landing.steps.${i}.description`),
-    })),
-);
-
-const techStack = ['Laravel 12', 'Inertia 3', 'Vue 3 + TypeScript', 'Tailwind CSS 4', 'Pest', 'Docker', 'Render'];
-
 const demoAccounts = computed(() => [
     { label: t('landing.demoSuperAdmin'), email: 'admin@nobat.ir' },
     { label: t('landing.demoClinicManager'), email: 'manager@nobat.ir' },
@@ -128,13 +122,39 @@ const demoAccounts = computed(() => [
     { label: t('landing.demoSalonManager'), email: 'salon@nobat.ir' },
 ]);
 
-const bookingPreviewRows = computed(() => [0, 1, 2].map((i) => t(`landing.previewRows.${i}`)));
+// Demo credentials are meant to be typed into the login form; a copy button
+// saves the visitor from retyping them. Clipboard access can be refused
+// (insecure origin, permissions) — then the address stays selectable text.
+const copiedEmail = ref<string | null>(null);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+
+async function copyEmail(email: string): Promise<void> {
+    try {
+        await navigator.clipboard.writeText(email);
+    } catch {
+        return;
+    }
+
+    copiedEmail.value = email;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => (copiedEmail.value = null), 1800);
+}
+
+onBeforeUnmount(() => {
+    clearTimeout(debounceTimer);
+    clearTimeout(copiedTimer);
+    // Inertia keeps the document alive between visits: drop the node so
+    // returning to the landing never stacks duplicate WebSite entries.
+    structuredData?.remove();
+});
+
+/** First letter of a business name, for its monogram tile. */
+function monogram(name: string): string {
+    return Array.from(name.trim())[0] ?? '·';
+}
 
 // English reads left-to-right; Persian and Arabic both point "forward" left.
-const forwardIcon = isEn.value ? ArrowRight : ArrowLeft;
-const heroGradient = isEn.value
-    ? 'bg-linear-to-r from-primary via-primary/80 to-primary/40'
-    : 'bg-linear-to-l from-primary via-primary/80 to-primary/40';
+const forwardIcon = computed(() => (isEn.value ? ArrowRight : ArrowLeft));
 </script>
 
 <template>
@@ -146,41 +166,46 @@ const heroGradient = isEn.value
     </Head>
 
     <PublicLayout>
-        <section class="relative overflow-hidden">
-            <!-- decorative background -->
-            <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
-                <div class="absolute inset-s-[-10%] -top-32 h-96 w-96 rounded-full bg-linear-to-br from-primary/15 to-transparent blur-3xl"></div>
-                <div class="absolute inset-e-[-8%] top-40 h-80 w-80 rounded-full bg-linear-to-bl from-primary/10 to-transparent blur-3xl"></div>
-            </div>
+        <section class="relative isolate overflow-hidden">
+            <!-- girih lattice behind the preview, fading out toward the copy -->
+            <div aria-hidden="true" class="absolute inset-y-0 inset-e-0 -z-10 w-full pattern-girih opacity-[0.09] lg:w-3/5 dark:opacity-[0.14]"></div>
 
             <FlashMessages />
 
-            <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-14 pb-16 lg:grid-cols-2 lg:pt-20 lg:pb-24">
+            <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 lg:grid-cols-[1.1fr_1fr] lg:pt-20 lg:pb-24">
                 <div>
-                    <Badge variant="secondary" class="gap-1.5 rounded-full px-3 py-1 text-xs">
-                        <Sparkles class="h-3.5 w-3.5 text-amber-500" />
-                        {{ t('landing.badge', { version: num(APP_VERSION) }) }}
-                    </Badge>
-
-                    <h1 class="mt-5 text-4xl leading-tight font-bold tracking-tight md:text-5xl md:leading-tight">
-                        {{ t('landing.heroTitleA') }}
-                        <span :class="['bg-clip-text text-transparent', heroGradient]">
-                            {{ t('landing.heroTitleB') }}
+                    <a
+                        :href="`${GITHUB_URL}/blob/main/CHANGELOG.md`"
+                        target="_blank"
+                        rel="noopener"
+                        class="group inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                        <AppLogoIcon class="size-4 text-primary" />
+                        <span>{{ t('landing.badge', { version: num(APP_VERSION) }) }}</span>
+                        <span class="h-3 w-px bg-border"></span>
+                        <span class="inline-flex items-center gap-1 font-medium text-primary">
+                            {{ t('landing.whatsNew') }}
+                            <component :is="forwardIcon" class="size-3 transition-transform group-hover:translate-x-[calc(var(--dir)*2px)]" />
                         </span>
+                    </a>
+
+                    <h1 class="mt-6 text-4xl leading-[1.25] font-extrabold tracking-tight text-balance md:text-5xl md:leading-[1.2]">
+                        {{ t('landing.heroTitleA') }}
+                        <span class="text-primary">{{ t('landing.heroTitleB') }}</span>
                     </h1>
 
-                    <p class="mt-5 max-w-xl text-lg leading-8 text-muted-foreground">
+                    <p class="mt-5 max-w-xl text-lg leading-8 text-pretty text-muted-foreground">
                         {{ t('landing.heroSubtitle') }}
                     </p>
 
                     <div class="mt-8 flex flex-wrap items-center gap-3">
-                        <Button as-child size="lg" class="gap-2">
+                        <Button as-child size="lg" class="press gap-2">
                             <a href="#businesses">
                                 {{ t('landing.ctaBook') }}
                                 <component :is="forwardIcon" class="h-4 w-4" />
                             </a>
                         </Button>
-                        <Button as-child size="lg" variant="outline">
+                        <Button as-child size="lg" variant="outline" class="press">
                             <Link :href="route('login')">{{ t('landing.ctaDashboard') }}</Link>
                         </Button>
                         <Button as-child size="lg" variant="ghost" class="gap-2 text-muted-foreground">
@@ -191,110 +216,73 @@ const heroGradient = isEn.value
                         </Button>
                     </div>
 
-                    <dl v-if="businesses.length > 0" class="mt-10 grid max-w-md grid-cols-3 gap-4">
-                        <div v-for="stat in heroStats" :key="stat.label" class="text-center sm:text-start">
-                            <dt class="order-2 text-xs text-muted-foreground">{{ stat.label }}</dt>
-                            <dd class="order-1 text-2xl font-bold text-primary">{{ stat.value }}</dd>
+                    <dl v-if="businesses.length > 0" class="mt-12 flex max-w-md divide-x border-t pt-6 rtl:divide-x-reverse">
+                        <div v-for="stat in heroStats" :key="stat.label" class="flex flex-1 flex-col px-4 first:ps-0 last:pe-0">
+                            <dt class="order-2 mt-1 text-xs text-muted-foreground">{{ stat.label }}</dt>
+                            <dd class="order-1 text-2xl font-bold tabular-nums">{{ stat.value }}</dd>
                         </div>
                     </dl>
                 </div>
 
-                <!-- decorative booking preview -->
-                <div class="relative mx-auto hidden w-full max-w-md lg:block">
-                    <div class="absolute -inset-6 -z-10 rounded-4xl bg-linear-to-tr from-primary/10 via-transparent to-primary/5 blur-xl"></div>
-                    <Card class="rotate-1 rounded-2xl border-border/60 shadow-xl transition-transform duration-500 hover:rotate-0">
-                        <CardHeader class="flex-row items-center justify-between space-y-0">
-                            <CardTitle class="text-base">{{ t('landing.previewTitle') }}</CardTitle>
-                            <CalendarDays class="h-5 w-5 text-primary" />
-                        </CardHeader>
-                        <CardContent class="space-y-3">
-                            <div
-                                v-for="row in bookingPreviewRows"
-                                :key="row"
-                                class="flex items-center justify-between rounded-lg border bg-muted/40 px-3 py-2.5 text-sm"
-                            >
-                                <span class="text-foreground/90">{{ row }}</span>
-                                <CheckCircle2 class="h-4 w-4 shrink-0 text-green-600" />
-                            </div>
-                            <p class="pt-1 text-center text-xs text-muted-foreground">{{ t('landing.previewNote') }}</p>
-                        </CardContent>
-                    </Card>
-                </div>
+                <HeroBookingDemo />
             </div>
         </section>
 
-        <!-- features -->
+        <!-- features: a spec list, not a wall of cards -->
         <section class="border-y bg-background">
-            <div class="mx-auto max-w-6xl px-4 py-16">
-                <div class="mx-auto max-w-2xl text-center">
-                    <h2 class="text-2xl font-bold tracking-tight md:text-3xl">{{ t('landing.featuresTitle') }}</h2>
-                    <p class="mt-3 text-muted-foreground">
+            <div class="mx-auto grid max-w-6xl gap-10 px-4 py-20 lg:grid-cols-[1fr_2fr] lg:gap-16">
+                <div v-reveal class="lg:sticky lg:top-24 lg:self-start">
+                    <p class="text-sm font-medium text-primary">{{ t('landing.featuresEyebrow') }}</p>
+                    <h2 class="mt-2 text-2xl font-bold tracking-tight text-balance md:text-3xl">{{ t('landing.featuresTitle') }}</h2>
+                    <p class="mt-4 leading-7 text-muted-foreground">
                         {{ t('landing.featuresSubtitle') }}
                     </p>
                 </div>
 
-                <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <Card v-for="feature in features" :key="feature.title" class="group transition-all hover:-translate-y-0.5 hover:shadow-md">
-                        <CardHeader>
-                            <div
-                                class="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"
-                            >
-                                <component :is="feature.icon" class="h-5 w-5" />
-                            </div>
-                            <CardTitle class="text-base">{{ feature.title }}</CardTitle>
-                            <CardDescription class="leading-7">{{ feature.description }}</CardDescription>
-                        </CardHeader>
-                    </Card>
-                </div>
+                <dl class="grid gap-x-10 gap-y-10 sm:grid-cols-2">
+                    <div v-for="(feature, i) in features" :key="feature.title" v-reveal="(i % 2) * 80" class="border-t pt-5">
+                        <dt class="flex items-center gap-2.5 font-semibold">
+                            <component :is="feature.icon" class="size-4.5 shrink-0 text-primary" />
+                            {{ feature.title }}
+                        </dt>
+                        <dd class="mt-2 text-sm leading-7 text-muted-foreground">{{ feature.description }}</dd>
+                    </div>
+                </dl>
             </div>
-        </section>
-
-        <!-- how it works -->
-        <section class="mx-auto max-w-6xl px-4 py-16">
-            <div class="mx-auto max-w-2xl text-center">
-                <h2 class="text-2xl font-bold tracking-tight md:text-3xl">{{ t('landing.stepsTitle') }}</h2>
-                <p class="mt-3 text-muted-foreground">{{ t('landing.stepsSubtitle') }}</p>
-            </div>
-
-            <ol class="mt-10 grid gap-6 md:grid-cols-3">
-                <li v-for="(step, index) in steps" :key="step.title" class="relative rounded-xl border bg-background p-6">
-                    <span
-                        class="absolute inset-s-6 -top-4 flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground"
-                    >
-                        {{ num(index + 1) }}
-                    </span>
-                    <h3 class="mt-2 font-semibold">{{ step.title }}</h3>
-                    <p class="mt-2 text-sm leading-7 text-muted-foreground">{{ step.description }}</p>
-                </li>
-            </ol>
         </section>
 
         <!-- businesses directory -->
-        <section id="businesses" class="scroll-mt-16 border-y bg-background">
-            <div class="mx-auto max-w-6xl px-4 py-16">
-                <div class="mx-auto max-w-2xl text-center">
-                    <h2 class="text-2xl font-bold tracking-tight md:text-3xl">{{ t('landing.dirTitle') }}</h2>
-                    <p class="mt-3 text-muted-foreground">{{ t('landing.dirSubtitle') }}</p>
+        <section id="businesses" class="scroll-mt-16">
+            <div class="mx-auto max-w-6xl px-4 py-20">
+                <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                    <div class="max-w-xl">
+                        <h2 class="text-2xl font-bold tracking-tight md:text-3xl">{{ t('landing.dirTitle') }}</h2>
+                        <p class="mt-2 text-muted-foreground">{{ t('landing.dirSubtitle') }}</p>
+                    </div>
+                    <p class="text-sm text-muted-foreground tabular-nums" aria-live="polite">
+                        {{ t('landing.resultCount', { n: num(businesses.length) }) }}
+                    </p>
                 </div>
 
                 <!-- search + category filter: every combination is a shareable URL -->
-                <div class="mx-auto mt-8 max-w-2xl">
-                    <div class="relative">
+                <div class="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
+                    <div class="relative md:w-80">
                         <Search class="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input v-model="searchQuery" type="search" class="ps-10" :placeholder="t('landing.searchPlaceholder')" />
+                        <Input v-model="searchQuery" type="search" class="bg-background ps-10" :placeholder="t('landing.searchPlaceholder')" />
                     </div>
 
-                    <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <button
                             v-for="category in categories ?? []"
                             :key="category.value"
                             type="button"
-                            class="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+                            class="press rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
                             :class="
                                 activeCategory === category.value
                                     ? 'border-primary bg-primary text-primary-foreground'
                                     : 'border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'
                             "
+                            :aria-pressed="activeCategory === category.value"
                             @click="toggleCategory(category.value)"
                         >
                             {{ category.label }}
@@ -309,76 +297,96 @@ const heroGradient = isEn.value
                             {{ t('landing.clearFilters') }}
                         </button>
                     </div>
-
-                    <p class="mt-3 text-center text-xs text-muted-foreground">
-                        {{ t('landing.resultCount', { n: num(businesses.length) }) }}
-                    </p>
                 </div>
 
-                <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <Card v-for="business in businesses" :key="business.id" class="transition-all hover:-translate-y-0.5 hover:shadow-md">
+                <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <Card
+                        v-for="(business, i) in businesses"
+                        :key="business.id"
+                        v-reveal="(i % 3) * 70"
+                        class="group relative gap-4 transition-[border-color,box-shadow] duration-200 hover:border-primary/40 hover:shadow-[0_8px_24px_-12px_hsl(var(--primary)/0.35)]"
+                    >
                         <CardHeader>
-                            <div class="flex items-start justify-between gap-2">
-                                <CardTitle class="text-lg">{{ business.name }}</CardTitle>
-                                <Badge v-if="business.category_label" variant="outline" class="shrink-0 text-xs">
-                                    {{ business.category_label }}
-                                </Badge>
+                            <div class="flex items-start gap-3">
+                                <span
+                                    aria-hidden="true"
+                                    class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-lg font-bold text-primary"
+                                >
+                                    {{ monogram(business.name) }}
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <CardTitle class="text-base leading-7">{{ business.name }}</CardTitle>
+                                    <p v-if="business.category_label" class="text-xs text-muted-foreground">{{ business.category_label }}</p>
+                                </div>
                             </div>
-                            <CardDescription class="line-clamp-2 min-h-10">{{ business.description }}</CardDescription>
+                            <CardDescription class="mt-2 line-clamp-2 min-h-10 leading-6">{{ business.description }}</CardDescription>
                         </CardHeader>
-                        <CardContent class="space-y-3">
+                        <CardContent class="mt-auto space-y-4">
                             <div class="flex items-center gap-2 text-sm text-muted-foreground">
                                 <MapPin class="size-4 shrink-0" />
                                 <span class="line-clamp-1">{{ business.address }}</span>
                             </div>
 
-                            <div class="flex flex-wrap items-center gap-2">
-                                <Badge variant="secondary" class="gap-1">
-                                    <CalendarClock class="size-3" />
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                <span class="flex items-center gap-1">
+                                    <CalendarClock class="size-3.5" />
                                     {{ t('landing.serviceCount', { n: num(business.services_count ?? 0) }) }}
-                                </Badge>
-                                <Badge variant="secondary" class="gap-1">
-                                    <Phone class="size-3" />
+                                </span>
+                                <span class="flex items-center gap-1">
+                                    <Phone class="size-3.5" />
                                     {{ t('landing.staffCount', { n: num(business.staff_count ?? 0) }) }}
-                                </Badge>
-                                <Badge v-if="business.rating_avg" variant="secondary" class="gap-1 text-amber-600 dark:text-amber-400">
-                                    <Star class="size-3 fill-amber-400 text-amber-400" />
-                                    {{ num(business.rating_avg ?? 0) }} {{ t('landing.ratingOutOf') }}
-                                    <span class="text-muted-foreground">{{ t('landing.reviewCount', { n: num(business.rating_count ?? 0) }) }}</span>
-                                </Badge>
+                                </span>
+                                <span v-if="business.rating_avg" class="flex items-center gap-1">
+                                    <Star class="size-3.5 fill-amber-400 text-amber-400" />
+                                    <span class="font-medium text-foreground">{{ num(business.rating_avg ?? 0) }}</span>
+                                    {{ t('landing.ratingOutOf') }}
+                                    {{ t('landing.reviewCount', { n: num(business.rating_count ?? 0) }) }}
+                                </span>
                             </div>
 
-                            <Button as-child class="w-full">
+                            <Button
+                                as-child
+                                variant="outline"
+                                class="press w-full transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground"
+                            >
                                 <Link :href="`/b/${business.slug}`">{{ t('landing.viewAndBook') }}</Link>
                             </Button>
                         </CardContent>
                     </Card>
                 </div>
 
-                <div v-if="businesses.length === 0" class="mt-16 text-center text-muted-foreground">
+                <div v-if="businesses.length === 0" class="mt-10 rounded-xl border border-dashed px-6 py-14 text-center text-muted-foreground">
                     {{ filtersActive ? t('landing.noResults') : t('landing.empty') }}
                 </div>
             </div>
         </section>
 
-        <!-- demo panel -->
-        <section class="mx-auto max-w-6xl px-4 py-16">
-            <div class="relative overflow-hidden rounded-3xl bg-primary px-6 py-12 text-primary-foreground md:px-12">
-                <div aria-hidden="true" class="pointer-events-none absolute inset-e-[-5%] -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"></div>
+        <!-- live demo: credentials you can actually use -->
+        <section class="mx-auto max-w-6xl px-4 pb-20">
+            <div v-reveal class="relative isolate overflow-hidden rounded-2xl border bg-background">
+                <div
+                    aria-hidden="true"
+                    class="absolute inset-y-0 inset-s-0 -z-10 w-1/2 pattern-girih opacity-[0.07] [--girih-fade:linear-gradient(to_right,black,transparent)] rtl:[--girih-fade:linear-gradient(to_left,black,transparent)]"
+                ></div>
 
-                <div class="grid items-center gap-8 lg:grid-cols-2">
+                <div class="grid items-center gap-10 p-6 md:p-10 lg:grid-cols-2">
                     <div>
-                        <Badge class="gap-1.5 border-white/20 bg-white/10 text-primary-foreground hover:bg-white/15">
-                            <Zap class="h-3.5 w-3.5 text-amber-300" />
+                        <p class="flex items-center gap-2 text-sm font-medium text-primary">
+                            <span class="relative flex size-2">
+                                <span
+                                    class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none"
+                                ></span>
+                                <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
+                            </span>
                             {{ t('landing.demoBadge') }}
-                        </Badge>
-                        <h2 class="mt-4 text-2xl font-bold md:text-3xl">{{ t('landing.demoTitle') }}</h2>
-                        <p class="mt-3 max-w-lg leading-8 text-primary-foreground/80">
+                        </p>
+                        <h2 class="mt-3 text-2xl font-bold tracking-tight md:text-3xl">{{ t('landing.demoTitle') }}</h2>
+                        <p class="mt-3 max-w-lg leading-8 text-muted-foreground">
                             {{ t('landing.demoText1') }}
-                            <code dir="ltr" class="rounded bg-white/15 px-1.5 py-0.5 font-mono text-sm">password</code>
+                            <code dir="ltr" class="rounded bg-muted px-1.5 py-0.5 font-mono text-sm text-foreground">password</code>
                             {{ t('landing.demoText2') }}
                         </p>
-                        <Button as-child size="lg" variant="secondary" class="mt-6 gap-2">
+                        <Button as-child size="lg" class="press mt-6 gap-2">
                             <Link :href="route('login')">
                                 {{ t('landing.demoCta') }}
                                 <component :is="forwardIcon" class="h-4 w-4" />
@@ -386,37 +394,27 @@ const heroGradient = isEn.value
                         </Button>
                     </div>
 
-                    <div class="grid gap-2 sm:grid-cols-2">
-                        <div
-                            v-for="account in demoAccounts"
-                            :key="account.email"
-                            class="rounded-xl border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-sm transition-colors hover:bg-white/15"
-                        >
-                            <p class="text-sm font-medium">{{ account.label }}</p>
-                            <p dir="ltr" class="mt-1 text-xs text-primary-foreground/70">{{ account.email }}</p>
-                        </div>
-                    </div>
+                    <ul class="divide-y rounded-xl border bg-card">
+                        <li v-for="account in demoAccounts" :key="account.email" class="flex items-center gap-3 px-4 py-3">
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-medium">{{ account.label }}</p>
+                                <p dir="ltr" class="mt-0.5 truncate text-start font-mono text-xs text-muted-foreground rtl:text-end">
+                                    {{ account.email }}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                class="press flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                :aria-label="t('landing.copyEmail', { email: account.email })"
+                                @click="copyEmail(account.email)"
+                            >
+                                <Check v-if="copiedEmail === account.email" class="size-4 text-emerald-600" />
+                                <Copy v-else class="size-4" />
+                            </button>
+                        </li>
+                    </ul>
+                    <p class="sr-only" aria-live="polite">{{ copiedEmail ? t('landing.copied') : '' }}</p>
                 </div>
-            </div>
-        </section>
-
-        <!-- tech stack -->
-        <section class="mx-auto max-w-6xl px-4 pb-20">
-            <div class="flex flex-col items-center gap-5 rounded-2xl border bg-background px-6 py-8">
-                <p class="text-sm font-medium text-muted-foreground">{{ t('landing.techNote') }}</p>
-                <div class="flex flex-wrap items-center justify-center gap-2">
-                    <Badge v-for="tech in techStack" :key="tech" variant="secondary" class="px-3 py-1 text-xs">
-                        {{ tech }}
-                    </Badge>
-                </div>
-                <a
-                    :href="`${GITHUB_URL}/blob/main/CHANGELOG.md`"
-                    target="_blank"
-                    rel="noopener"
-                    class="text-xs text-muted-foreground underline-offset-4 hover:underline"
-                >
-                    {{ t('landing.changelogLink') }}
-                </a>
             </div>
         </section>
     </PublicLayout>

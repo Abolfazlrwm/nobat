@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import AppLogo from '@/components/AppLogo.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
-import ThemeToggle from '@/components/ThemeToggle.vue';
+import AppearanceMenu from '@/components/AppearanceMenu.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
@@ -34,7 +34,7 @@ function track(): void {
                 </Link>
 
                 <nav class="flex min-w-0 items-center gap-2 overflow-x-auto">
-                    <ThemeToggle class="shrink-0" />
+                    <AppearanceMenu />
                     <LanguageSwitcher class="shrink-0" />
                     <template v-if="page.props.auth.user">
                         <Button variant="ghost" as-child class="shrink-0">
@@ -51,7 +51,9 @@ function track(): void {
                         <Button variant="ghost" as-child class="shrink-0">
                             <Link :href="route('login')">{{ t('nav.login') }}</Link>
                         </Button>
-                        <Button as-child class="shrink-0">
+                        <!-- On phones the header keeps sign-in only; registration stays
+                             one tap away in the footer and on the sign-in page. -->
+                        <Button as-child class="hidden shrink-0 sm:inline-flex">
                             <Link :href="route('register')">{{ t('nav.register') }}</Link>
                         </Button>
                     </template>

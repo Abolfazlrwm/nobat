@@ -1,3 +1,4 @@
+import { readPreference, withViewTransition, writePreference } from '@/lib/preferences';
 import { onMounted, ref } from 'vue';
 
 type Appearance = 'light' | 'dark' | 'system';
@@ -14,14 +15,20 @@ export function updateTheme(value: Appearance) {
 const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
 const handleSystemThemeChange = () => {
-    const currentAppearance = localStorage.getItem('appearance') as Appearance | null;
+    const currentAppearance = readPreference('appearance') as Appearance | null;
     updateTheme(currentAppearance || 'system');
 };
 
 export function initializeTheme() {
-    // Initialize theme from saved preference or default to system...
-    const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
+    // Initialize from the saved preference or default to system. A preference
+    // saved before cookies were used is copied to the cookie, so the server
+    // renders it on the next visit without a light flash.
+    const savedAppearance = readPreference('appearance') as Appearance | null;
     updateTheme(savedAppearance || 'system');
+
+    if (savedAppearance && !document.cookie.includes('appearance=')) {
+        writePreference('appearance', savedAppearance);
+    }
 
     // Set up system theme change listener...
     mediaQuery.addEventListener('change', handleSystemThemeChange);
@@ -33,7 +40,7 @@ export function useAppearance() {
     onMounted(() => {
         initializeTheme();
 
-        const savedAppearance = localStorage.getItem('appearance') as Appearance | null;
+        const savedAppearance = readPreference('appearance') as Appearance | null;
 
         if (savedAppearance) {
             appearance.value = savedAppearance;
@@ -42,8 +49,8 @@ export function useAppearance() {
 
     function updateAppearance(value: Appearance) {
         appearance.value = value;
-        localStorage.setItem('appearance', value);
-        updateTheme(value);
+        writePreference('appearance', value);
+        withViewTransition(() => updateTheme(value));
     }
 
     return {
