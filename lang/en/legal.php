@@ -13,7 +13,7 @@ return [
 
     'privacy' => [
         'title' => 'Privacy Policy',
-        'updated' => 'Last updated: November 2026',
+        'updated' => 'Last updated: December 2026',
 
         'sections' => [
             [
@@ -39,7 +39,7 @@ return [
             [
                 'heading' => 'Cookies',
                 'body' => [
-                    'Three essential cookies only: the login session (management dashboards), the CSRF token that keeps forms safe, and «nobat_locale» which remembers your preferred language. There are no tracking or advertising cookies.',
+                    'Three essential cookies: the login session (management dashboards), the CSRF token that keeps forms safe, and «nobat_locale» which remembers your preferred language. If you change the colour theme or light/dark mode, two preference cookies («nobat_theme» and «appearance») remember that choice so pages open in the right colours. There are no tracking or advertising cookies.',
                 ],
             ],
             [
