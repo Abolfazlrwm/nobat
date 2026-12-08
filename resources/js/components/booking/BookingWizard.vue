@@ -404,7 +404,7 @@ function submit(): void {
                 </div>
 
                 <!-- Step 3: date + slots -->
-                <div v-else-if="step === 2" key="time" class="flex flex-col gap-6 lg:flex-row">
+                <section v-else-if="step === 2" key="time" :aria-label="t('wizard.steps.2')" class="flex flex-col gap-6 lg:flex-row">
                     <div class="mx-auto">
                         <Button
                             type="button"
@@ -532,7 +532,7 @@ function submit(): void {
                             </div>
                         </template>
                     </div>
-                </div>
+                </section>
 
                 <!-- Step 4: customer info -->
                 <div v-else key="details" class="mx-auto max-w-md space-y-4">
