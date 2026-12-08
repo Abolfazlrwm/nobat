@@ -16,13 +16,13 @@ Route::middleware('guest')->group(function () {
         ->name('register');
 
     Route::post('register', [RegisteredUserController::class, 'store'])
-        ->middleware('throttle:10,1');
+        ->middleware('throttle:register');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 
     Route::post('login', [AuthenticatedSessionController::class, 'store'])
-        ->middleware('throttle:5,1');
+        ->middleware('throttle:login');
 
     Route::get('otp-login', [OtpSessionController::class, 'create'])
         ->name('otp.login');
@@ -30,11 +30,11 @@ Route::middleware('guest')->group(function () {
     // The controller keeps a per-phone limiter (3 codes per 5 minutes);
     // this route throttle is only the coarse per-IP net on top.
     Route::post('otp-request', [OtpSessionController::class, 'request'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:otp-request')
         ->name('otp.request');
 
     Route::post('otp-verify', [OtpSessionController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:otp-verify')
         ->name('otp.verify');
 
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
@@ -45,14 +45,14 @@ Route::middleware('guest')->group(function () {
     // address is registered). Five per minute per IP is more than any real
     // user needs.
     Route::post('forgot-password', [PasswordResetLinkController::class, 'store'])
-        ->middleware('throttle:5,1')
+        ->middleware('throttle:password-email')
         ->name('password.email');
 
     Route::get('reset-password/{token}', [NewPasswordController::class, 'create'])
         ->name('password.reset');
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
-        ->middleware('throttle:10,1')
+        ->middleware('throttle:password-reset')
         ->name('password.store');
 });
 
@@ -61,11 +61,11 @@ Route::middleware('auth')->group(function () {
         ->name('verification.notice');
 
     Route::get('verify-email/{id}/{hash}', VerifyEmailController::class)
-        ->middleware(['signed', 'throttle:6,1'])
+        ->middleware(['signed', 'throttle:email-verify'])
         ->name('verification.verify');
 
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:email-verification-notification')
         ->name('verification.send');
 
     Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])

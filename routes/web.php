@@ -69,43 +69,43 @@ Route::get('b/{business:slug}', [BusinessController::class, 'show'])->name('busi
 
 Route::get('media/gallery/{photo}', [MediaController::class, 'show'])
     ->name('media.photo')
-    ->middleware('throttle:120,1');
+    ->middleware('throttle:media');
 
 Route::get('b/{business:slug}/slots', [SlotController::class, 'index'])
     ->name('businesses.slots')
-    ->middleware('throttle:60,1');
+    ->middleware('throttle:slots');
 
 Route::post('b/{business:slug}/bookings', [BookingController::class, 'store'])
     ->name('bookings.store')
-    ->middleware('throttle:10,1');
+    ->middleware('throttle:booking');
 
 Route::get('bookings/{code}', [BookingController::class, 'show'])
     ->name('bookings.show')
-    ->middleware('throttle:30,1');
+    ->middleware('throttle:booking-show');
 
 Route::get('bookings/{code}/ics', [BookingController::class, 'ics'])
     ->name('bookings.ics')
-    ->middleware('throttle:30,1');
+    ->middleware('throttle:booking-ics');
 
 Route::post('bookings/{code}/cancel', [BookingController::class, 'guestCancel'])
     ->name('bookings.guest_cancel')
-    ->middleware('throttle:5,1');
+    ->middleware('throttle:guest-cancel');
 
 Route::patch('bookings/{code}/reschedule', [BookingController::class, 'reschedule'])
     ->name('bookings.reschedule')
-    ->middleware('throttle:10,1');
+    ->middleware('throttle:reschedule');
 
 Route::post('b/{business:slug}/reviews', [ReviewController::class, 'store'])
     ->name('reviews.store')
-    ->middleware('throttle:10,1');
+    ->middleware('throttle:review');
 
 Route::get('b/{business:slug}/discount', [DiscountController::class, 'check'])
     ->name('businesses.discount')
-    ->middleware('throttle:20,1');
+    ->middleware('throttle:discount-check');
 
 Route::post('b/{business:slug}/waitlist', [WaitlistController::class, 'store'])
     ->name('waitlist.store')
-    ->middleware('throttle:10,1');
+    ->middleware('throttle:waitlist');
 
 /*
 |--------------------------------------------------------------------------
@@ -128,17 +128,17 @@ Route::get('my/appointments', [AppointmentsController::class, 'index'])
 // authority codes from turning into a query/gateway amplifier.
 Route::get('payments/callback', [PaymentController::class, 'callback'])
     ->name('payments.callback')
-    ->middleware('throttle:60,1');
+    ->middleware('throttle:payment-callback');
 
 Route::get('payments/{appointment:code}/pay', [PaymentController::class, 'initiate'])
     ->name('payments.initiate')
-    ->middleware('throttle:20,1');
+    ->middleware('throttle:payment-initiate');
 
 Route::get('invoices/{invoice:number}', [InvoiceController::class, 'show'])->name('invoices.show');
 
 Route::get('invoices/{invoice:number}/pdf', [InvoiceController::class, 'pdf'])
     ->name('invoices.pdf')
-    ->middleware('throttle:30,1');
+    ->middleware('throttle:invoice-pdf');
 
 /*
 |--------------------------------------------------------------------------
@@ -171,7 +171,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('webhooks/{webhookEndpoint}/toggle', [WebhookController::class, 'toggle'])->name('webhooks.toggle');
     Route::post('webhooks/{webhookEndpoint}/ping', [WebhookController::class, 'ping'])
         ->name('webhooks.ping')
-        ->middleware('throttle:6,1');
+        ->middleware('throttle:webhook-ping');
     Route::delete('webhooks/{webhookEndpoint}', [WebhookController::class, 'destroy'])->name('webhooks.destroy');
     Route::post('webhooks/deliveries/{webhookDelivery}/redeliver', [WebhookController::class, 'redeliver'])->name('webhooks.redeliver');
 

@@ -20,10 +20,10 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::post('v1/tokens', [TokenController::class, 'store'])
-    ->middleware('throttle:10,1')
+    ->middleware('throttle:api-token')
     ->name('api.tokens.store');
 
-Route::middleware(['api-token', 'throttle:60,1'])->prefix('v1')->group(function () {
+Route::middleware(['api-token', 'throttle:api'])->prefix('v1')->group(function () {
     Route::get('me', [ProfileController::class, 'show'])->name('api.me.show');
     Route::get('businesses', [BusinessController::class, 'index'])->name('api.businesses.index');
     Route::get('appointments', [AppointmentController::class, 'index'])->name('api.appointments.index');
