@@ -12,6 +12,8 @@ jobs:
     deploy:
         name: Trigger Render deploy of the demo
         runs-on: ubuntu-latest
+        outputs:
+            live: ${{ steps.render.outputs.live }}
         steps:
             - name: Trigger deploy and wait until it goes live
               id: render
@@ -52,20 +54,20 @@ jobs:
                   done
                   echo "Deploy did not reach live within 15 minutes"; exit 1
 
-  public-browser:
-    name: Verify the deployed booking interface (read only)
-    needs: deploy
-    if: needs.deploy.outputs.live == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
-      - run: node scripts/verify-demo.mjs
+    public-browser:
+        name: Verify the deployed booking interface (read only)
+        needs: deploy
+        if: needs.deploy.outputs.live == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 8
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: '22'
+                  cache: npm
+            - run: npm ci --no-audit --no-fund
+            - run: npx playwright install --with-deps chromium
+            - run: node scripts/verify-demo.mjs
