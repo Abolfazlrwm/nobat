@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Tailwind CSS 4.** The configuration moves from `tailwind.config.js` to CSS (`@theme`) and the build uses `@tailwindcss/vite`. `tw-animate-css` replaces `tailwindcss-animate`, and `autoprefixer` is no longer needed. The migration was checked with 24 full-page screenshots captured before and after on the same machine: 21 pages are pixel-identical. The remaining three differences are explained below.
+  - **Login page:** differs only in Windows ClearType antialiasing. The glyph geometry is identical (0.02 % of pixels flip at a binary threshold).
+  - **Settings page:** now has the 48 px gap between the menu and the form in RTL. Tailwind 3's physical `space-x` margins had put it on the far side.
+  - **Appointments list:** shows the pagination labels fixed below.
+- **Codemod output corrected.** The official codemod renamed 14 `Button`/`Badge` variant values from `outline` to `outline-solid` (they are not CSS classes), which `vue-tsc` and the screenshots both caught. The LTR font override was moved to the `--font-sans` theme variable because a base-layer rule can no longer beat the `font-sans` utility. Explicit `@source` paths keep the compiled CSS from scanning `public/build` (gzip 13.7 → 16.0 kB, the expected Tailwind 4 baseline).
+- `components.json` aliases now point at the real lowercase `resources/js/components` paths, and the Vite/Vitest configs use `import.meta.dirname`.
+
+### Fixed
+
+- **Pagination labels.** Paginated dashboard lists showed the raw keys `pagination.previous`/`pagination.next` (or English defaults) instead of translated labels; `lang/{fa,en,ar}/pagination.php` now provide them.
+
 ## [1.45.1] - 2026-12-08
 
 ### Fixed
