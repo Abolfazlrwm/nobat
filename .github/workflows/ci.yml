@@ -42,6 +42,17 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
+      - name: Validate all GitHub Actions YAML files
+        run: |
+          php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          foreach (glob('.github/workflows/*.yml') as $workflow) {
+              Symfony\Component\Yaml\Yaml::parseFile($workflow);
+              echo "Parsed $workflow\n";
+          }
+          PHP
+
       - name: PHP syntax check (php -l on every project PHP file)
         run: |
           ERR=0

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.48.1] - 2026-12-08
+
+### Fixed
+
+- Corrected the demo deployment workflow's YAML job nesting and declared the Render step's `live` output so the hosted browser probe runs after a successful deployment. The original 1.48.0 GitHub release was published but its deployment workflow did not start. CI now parses every workflow YAML file before application tests. The booking feature and API are unchanged.
+
 ## [1.48.0] - 2026-12-08
 
 ### Added
