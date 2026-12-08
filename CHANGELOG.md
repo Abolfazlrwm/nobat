@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Inertia v3:** server (`inertiajs/inertia-laravel` 3.8) and client (`@inertiajs/vue3` 3.11) upgraded together. The client's built-in XHR replaces Axios, removing 33 transitive packages and shrinking the entry chunk from 389 kB to 340 kB (gzip 134 → 115 kB). `config/inertia.php` follows the v3 layout; the new devtools stay off unless `INERTIA_DEVTOOLS_ENABLED=true`.
+- npm minor/patch refresh (Vue 3.5.47, Prettier 3.10, Vitest 5.1.2, Playwright 1.65.2, …); removed the deprecated `@types/ziggy-js` stub and three unused pinned Linux optional dependencies.
+- ESLint ignores test and runtime artefacts (`test-results`, `playwright-report`, `storage`).
 - Dependencies: tinker 3.2, laravel-permission 8.6, Ziggy 2.7, @vueuse/core 15, concurrently 10, current GitHub Actions; scoped npm overrides clear the remaining dev advisories (`npm audit`: 0). Dependabot now groups minor/patch updates.
 
 ## [1.44.0] - 2026-12-07
