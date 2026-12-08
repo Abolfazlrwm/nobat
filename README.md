@@ -122,7 +122,7 @@
 | لایه | فناوری |
 |---|---|
 | بک‌اند | Laravel 12, PHP 8.4+ |
-| فرانت‌اند | Inertia 2, Vue 3, TypeScript, Tailwind CSS, shadcn-vue |
+| فرانت‌اند | Inertia 3, Vue 3, TypeScript, Tailwind CSS, shadcn-vue |
 | احراز هویت و نقش‌ها | Laravel Auth + Spatie Permission |
 | تست | Pest (Feature + Domain) · Vitest · Playwright E2E |
 | صف و کش | Redis (در Docker) / Database |
@@ -182,7 +182,7 @@ vendor/bin/pint --test
 
 ```mermaid
 flowchart LR
-    subgraph Browser["مرورگر — Vue 3 · Inertia 2"]
+    subgraph Browser["مرورگر — Vue 3 · Inertia 3"]
         W["ویزارد رزرو عمومی"]
         D["داشبورد کسب‌وکار"]
     end

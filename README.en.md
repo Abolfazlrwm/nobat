@@ -116,7 +116,7 @@ The gallery prioritizes real product screens already present in the repository. 
 | Layer | Technology |
 |---|---|
 | Backend | Laravel 12, PHP 8.4+ |
-| Frontend | Inertia 2, Vue 3, TypeScript, Tailwind CSS, shadcn-vue |
+| Frontend | Inertia 3, Vue 3, TypeScript, Tailwind CSS, shadcn-vue |
 | Auth & roles | Laravel Auth + Spatie Permission |
 | Testing | Pest (Feature + Domain) · Vitest · Playwright E2E |
 | Queue & cache | Redis (Docker) / Database |
