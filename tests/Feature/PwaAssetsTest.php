@@ -14,7 +14,7 @@ it('ships a valid pwa web manifest', function () {
         ->and($manifest['lang'])->toBe('fa')
         ->and($manifest['dir'])->toBe('rtl')
         ->and($manifest['display'])->toBe('standalone')
-        ->and($manifest['theme_color'])->toBe('#171717')
+        ->and($manifest['theme_color'])->toBe('#137673')
         ->and($manifest['start_url'])->toBe('/')
         ->and(count($manifest['icons']))->toBe(3)
         ->and(collect($manifest['icons'])->pluck('src'))->toContain('/icons/pwa-512.png')
