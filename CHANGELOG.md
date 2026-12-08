@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.45.1] - 2026-12-08
+
+### Fixed
+
+- **Bookings rejected with 429 after normal browsing.** Every route used Laravel's plain `throttle:N,M` middleware, whose counter is keyed on domain + client IP only, so all throttled routes shared one counter per visitor while each enforced its own ceiling. Twelve calendar day switches, or opening a business page with a full photo gallery, used up the 10-per-minute booking allowance and the booking POST answered 429 (the same applied to guest cancel, reschedule, reviews, waitlist, login and the API). Each throttled route now has its own named limiter with an independent budget per user or client IP; the per-minute ceilings are unchanged and live in `config/nobat.php` (`rate_limits`). A test fails the build if a route ever goes back to a numeric `throttle:` spec.
+
 ## [1.45.0] - 2026-12-08
 
 ### Upgrade notes
