@@ -61,6 +61,8 @@ test.describe('visual capture', () => {
     });
 
     test('manager dashboard', async ({ page }) => {
+        // Fifteen full-page captures: well past the default per-test budget on slower machines.
+        test.setTimeout(120_000);
         await page.goto('/login');
         await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
         await page.waitForURL(/\/dashboard/);

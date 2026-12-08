@@ -43,11 +43,15 @@ export function useLocale() {
         return isAr.value ? ARABIC_SHORT.format(date) : GREGORIAN_SHORT.format(date);
     };
 
-    /** Short weekday label: Persian names for fa, Arabic/English for the rest. */
+    /**
+     * Compact weekday label. Persian has no customary three-letter form —
+     * slicing gave "دوش" and "یکش" — so fa uses the full name, which is
+     * short enough for chart axes; Arabic and English use Intl's short form.
+     */
     const weekdayShort = (iso: string | Date): string => {
         const date = iso instanceof Date ? iso : parseLocal(iso);
 
-        if (isFa.value) return weekdayName(iso).slice(0, 3);
+        if (isFa.value) return weekdayName(iso);
 
         return isAr.value ? ARABIC_WEEKDAY.format(date) : GREGORIAN_WEEKDAY.format(date);
     };
