@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.46.0] - 2026-12-08
+
+### Upgrade notes
+
+- `tailwind.config.js` is gone: theme tokens live in `resources/css/app.css` (`@theme`). Custom styles must be written for Tailwind 4 (for example `shadow-xs`, `outline-hidden` and `bg-linear-*`).
+- No database migrations and no runtime requirements change.
 
 ### Changed
 
