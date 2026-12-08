@@ -103,6 +103,46 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Rate limits (requests per minute)
+    |--------------------------------------------------------------------------
+    |
+    | Each entry is a named limiter (routes use `throttle:<name>`) with its
+    | own counter, keyed by the signed-in user or else the client IP. Plain
+    | `throttle:N,M` middleware shares ONE counter per visitor across every
+    | throttled route, which let gallery images and calendar browsing use up
+    | the booking allowance — never go back to it.
+    |
+    */
+
+    'rate_limits' => [
+        'media' => 120,
+        'slots' => 60,
+        'booking' => 10,
+        'booking-show' => 30,
+        'booking-ics' => 30,
+        'guest-cancel' => 5,
+        'reschedule' => 10,
+        'review' => 10,
+        'discount-check' => 20,
+        'waitlist' => 10,
+        'payment-callback' => 60,
+        'payment-initiate' => 20,
+        'invoice-pdf' => 30,
+        'webhook-ping' => 6,
+        'register' => 10,
+        'login' => 5,
+        'otp-request' => 10,
+        'otp-verify' => 10,
+        'password-email' => 5,
+        'password-reset' => 10,
+        'email-verify' => 6,
+        'email-verification-notification' => 6,
+        'api-token' => 10,
+        'api' => 60,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Demo mode
     |--------------------------------------------------------------------------
     |
