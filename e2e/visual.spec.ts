@@ -71,5 +71,35 @@ test.describe('visual capture', () => {
 
         await page.goto('/services');
         await capture(page, '10-services');
+
+        const panel = [
+            'calendar',
+            'customers',
+            'analytics',
+            'reports',
+            'discounts',
+            'reviews',
+            'waitlist',
+            'webhooks',
+            'staff',
+            'working-hours',
+            'gallery',
+            'api-tokens',
+        ];
+        for (const [index, path] of panel.entries()) {
+            await page.goto(`/${path}`);
+            await capture(page, `${String(11 + index).padStart(2, '0')}-${path}`);
+        }
+
+        await page.goto('/settings/profile');
+        await capture(page, '23-settings-profile');
+    });
+
+    test('super-admin businesses', async ({ page }) => {
+        await page.goto('/login');
+        await page.getByRole('button', { name: /مدیر کل سامانه/ }).click();
+        await page.waitForURL(/\/dashboard/);
+        await page.goto('/businesses');
+        await capture(page, '24-admin-businesses');
     });
 });
