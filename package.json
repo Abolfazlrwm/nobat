@@ -62,7 +62,7 @@
         "lucide-vue-next": "^0.468.0",
         "qrcode": "^1.5.4",
         "radix-vue": "^1.9.17",
-        "tailwind-merge": "^2.5.5",
+        "tailwind-merge": "^3.7.3",
         "vue": "^3.5.47",
         "vue-i18n": "^11.4.26"
     }
