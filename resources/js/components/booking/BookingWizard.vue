@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/composables/useLocale';
+import { bookingMobile } from '@/lib/bookingMobile';
 import { toDateString } from '@/lib/persian';
 import { cn } from '@/lib/utils';
 import { BusinessWithServices, ServiceItem, SlotItem } from '@/types';
@@ -67,6 +68,26 @@ const discountInput = ref('');
 const discountChecking = ref(false);
 const discountApplied = ref<{ code: string; discount_amount: number; final_amount: number } | null>(null);
 const discountError = ref('');
+const discountReview = ref(false);
+const mobile = computed(() => bookingMobile(form.value.customer_phone));
+const invalidMobile = computed(() => Boolean(form.value.customer_phone.trim()) && !mobile.value);
+let activeDiscount: AbortController | null = null;
+
+function resetQuote(needsReview = false): void {
+    activeDiscount?.abort();
+    activeDiscount = null;
+    discountChecking.value = false;
+    discountApplied.value = null;
+    discountError.value = '';
+    discountReview.value = needsReview && discountInput.value.trim() !== '';
+}
+
+// A quote belongs to one service and one normalized customer number. A
+// formatting-only edit (+98, Persian digits, spaces) keeps the same quote.
+watch([() => selectedService.value?.id, mobile], () => {
+    if (discountApplied.value || activeDiscount) resetQuote(true);
+});
+watch(discountInput, () => resetQuote());
 
 // Waitlist state for fully booked days.
 const showWaitlistForm = ref(false);
@@ -86,7 +107,7 @@ const canContinue = computed(() => {
     if (step.value === 1) return true; // "any staff" is always allowed
     if (step.value === 2) return selectedSlot.value !== null;
 
-    return form.value.customer_name.length > 1 && /^09\d{9}$/.test(form.value.customer_phone);
+    return form.value.customer_name.trim().length > 1 && mobile.value !== null && !discountChecking.value && !discountReview.value;
 });
 
 const minDate = toDateString(new Date());
@@ -106,12 +127,14 @@ function resetWaitlist(): void {
 
 watch(step, (value) => {
     cancelLookup();
+    if (value !== 3 && activeDiscount) resetQuote(true);
     resetWaitlist();
     if (value === 2) void loadSlots('day');
 });
 
 onBeforeUnmount(() => {
     cancelLookup();
+    resetQuote();
     waitlistContext++;
 });
 
@@ -165,51 +188,51 @@ async function loadSlots(mode: LookupMode): Promise<void> {
 }
 
 async function checkDiscount(): Promise<void> {
-    if (!selectedService.value || discountInput.value.trim().length < 2) return;
-
+    const code = discountInput.value.trim();
+    if (!selectedService.value || code.length < 2 || invalidMobile.value || discountChecking.value || submitting.value) return;
+    resetQuote();
+    const controller = new AbortController();
+    activeDiscount = controller;
     discountChecking.value = true;
-    discountError.value = '';
-    discountApplied.value = null;
-
-    const params = new URLSearchParams({
-        code: discountInput.value.trim(),
-        service_id: String(selectedService.value.id),
-    });
-
-    if (form.value.customer_phone) {
-        params.set('phone', form.value.customer_phone);
-    }
+    const params = new URLSearchParams({ code, service_id: String(selectedService.value.id) });
+    if (mobile.value) params.set('phone', mobile.value);
 
     try {
         const response = await fetch(`/b/${props.business.slug}/discount?${params}`, {
             headers: { Accept: 'application/json' },
+            signal: controller.signal,
         });
-
-        if (response.ok) {
-            const data = await response.json();
-
-            if (data.valid) {
-                discountApplied.value = data;
-            } else {
-                discountError.value = t('wizard.discountInvalid');
-            }
+        if (activeDiscount !== controller) return;
+        if (!response.ok) {
+            discountError.value = t(response.status === 422 ? 'wizard.discountInvalid' : 'wizard.discountNetworkError');
+            return;
+        }
+        const data = await response.json();
+        if (activeDiscount !== controller) return;
+        if (data.valid) {
+            discountApplied.value = data;
         } else {
             discountError.value = t('wizard.discountInvalid');
         }
+    } catch {
+        if (activeDiscount === controller) discountError.value = t('wizard.discountNetworkError');
     } finally {
-        discountChecking.value = false;
+        if (activeDiscount === controller) {
+            activeDiscount = null;
+            discountChecking.value = false;
+        }
     }
 }
 
 function clearDiscount(): void {
     discountInput.value = '';
-    discountApplied.value = null;
-    discountError.value = '';
+    resetQuote();
 }
 
 async function joinWaitlist(): Promise<void> {
-    if (!selectedService.value || !selectedDate.value) return;
-    if (waitlistForm.value.customer_name.length < 3 || !/^09\d{9}$/.test(waitlistForm.value.customer_phone)) {
+    if (!selectedService.value || !selectedDate.value || waitlistSubmitting.value) return;
+    const phone = bookingMobile(waitlistForm.value.customer_phone);
+    if (waitlistForm.value.customer_name.trim().length < 3 || !phone) {
         waitlistError.value = t('wizard.waitlistError');
         return;
     }
@@ -229,7 +252,8 @@ async function joinWaitlist(): Promise<void> {
             body: JSON.stringify({
                 service_id: selectedService.value.id,
                 desired_date: selectedDate.value,
-                ...waitlistForm.value,
+                customer_name: waitlistForm.value.customer_name.trim(),
+                customer_phone: phone,
             }),
         });
 
@@ -268,7 +292,7 @@ function back(): void {
 }
 
 function submit(): void {
-    if (!selectedService.value || !selectedSlot.value) return;
+    if (!selectedService.value || !selectedSlot.value || !mobile.value || !canContinue.value || submitting.value) return;
 
     submitting.value = true;
     formErrors.value = {};
@@ -281,7 +305,9 @@ function submit(): void {
             starts_at: selectedSlot.value.starts_at,
             discount_code: discountApplied.value?.code ?? null,
             repeat_weeks: repeatWeeks.value > 1 ? repeatWeeks.value : undefined,
-            ...form.value,
+            customer_name: form.value.customer_name.trim(),
+            customer_phone: mobile.value,
+            notes: form.value.notes,
         },
         {
             onError: (errors) => {
@@ -289,7 +315,7 @@ function submit(): void {
                 submitting.value = false;
 
                 if (errors.discount_code) {
-                    discountApplied.value = null;
+                    resetQuote();
                     discountError.value = errors.discount_code;
                 }
 
@@ -478,9 +504,23 @@ function submit(): void {
                                     </Button>
 
                                     <form v-else class="w-full max-w-xs space-y-2 text-start" @submit.prevent="joinWaitlist">
-                                        <Input v-model="waitlistForm.customer_name" :placeholder="t('wizard.fullName')" />
-                                        <Input v-model="waitlistForm.customer_phone" inputmode="numeric" placeholder="09xxxxxxxxx" dir="ltr" />
-                                        <p v-if="waitlistError" class="text-sm text-destructive">{{ waitlistError }}</p>
+                                        <Input
+                                            v-model="waitlistForm.customer_name"
+                                            :placeholder="t('wizard.fullName')"
+                                            :aria-label="t('wizard.fullName')"
+                                            autocomplete="name"
+                                            :disabled="waitlistSubmitting"
+                                        />
+                                        <Input
+                                            v-model="waitlistForm.customer_phone"
+                                            :aria-label="t('wizard.phone')"
+                                            type="tel"
+                                            autocomplete="tel"
+                                            placeholder="09xxxxxxxxx"
+                                            dir="ltr"
+                                            :disabled="waitlistSubmitting"
+                                        />
+                                        <p v-if="waitlistError" role="alert" class="text-sm text-destructive">{{ waitlistError }}</p>
                                         <Button type="submit" size="sm" class="w-full gap-2" :disabled="waitlistSubmitting">
                                             <Loader2 v-if="waitlistSubmitting" class="size-4 animate-spin" />
                                             {{ waitlistSubmitting ? t('wizard.waitlistSubmitting') : t('wizard.waitlistJoin') }}
@@ -582,27 +622,36 @@ function submit(): void {
                                     class="ps-9"
                                     :placeholder="t('wizard.discountPlaceholder')"
                                     dir="ltr"
-                                    :disabled="!!discountApplied"
+                                    :disabled="!!discountApplied || submitting"
                                 />
                             </div>
                             <Button
                                 v-if="!discountApplied"
                                 type="button"
                                 variant="outline"
-                                :disabled="discountChecking || discountInput.trim().length < 2"
+                                :disabled="discountChecking || discountInput.trim().length < 2 || invalidMobile || submitting"
                                 @click="checkDiscount"
                             >
                                 <Loader2 v-if="discountChecking" class="size-4 animate-spin" />
                                 {{ discountChecking ? t('wizard.discountChecking') : t('wizard.discountApply') }}
                             </Button>
-                            <Button v-else type="button" variant="outline" size="icon" @click="clearDiscount">
+                            <Button
+                                v-else
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                :aria-label="t('wizard.discountRemove')"
+                                :disabled="submitting"
+                                @click="clearDiscount"
+                            >
                                 <X class="size-4" />
                             </Button>
                         </div>
-                        <p v-if="discountApplied" class="text-sm font-medium text-emerald-600 dark:text-emerald-400">
+                        <p v-if="discountApplied" role="status" class="text-sm font-medium text-emerald-600 dark:text-emerald-400">
                             {{ t('wizard.discountApplied', { amount: price(discountApplied.discount_amount) }) }}
                         </p>
-                        <p v-else-if="discountError" class="text-sm text-destructive">{{ discountError }}</p>
+                        <p v-else-if="discountReview" role="status" class="text-sm text-muted-foreground">{{ t('wizard.discountRecheck') }}</p>
+                        <p v-else-if="discountError" role="alert" class="text-sm text-destructive">{{ discountError }}</p>
                     </div>
 
                     <div class="space-y-2">
@@ -613,8 +662,21 @@ function submit(): void {
 
                     <div class="space-y-2">
                         <Label for="customer_phone">{{ t('wizard.phone') }}</Label>
-                        <Input id="customer_phone" v-model="form.customer_phone" inputmode="numeric" placeholder="09xxxxxxxxx" dir="ltr" />
-                        <p v-if="formErrors.customer_phone" class="text-sm text-destructive">{{ formErrors.customer_phone }}</p>
+                        <Input
+                            id="customer_phone"
+                            v-model="form.customer_phone"
+                            type="tel"
+                            autocomplete="tel"
+                            placeholder="09xxxxxxxxx"
+                            dir="ltr"
+                            :disabled="submitting"
+                            :aria-invalid="invalidMobile || !!formErrors.customer_phone"
+                            :aria-describedby="invalidMobile || formErrors.customer_phone ? 'phone-error' : undefined"
+                            @update:model-value="delete formErrors.customer_phone"
+                        />
+                        <p v-if="invalidMobile || formErrors.customer_phone" id="phone-error" class="text-sm text-destructive">
+                            {{ invalidMobile ? t('wizard.phoneInvalid') : formErrors.customer_phone }}
+                        </p>
                     </div>
 
                     <div class="space-y-2">
