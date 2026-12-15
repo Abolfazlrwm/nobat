@@ -21,6 +21,14 @@ Persian-first, fully RTL, Jalali calendar — booking without phone calls and wa
 
 ## 🔴 Live demo
 
+**No waiting for the demo:** [choose a service](docs/screenshots/booking-wizard.png)
+→ [find a time](docs/screenshots/calendar.png) → [check the booking](docs/screenshots/payment.png).
+These are screenshots, so the walkthrough works even while Render starts.
+
+**Can two visitors book the same time?** The [booking test](tests/Feature/BookingTest.php)
+checks an already occupied slot. The separate [parallel-process check](scripts/concurrency-check.php)
+exercises competing reservations under MySQL in [CI](.github/workflows/ci.yml).
+
 **Try it live:** [nobat-demo.onrender.com](https://nobat-demo.onrender.com) 🚀
 
 The repo ships with a Render Blueprint — hit the button above (or `New + → Blueprint` in the Render dashboard) and you get a live instance with SQLite and seeded demo data in minutes.

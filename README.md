@@ -24,6 +24,15 @@
 
 ## 🔴 دموی زنده
 
+**بدون انتظار برای بالا آمدن دمو:** [انتخاب خدمت](docs/screenshots/booking-wizard.png) ←
+[انتخاب زمان](docs/screenshots/calendar.png) ← [تأیید نوبت](docs/screenshots/payment.png).
+این مسیر با عکس‌های ثبت‌شده قابل مرور است و به اجرای سرور نیاز ندارد.
+
+**اگر دو نفر هم‌زمان یک بازه را بخواهند چه می‌شود؟**
+[تست رزرو تکراری](tests/Feature/BookingTest.php) زمانی را بررسی می‌کند که قبلاً رزرو شده است.
+[آزمون مستقل با پردازه‌های موازی](scripts/concurrency-check.php) رقابت بر سر زمان آزاد را روی MySQL
+در [خط آزمون پروژه](.github/workflows/ci.yml) بررسی می‌کند.
+
 **نسخه‌ی زنده:** [nobat-demo.onrender.com](https://nobat-demo.onrender.com) 🚀
 
 پروژه با بلوپرینت Render از قبل آماده‌ی استقرار است — با دکمه‌ی بالا (یا `New + → Blueprint` در داشبورد Render) در چند دقیقه یک نسخه‌ی زنده با SQLite و داده‌های نمونه بالا می‌آید.
