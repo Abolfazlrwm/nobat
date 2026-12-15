@@ -20,9 +20,9 @@ export function faPrice(amount: number): string {
 export function parseLocal(iso: string): Date {
     const [datePart, timePart = '00:00'] = iso.split('T');
     const [y, m, d] = datePart.split('-').map(Number);
-    const [hh, mm] = timePart.split(':').map(Number);
+    const [hh, mm, ss = 0] = timePart.slice(0, 8).split(':').map(Number);
 
-    return new Date(y, m - 1, d, hh, mm);
+    return new Date(y, m - 1, d, hh, mm, ss);
 }
 
 /** ISO local string ("Y-m-d\TH:i:s") from a Date, without timezone shifts. */
@@ -43,7 +43,7 @@ export function faDate(iso: string | Date): string {
     return faDigits(`${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`);
 }
 
-/** "2026-11-05T14:30:00" -> "۱۴۰۴/۰۸/۱۵ - ۱۴:۳۰" */
+/** "2026-11-05T14:30:00" -> "۱۴۰۵/۰۸/۱۴ - ۱۴:۳۰" */
 export function faDateTime(iso: string | Date): string {
     const date = iso instanceof Date ? iso : parseLocal(iso);
     const time = `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
