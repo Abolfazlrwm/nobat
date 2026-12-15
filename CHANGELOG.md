@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.49.0] - 2026-12-15
+
+### Added
+
+- The booking and waitlist forms accept local numbers in Persian, Arabic or Latin digits, including grouped numbers and the Iranian +98 prefix. The form keeps the typed value; quotes, bookings and waitlist requests send the same local number.
+- The last step explains when a discount needs to be checked again. Phone feedback, retry messages and accessible control names are available in Persian, English and Arabic.
+
+### Fixed
+
+- A previous customer's or service's discount can no longer replace the current quote. The wizard ignores late responses, distinguishes an unavailable service from an invalid code and prevents duplicate submissions while a request is pending.
+- Local date-time parsing preserves seconds. This release also includes the keyboard calendar and saved theme corrections since 1.48.1.
+
+### Verification
+
+- New regression coverage exercises the booking wizard, the waitlist, late quote responses, mobile formats and local date-time round trips. No schema or payment API changes.
+
 ## [1.48.1] - 2026-12-08
 
 ### Fixed
