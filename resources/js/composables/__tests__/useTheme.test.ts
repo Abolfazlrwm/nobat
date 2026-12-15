@@ -52,4 +52,26 @@ describe('useTheme', () => {
         expect(document.cookie).toContain('nobat_theme=zafaran');
         expect(document.documentElement.dataset.theme).toBe('zafaran');
     });
+
+    it('restores a saved colour when the server preference is present but empty', () => {
+        document.cookie = 'nobat_theme=; path=/';
+        localStorage.setItem('nobat_theme', 'zafaran');
+
+        migrateStoredTheme();
+
+        expect(document.cookie).toContain('nobat_theme=zafaran');
+        expect(document.documentElement.dataset.theme).toBe('zafaran');
+        expect(useTheme().theme.value).toBe('zafaran');
+    });
+
+    it('keeps the server colour when the older local value disagrees', () => {
+        document.cookie = 'nobat_theme=anar; path=/';
+        document.documentElement.dataset.theme = 'anar';
+        localStorage.setItem('nobat_theme', 'lajvard');
+
+        migrateStoredTheme();
+
+        expect(document.cookie).toContain('nobat_theme=anar');
+        expect(document.documentElement.dataset.theme).toBe('anar');
+    });
 });

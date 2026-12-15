@@ -10,7 +10,7 @@ export function writePreference(key: string, value: string): void {
     document.cookie = `${key}=${encodeURIComponent(value)}; path=/; max-age=${ONE_YEAR}; SameSite=Lax`;
 }
 
-function readCookie(key: string): string | null {
+export function readPreferenceCookie(key: string): string | null {
     const prefix = `${key}=`;
     const entry = document.cookie.split('; ').find((part) => part.startsWith(prefix));
 
@@ -26,7 +26,7 @@ function readCookie(key: string): string | null {
  * fills in for preferences saved before cookies were introduced.
  */
 export function readPreference(key: string): string | null {
-    return readCookie(key) ?? localStorage.getItem(key);
+    return readPreferenceCookie(key) ?? localStorage.getItem(key);
 }
 
 export function prefersReducedMotion(): boolean {
