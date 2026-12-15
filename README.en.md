@@ -89,6 +89,7 @@ The gallery prioritizes real product screens already present in the repository. 
 - 💳 **Online payment (ZarinPal gateway)**: for payment-required businesses the slot stays locked until the payment deadline; printable invoice and SMS/email confirmation
 - ⭐ **Ratings & reviews**: after a completed booking, the customer rates the business with stars from the tracking page; the average shows on directory cards and approved reviews on the business page
 - 📆 **iCal export**: add the booking to any calendar app (Google Calendar, iOS Calendar…) with one click from the confirmation page
+- 📱 **Mobile numbers**: booking and waitlist accept Persian, Arabic and Latin digits, with or without the `+98` country code. Changing the customer or service prompts a fresh discount check.
 - 🎟️ **Discount codes**: customers enter a code in the last wizard step and it is validated live; the invoice and payment are charged with the discount applied
 - ⏳ **Waitlist**: a fully booked day opens an inline waitlist form right where the empty slot grid is, so customers queue for the first freed slot
 - 📱 **Installable PWA**: the web app installs on phones with a Persian/RTL manifest and custom icons
@@ -115,7 +116,7 @@ The gallery prioritizes real product screens already present in the repository. 
 - 🔐 **Double-booking prevention** with a transaction + `lockForUpdate` on the staff row
 - 📨 Queued notifications (database + SMS behind a driver architecture — log driver and a real **Kavenegar** gateway driver included)
 - ⏰ **SMS reminders (v1.9.0)**: the hourly `nobat:send-reminders` command covers every confirmed appointment in the next 24 hours; "send first, stamp after" — a gateway failure is retried, a success is never repeated; switch off with `NOBAT_SMS_REMINDERS=false`
-- 🧪 **348 Pest tests + 16 Vitest units + 6 Playwright E2E scenarios** all green: slot logic, conflict prevention, authorization, status flow, SMS gateway, reminders, the full payment cycle, reviews, reports, analytics, the trilingual experience (public pages and panels), discount codes, the waitlist, the public API, the customers panel, the photo gallery and the webhooks — the E2E suite boots a real browser and verifies everything from /health to SMS-code login end to end
+- 🧪 **Pest, Vitest and Playwright coverage**: slot logic, conflict prevention, authorization, status flow, SMS gateway, reminders, the full payment cycle, reviews, reports, analytics, the trilingual experience (public pages and panels), discount codes, the waitlist, the public API, the customers panel, the photo gallery and the webhooks — the E2E suite boots a real browser and verifies everything from /health to SMS-code login end to end
 - 🛡️ **Professional hardening (v1.12.0)**: a security header set on every web and API response (nosniff, frame protection, referrer policy, permissions policy, HSTS in production), branded RTL Persian error pages for 403/404/419/500/503 with no build dependency, SEO + OpenGraph meta with a 1280x640 preview image, secure demo cookies, config/route/view boot caching on the demo and an `npm audit fix` sweep
 - 🐳 Docker (nginx + php-fpm + queue worker + MySQL + Redis) and GitHub Actions CI
 
@@ -165,8 +166,8 @@ Full production deployment walkthrough, Kavenegar SMS setup and a go-live checkl
 ## 🧪 Running the tests
 
 ```bash
-php artisan test      # 348 Pest tests — in-memory SQLite
-npm run test:unit     # 16 Vitest units on the Jalali calendar and Persian numbers
+php artisan test      # Pest tests with in-memory SQLite
+npm run test:unit     # Vitest: booking, calendar and localized input
 make test-e2e         # 6 Playwright scenarios — boots a seeded server on :8080
 vendor/bin/pint --test
 ```
