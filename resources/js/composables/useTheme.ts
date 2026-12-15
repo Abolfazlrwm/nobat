@@ -1,4 +1,4 @@
-import { readPreference, withViewTransition, writePreference } from '@/lib/preferences';
+import { readPreferenceCookie, withViewTransition, writePreference } from '@/lib/preferences';
 import { ref } from 'vue';
 
 export const THEMES = ['firouzeh', 'zafaran', 'anar', 'lajvard', 'khonsa'] as const;
@@ -60,9 +60,12 @@ export function useTheme() {
  * the server can render it on the next visit.
  */
 export function migrateStoredTheme(): void {
-    const stored = readPreference(STORAGE_KEY);
+    // An empty preference is the same as a missing one. Do not match other
+    // keys by substring or overwrite the colour already rendered by the server.
+    if (readPreferenceCookie(STORAGE_KEY) !== null) return;
 
-    if (isTheme(stored) && !document.cookie.includes(`${STORAGE_KEY}=`)) {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (isTheme(stored)) {
         writePreference(STORAGE_KEY, stored);
         document.documentElement.dataset.theme = stored;
         theme.value = stored;
