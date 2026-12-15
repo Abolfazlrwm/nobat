@@ -31,9 +31,10 @@ describe('persian presentation helpers', () => {
     });
 
     it('round-trips parseLocal through toLocalIso unchanged', () => {
-        const iso = '2026-07-05T09:07:00';
+        const iso = '2026-07-05T09:07:43';
 
         expect(toLocalIso(parseLocal(iso))).toBe(iso);
+        expect(toLocalIso(parseLocal('2026-07-05T09:07'))).toBe('2026-07-05T09:07:00');
         expect(toLocalIso(parseLocal('2026-07-05'))).toBe('2026-07-05T00:00:00');
     });
 
