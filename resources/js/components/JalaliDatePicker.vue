@@ -155,30 +155,16 @@ function isoOf(jy: number, jm: number, jd: number): string {
     return toDateString(new Date(g.gy, g.gm - 1, g.gd));
 }
 
-/** Cursor day for the current view: selection → today → first enabled. */
-function defaultCursorIso(): string {
-    if (props.modelValue && !isOutOfSelectionRange(props.modelValue)) return props.modelValue;
-
-    const todayIso = isoOf(todayJ.jy, todayJ.jm, todayJ.jd);
-    if (!isOutOfSelectionRange(todayIso)) return todayIso;
-
-    for (let day = 1; day <= monthLength.value; day++) {
-        const iso = isoOf(viewYear.value, viewMonth.value, day);
-        if (!isOutOfSelectionRange(iso)) return iso;
-    }
-
-    return isoOf(viewYear.value, viewMonth.value, 1);
-}
-
-// Keep the cursor inside the viewed month (the view already follows the
-// selection, so this also re-anchors the cursor onto it).
+// A header click can leave both the selection and today outside this view.
+// Keep a valid keyboard position, otherwise choose only among visible days.
 watch(
-    [viewYear, viewMonth],
-    () => {
-        const inView = cursorIso.value ? toJalaali(parseLocal(cursorIso.value)) : null;
-        if (!inView || inView.jy !== viewYear.value || inView.jm !== viewMonth.value) {
-            cursorIso.value = defaultCursorIso();
-        }
+    days,
+    (cells) => {
+        const enabled = cells.filter((cell) => !cell.disabled);
+        if (enabled.some((cell) => cell.iso === cursorIso.value)) return;
+
+        const anchor = enabled.find((cell) => cell.isSelected) ?? enabled.find((cell) => cell.isToday) ?? enabled[0];
+        cursorIso.value = anchor?.iso ?? null;
     },
     { immediate: true },
 );
@@ -219,7 +205,9 @@ function focusCursor(): void {
 }
 
 function onGridKeydown(event: KeyboardEvent): void {
-    const { jy: cy, jm: cm, jd: cd } = toJalaali(parseLocal(cursorIso.value ?? defaultCursorIso()));
+    if (!cursorIso.value) return;
+
+    const { jy: cy, jm: cm, jd: cd } = toJalaali(parseLocal(cursorIso.value));
     let ty = cy;
     let tm = cm;
     let td = cd;

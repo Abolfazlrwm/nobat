@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { jalaliMonthLength, toJalaali } from '../resources/js/lib/jalali';
 
 /**
  * The booking wizard's Jalali calendar, driven with a real keyboard in a
@@ -27,7 +28,8 @@ test.describe('booking calendar keyboard', () => {
 
         // The day button announces a full Jalali date, not a bare number:
         // "<weekday> <day> <month> <year>" in Persian digits.
-        const fa = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arabext', opts).format(new Date());
+        const start = new Date(`${startIso}T12:00:00`);
+        const fa = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-arabext', opts).format(start);
         const label = await cursor.getAttribute('aria-label');
         expect(label).toContain(fa({ day: 'numeric' }));
         expect(label).toContain(fa({ month: 'long' }));
@@ -45,20 +47,29 @@ test.describe('booking calendar keyboard', () => {
         const nextIso = await page.evaluate(() => document.activeElement?.getAttribute('data-iso'));
         expect(daysBetween(startIso!, nextIso!)).toBe(8);
 
-        // PageDown flips the month; the cursor keeps the day number.
+        // PageDown preserves the day unless the next Jalali month is shorter.
+        const { jy, jm, jd } = toJalaali(new Date(`${nextIso}T12:00:00`));
+        const year = jm === 12 ? jy + 1 : jy;
+        const month = jm === 12 ? 1 : jm + 1;
+        const day = Math.min(jd, jalaliMonthLength(year, month));
         await page.keyboard.press('PageDown');
-        const flippedIso = await page.evaluate(() => document.activeElement?.getAttribute('data-iso'));
-        expect(flippedIso).toBeTruthy();
-        expect(daysBetween(startIso!, flippedIso!)).not.toBe(8); // landed in another month
-        await page.keyboard.press('PageUp'); // back to today's month
-        const backIso = await page.evaluate(() => document.activeElement?.getAttribute('data-iso'));
-        expect(daysBetween(startIso!, backIso!)).toBe(8);
+        await expect(cursor).toBeFocused();
+        const flippedIso = await cursor.getAttribute('data-iso');
+        expect(toJalaali(new Date(`${flippedIso}T12:00:00`))).toEqual({ jy: year, jm: month, jd: day });
+        await page.keyboard.press('PageUp');
+        await expect(cursor).toBeFocused();
+        const backIso = await cursor.getAttribute('data-iso');
+        expect(toJalaali(new Date(`${backIso}T12:00:00`))).toEqual({ jy, jm, jd: day });
 
         // Enter selects the day the cursor sits on — the "pick a day" hint
         // disappears and the picked cell takes the selected style.
         await page.keyboard.press('Enter');
         await expect(page.getByText('برای مشاهده بازه‌ها تاریخ را انتخاب کنید')).toBeHidden();
-        await expect(page.locator('button[aria-current="date"], button[data-iso]:not([data-iso=""]).bg-primary')).toHaveCount(2); // today + the picked day
+        // Today may no longer be visible after crossing a month boundary.
+        const selected = page.locator('button[data-iso][aria-pressed="true"]');
+        await expect(selected).toHaveCount(1);
+        await expect(selected).toHaveAttribute('data-iso', backIso!);
+        await expect(selected).toHaveClass(/\bbg-primary\b/);
     });
 });
 
