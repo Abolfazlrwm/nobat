@@ -62,6 +62,12 @@ npm run build             # بیلد Vite بدون خطا
 
 آسیب‌پذیری‌ها را عمومی گزارش نکنید — راهنمای [`SECURITY.md`](SECURITY.md) را ببینید.
 
+### پیش از انتشار
+
+- نسخهٔ برنامه در `config/app.php` و تازه‌ترین عنوان نسخه‌دار در `CHANGELOG.md` باید با تگ انتشار یکسان باشند. این شرط در آزمون `/health` بررسی می‌شود.
+- پس از نصب وابستگی‌ها با `composer install` و `npm ci`، با `npm run build` خروجی دمو را بسازید و تغییرات `public/build` از جمله فایل‌های حذف‌شده را همراه کد ثبت کنید. دمو برخلاف تصویر تولید، Node ندارد و همین خروجی را سرو می‌کند.
+- روی کامیت نهایی `npm run check:demo-build` را اجرا کنید. تفاوت خروجی با نسخهٔ ثبت‌شده را پیش از تگ‌گذاری برطرف کنید.
+
 ### Browser tests
 
 After installing Composer and npm dependencies, run `npx playwright install chromium`,
