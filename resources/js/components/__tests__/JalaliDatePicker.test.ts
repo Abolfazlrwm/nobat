@@ -40,6 +40,8 @@ afterEach(() => {
 
 const dayButtons = (wrapper: VueWrapper<any>) => wrapper.findAll('button[data-iso]').filter((b) => b.attributes('data-iso') !== '');
 
+const tabStops = (wrapper: VueWrapper<any>) => wrapper.findAll('button[data-iso][tabindex="0"]').map((button) => button.attributes('data-iso'));
+
 // data-iso attributes carry Gregorian ISO strings; assert in Jalali space.
 const jalaaliOf = (isoDate: string) => toJalaali(parseLocal(isoDate));
 
@@ -73,6 +75,34 @@ describe('JalaliDatePicker keyboard grid', () => {
         const tabbable = dayButtons(wrapper).filter((b) => b.attributes('tabindex') === '0');
         expect(tabbable).toHaveLength(1);
         expect(tabbable[0].attributes('data-iso')).toBe(DAY); // cursor anchors on the selection
+    });
+
+    it('keeps one visible Tab stop after paging with the month buttons', async () => {
+        const wrapper = mountPicker();
+
+        await wrapper.get('button[aria-label="calendar.nextMonth"]').trigger('click');
+        expect(tabStops(wrapper)).toEqual([iso(1400, 11, 1)]);
+        await wrapper.get('button[aria-label="calendar.prevMonth"]').trigger('click');
+        expect(tabStops(wrapper)).toEqual([DAY]);
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('re-anchors the Tab stop as the selectable range changes, including an empty month', async () => {
+        const wrapper = mountPicker();
+
+        await wrapper.setProps({ minDate: iso(1400, 10, 20) });
+        expect(tabStops(wrapper)).toEqual([iso(1400, 10, 20)]);
+        await wrapper.setProps({ minDate: iso(1400, 11, 1) });
+        expect(tabStops(wrapper)).toEqual([]);
+        await wrapper.setProps({ minDate: null, maxDate: DAY });
+        expect(tabStops(wrapper)).toEqual([DAY]);
+    });
+
+    it('does not put a disabled same-month suggestion into the Tab order', async () => {
+        const wrapper = mountPicker({ minDate: DAY });
+        await wrapper.setProps({ modelValue: iso(1400, 10, 1) });
+
+        expect(wrapper.get('button[data-iso][tabindex="0"]').attributes('data-iso')).toBe(DAY);
     });
 
     it('moves the Tab stop to a suggested date in the same month without moving focus', async () => {
