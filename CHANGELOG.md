@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.49.1] - 2026-12-16
+
+### Fixed
+
+- The lightweight demo image now ships the booking and waitlist interface from 1.49.0. Its committed Vite assets were still serving the previous UI even though a fresh production build had the new code.
+- The application and `/health` now report 1.49.1. A regression test compares the runtime value with the newest numbered changelog section. The release checklist also includes a clean-build check for the tracked demo bundle.
+
 ## [1.49.0] - 2026-12-15
 
 ### Added

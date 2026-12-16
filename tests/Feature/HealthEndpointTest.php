@@ -19,6 +19,13 @@ it('answers /health with full product diagnostics', function () {
     $response->assertJsonPath('status', 'ok');
 });
 
+it('reports the last released version from the changelog', function () {
+    $changelog = (string) file_get_contents(base_path('CHANGELOG.md'));
+    expect(preg_match('/^## \[([0-9]+\.[0-9]+\.[0-9]+)\]/m', $changelog, $version))->toBe(1);
+
+    $this->get('/health')->assertOk()->assertJsonPath('version', $version[1]);
+});
+
 it('reports a dead scheduler as unhealthy before any sweep has run', function () {
     Cache::forget('nobat:health:scheduler-heartbeat');
 
