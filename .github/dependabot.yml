@@ -24,6 +24,10 @@ updates:
           # Type definitions track the Node runtime (.nvmrc / CI: Node 22).
           - dependency-name: '@types/node'
             update-types: ['version-update:semver-major']
+          # Review compiler majors with vue-tsc and typescript-eslint together.
+          # The ESLint peer range currently ends below 6.1 and excludes TS 7.
+          - dependency-name: typescript
+            update-types: ['version-update:semver-major']
 
     - package-ecosystem: github-actions
       directory: /
