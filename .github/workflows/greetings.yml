@@ -6,6 +6,9 @@ name: Greetings
 on:
     issues:
         types: [opened]
+    # A manual run exercises the action's input validation without an issue;
+    # the action exits early because the event is neither an issue nor a PR.
+    workflow_dispatch:
 
 permissions:
     issues: write
@@ -23,3 +26,10 @@ jobs:
                       سلام و خوش‌آمد! 👋 ممنون که اولین ایشو را در «نوبت» ثبت کردید — گزارش‌های دقیق مثل گزارشِ شما دقیقاً همان چیزی است که پروژه را بهتر می‌کند.
 
                       Welcome aboard! 🎉 Thanks for opening your first issue — the team will take a look as soon as possible. Please check [CONTRIBUTING.md](../blob/main/CONTRIBUTING.md) for the tiny conventions that keep reviews fast.
+                  # actions/first-interaction v3 requires both inputs even when
+                  # the workflow only listens to issues; without it every first
+                  # issue failed with "Input required and not supplied: pr_message".
+                  pr_message: |
+                      سلام و ممنون بابت اولین درخواست ادغام! 🙏 لطفاً چک‌لیست قالب PR را کامل کنید تا بررسی سریع‌تر انجام شود.
+
+                      Thanks for your first pull request! 🎉 Please complete the checklist in the PR template so the review can move quickly.
