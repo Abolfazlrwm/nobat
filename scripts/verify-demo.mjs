@@ -9,11 +9,20 @@ const manifest = JSON.parse(readFileSync(new URL('../public/build/manifest.json'
 const browser = await chromium.launch();
 try {
     const context = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
-    const health = await context.request.get('/health', { timeout: 60_000 });
-    assert.equal(health.status(), 200);
-    const { status, version } = await health.json();
-    assert.equal(status, 'ok');
-    if (process.env.GITHUB_REF_TYPE === 'tag') assert.equal(`v${version}`, process.env.GITHUB_REF_NAME);
+    // Render reports a deploy as live a little before every request is served by it,
+    // so wait up to three minutes for /health to report the tagged version.
+    const expected = process.env.GITHUB_REF_TYPE === 'tag' ? process.env.GITHUB_REF_NAME : null;
+    let version;
+    for (let attempt = 1; ; attempt++) {
+        const health = await context.request.get('/health', { timeout: 60_000 });
+        assert.equal(health.status(), 200);
+        const body = await health.json();
+        assert.equal(body.status, 'ok');
+        version = body.version;
+        if (!expected || `v${version}` === expected || attempt === 12) break;
+        await new Promise((resolve) => setTimeout(resolve, 15_000));
+    }
+    if (expected) assert.equal(`v${version}`, expected);
 
     const page = await context.newPage();
     await page.goto('/b/pars-clinic', { waitUntil: 'commit', timeout: 60_000 });
