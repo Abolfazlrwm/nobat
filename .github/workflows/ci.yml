@@ -202,6 +202,36 @@ jobs:
           docker logs demo
           exit 1
 
+      - name: Build Vercel demo image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: Dockerfile.vercel
+          push: false
+          load: true
+          tags: nobat-vercel:ci
+          cache-from: type=gha,scope=vercel
+          cache-to: type=gha,scope=vercel,mode=max
+
+      - name: Boot the Vercel demo image and probe it
+        run: |
+          docker image ls nobat-vercel:ci --format 'Vercel image size: {{.Size}}'
+          started=$(date +%s)
+          docker run -d --name vercel-demo -p 8081:80 -e APP_KEY="base64:$(openssl rand -base64 32)" nobat-vercel:ci
+          for attempt in $(seq 1 60); do
+            if body=$(curl -fsS http://127.0.0.1:8081/health); then
+              echo "Ready after $(( $(date +%s) - started )) s: $body"
+              echo "$body" | grep -q '"status":"ok"'
+              curl -fsS http://127.0.0.1:8081/b/pars-clinic | grep -q 'pars-clinic'
+              curl -fsS -o /dev/null http://127.0.0.1:8081/login
+              curl -fsS -o /dev/null http://127.0.0.1:8081/build/manifest.json
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs vercel-demo
+          exit 1
+
   e2e:
     name: E2E (Playwright)
     runs-on: ubuntu-latest
