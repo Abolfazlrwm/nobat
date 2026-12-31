@@ -238,6 +238,19 @@ jobs:
       - name: Run isolated E2E suite
         run: npm run test:e2e
 
+      - name: Capture README screenshots
+        env:
+          NOBAT_VISUAL_DIR: ${{ runner.temp }}/screenshots
+        run: npm run test:e2e -- e2e/visual.spec.ts --grep @readme
+
+      - name: Upload README screenshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots/
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
