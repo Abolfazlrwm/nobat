@@ -157,14 +157,26 @@ async function pickFirstAvailable(page: Page, labels: WizardLabels): Promise<voi
     await expect(page.getByRole('button', { pressed: true, name: labels.slot })).toBeVisible();
 }
 
-/** Scrolls the wizard card just below the sticky header and saves what a phone shows. */
+/**
+ * Saves the wizard card at phone width with a 16 px margin. A full-page clip keeps
+ * the translucent sticky header, and whatever scrolls under it, out of the image.
+ */
 async function capturePhone(page: Page, name: string, step: string): Promise<void> {
     const card = page.getByRole('region', { name: step, exact: true }).locator('xpath=ancestor::div[contains(@class, "bg-card")][1]');
-    await card.evaluate((element) => {
-        const header = document.querySelector('header')?.getBoundingClientRect().height ?? 0;
-        window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY - header - 12, behavior: 'instant' });
+    const box = await card.boundingBox();
+    expect(box).not.toBeNull();
+    const scrollY = await page.evaluate(() => window.scrollY);
+    const width = page.viewportSize()?.width ?? 390;
+
+    mkdirSync(dir!, { recursive: true });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+        path: join(dir!, `${name}.png`),
+        fullPage: true,
+        clip: { x: 0, y: box!.y + scrollY - 16, width, height: box!.height + 32 },
+        animations: 'disabled',
+        caret: 'hide',
     });
-    await captureViewport(page, name);
 }
 
 test.describe('readme screenshots @readme', () => {
