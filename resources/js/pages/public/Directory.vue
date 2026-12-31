@@ -157,6 +157,9 @@ function monogram(name: string): string {
 // English reads left-to-right; Persian and Arabic both point "forward" left.
 const forwardIcon = computed(() => (isEn.value ? ArrowRight : ArrowLeft));
 
+// Only a demo has shared accounts to try; a real installation just signs people in.
+const dashboardCta = computed(() => (page.props.demo ? t('landing.ctaDashboard') : t('landing.ctaSignIn')));
+
 const contactLink = useContactLink();
 </script>
 
@@ -209,7 +212,7 @@ const contactLink = useContactLink();
                             </a>
                         </Button>
                         <Button as-child size="lg" variant="outline" class="press">
-                            <Link :href="route('login')">{{ t('landing.ctaDashboard') }}</Link>
+                            <Link :href="route('login')">{{ dashboardCta }}</Link>
                         </Button>
                         <Button as-child size="lg" variant="ghost" class="gap-2 text-muted-foreground">
                             <a :href="GITHUB_URL" target="_blank" rel="noopener">
@@ -364,8 +367,8 @@ const contactLink = useContactLink();
             </div>
         </section>
 
-        <!-- live demo: credentials you can actually use -->
-        <section class="mx-auto max-w-6xl px-4 pb-20">
+        <!-- live demo: credentials you can actually use, so only on a demo installation -->
+        <section v-if="page.props.demo" class="mx-auto max-w-6xl px-4 pb-20">
             <div v-reveal class="relative isolate overflow-hidden rounded-2xl border bg-background">
                 <div
                     aria-hidden="true"
