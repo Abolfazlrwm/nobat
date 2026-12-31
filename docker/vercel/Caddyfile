@@ -1,0 +1,10 @@
+# Nobat on the Vercel Container Runtime. Vercel terminates TLS and sends
+# plain HTTP to $PORT (80 by default); only public/ is ever served.
+:{$PORT:80} {
+	root * /app/public
+	encode zstd gzip
+
+	php_server {
+		try_files {path} index.php
+	}
+}
