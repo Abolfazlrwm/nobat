@@ -5,6 +5,7 @@ import HeroBookingDemo from '@/components/landing/HeroBookingDemo.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { useContactLink } from '@/composables/useContactLink';
 import { useLocale } from '@/composables/useLocale';
 import { vReveal } from '@/directives/reveal';
 import PublicLayout from '@/layouts/PublicLayout.vue';
@@ -155,6 +156,8 @@ function monogram(name: string): string {
 
 // English reads left-to-right; Persian and Arabic both point "forward" left.
 const forwardIcon = computed(() => (isEn.value ? ArrowRight : ArrowLeft));
+
+const contactLink = useContactLink();
 </script>
 
 <template>
@@ -415,6 +418,22 @@ const forwardIcon = computed(() => (isEn.value ? ArrowRight : ArrowLeft));
                     </ul>
                     <p class="sr-only" aria-live="polite">{{ copiedEmail ? t('landing.copied') : '' }}</p>
                 </div>
+            </div>
+        </section>
+
+        <!-- for business owners: shown only when the operator set NOBAT_CONTACT_URL -->
+        <section v-if="contactLink" class="mx-auto max-w-6xl px-4 pb-20">
+            <div v-reveal class="flex flex-col gap-6 rounded-2xl border bg-primary/5 p-6 md:flex-row md:items-center md:justify-between md:p-10">
+                <div class="max-w-xl">
+                    <h2 class="text-2xl font-bold tracking-tight text-balance md:text-3xl">{{ t('landing.ownerTitle') }}</h2>
+                    <p class="mt-3 leading-8 text-muted-foreground">{{ t('landing.ownerText') }}</p>
+                </div>
+                <Button as-child size="lg" class="press w-full shrink-0 gap-2 md:w-auto">
+                    <a v-bind="contactLink">
+                        {{ t('landing.ownerCta') }}
+                        <component :is="forwardIcon" class="h-4 w-4" />
+                    </a>
+                </Button>
             </div>
         </section>
     </PublicLayout>

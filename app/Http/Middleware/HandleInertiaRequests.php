@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\ContactLink;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -39,6 +40,7 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'version' => config('app.version'),
             'demo' => (bool) config('nobat.demo'),
+            'contactUrl' => fn () => ContactLink::fromConfig(),
             'locale' => fn () => app()->getLocale(),
             'auth' => [
                 'user' => $request->user() ? array_merge($request->user()->only('id', 'name', 'email'), [

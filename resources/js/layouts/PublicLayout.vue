@@ -5,6 +5,7 @@ import AppearanceMenu from '@/components/AppearanceMenu.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { useContactLink } from '@/composables/useContactLink';
 import { useLocale } from '@/composables/useLocale';
 import { SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/vue3';
@@ -13,6 +14,7 @@ import { ref } from 'vue';
 
 const page = usePage<SharedData>();
 const { t } = useLocale();
+const contactLink = useContactLink();
 
 const GITHUB_URL = 'https://github.com/Abolfazlrwm/nobat';
 
@@ -99,7 +101,9 @@ function track(): void {
                                     <Link class="hover:text-foreground" :href="route('login')">{{ t('footer.dashboardLogin') }}</Link>
                                 </li>
                                 <li>
-                                    <Link class="hover:text-foreground" :href="route('register')">{{ t('footer.registerBusiness') }}</Link>
+                                    <!-- with no self-service sign-up for businesses yet, the operator's contact link is the real way in -->
+                                    <a v-if="contactLink" class="hover:text-foreground" v-bind="contactLink">{{ t('footer.registerBusiness') }}</a>
+                                    <Link v-else class="hover:text-foreground" :href="route('register')">{{ t('footer.registerBusiness') }}</Link>
                                 </li>
                                 <li>
                                     <a class="hover:text-foreground" href="#businesses">{{ t('footer.activeBusinesses') }}</a>
