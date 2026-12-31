@@ -113,3 +113,105 @@ test.describe('visual capture', () => {
         await capture(page, '24-admin-businesses');
     });
 });
+
+/**
+ * README screenshots. CI captures them from the seeded demo data and uploads
+ * them as the "screenshots" artifact, so README.md and README.en.md can be
+ * refreshed without a local browser and never show real customer data.
+ *
+ *   NOBAT_VISUAL_DIR=/tmp/shots npm run test:e2e -- e2e/visual.spec.ts --grep @readme
+ */
+type WizardLabels = { next: string; anyStaff: string; firstAvailable: string; step: string; slot: RegExp };
+
+const persian: WizardLabels = {
+    next: 'بعدی',
+    anyStaff: 'فرقی نمی‌کند',
+    firstAvailable: 'پیدا کردن اولین وقت آزاد',
+    step: 'زمان',
+    slot: /^\s*[۰-۹]{2}:[۰-۹]{2}\s*$/,
+};
+
+const english: WizardLabels = {
+    next: 'Next',
+    anyStaff: 'Any available',
+    firstAvailable: 'Find the first available time',
+    step: 'Time',
+    slot: /^\s*\d{1,2}:\d{2}/,
+};
+
+async function captureViewport(page: Page, name: string): Promise<void> {
+    mkdirSync(dir!, { recursive: true });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: join(dir!, `${name}.png`), animations: 'disabled', caret: 'hide' });
+}
+
+/** Walks the seeded clinic's wizard to the time step and lets it pick the first free slot. */
+async function pickFirstAvailable(page: Page, labels: WizardLabels): Promise<void> {
+    const next = page.getByRole('button', { name: labels.next, exact: true });
+
+    await page.getByRole('button', { name: /ویزیت عمومی/ }).click();
+    await next.click();
+    await page.getByRole('button', { name: labels.anyStaff }).click();
+    await next.click();
+    await page.getByRole('button', { name: labels.firstAvailable }).click();
+    await expect(page.getByRole('button', { pressed: true, name: labels.slot })).toBeVisible();
+}
+
+/**
+ * Saves the wizard card at phone width with a 16 px margin. A full-page clip keeps
+ * the translucent sticky header, and whatever scrolls under it, out of the image.
+ */
+async function capturePhone(page: Page, name: string, step: string): Promise<void> {
+    const card = page.getByRole('region', { name: step, exact: true }).locator('xpath=ancestor::div[contains(@class, "bg-card")][1]');
+    const box = await card.boundingBox();
+    expect(box).not.toBeNull();
+    const scrollY = await page.evaluate(() => window.scrollY);
+    const width = page.viewportSize()?.width ?? 390;
+
+    mkdirSync(dir!, { recursive: true });
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({
+        path: join(dir!, `${name}.png`),
+        fullPage: true,
+        clip: { x: 0, y: box!.y + scrollY - 16, width, height: box!.height + 32 },
+        animations: 'disabled',
+        caret: 'hide',
+    });
+}
+
+test.describe('readme screenshots @readme', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+
+    test.describe('on a phone', () => {
+        test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+
+        test('booking in Persian', async ({ page }) => {
+            await page.goto('/b/pars-clinic');
+            await pickFirstAvailable(page, persian);
+            await capturePhone(page, 'readme-booking-fa', persian.step);
+        });
+
+        test('booking in English', async ({ page }) => {
+            await page.goto('/');
+            await page.getByRole('button', { name: 'تغییر زبان' }).click();
+            await page.getByRole('menuitem', { name: 'English' }).click();
+            await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+            await page.goto('/b/pars-clinic');
+            await pickFirstAvailable(page, english);
+            await capturePhone(page, 'readme-booking-en', english.step);
+        });
+    });
+
+    test('manager calendar on a desktop', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('/login');
+        await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+        await page.waitForURL(/\/dashboard/);
+
+        await page.goto('/calendar');
+        await expect(page.getByRole('heading', { level: 1, name: 'تقویم نوبت‌ها' })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await captureViewport(page, 'readme-calendar');
+    });
+});
