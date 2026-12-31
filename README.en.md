@@ -44,8 +44,8 @@ Every account uses the password `password`, and the demo sign-in page has a one-
 
 - No real business uses Nobat yet.
 - Payment and SMS have only been tried in test mode, not with real accounts.
-- A new business cannot be created from inside the app yet.
-- A business owner cannot change their business's name, address or payment settings themselves yet.
+- The platform admin creates each new business with a console command ([operations guide, section 9](docs/OPERATIONS.md)); businesses cannot sign up by themselves yet.
+- A business's booking address and payment settings cannot be changed from inside the app yet.
 
 ## Run it locally
 

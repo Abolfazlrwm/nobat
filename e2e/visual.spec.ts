@@ -225,7 +225,7 @@ test.describe('readme screenshots @readme', () => {
  *
  *   NOBAT_VISUAL_DIR=/tmp/shots npm run test:e2e -- e2e/visual.spec.ts --grep @landing
  */
-const landingViewports = [
+const viewports = [
     { device: 'desktop', width: 1280, height: 800 },
     { device: 'phone', width: 390, height: 844 },
 ];
@@ -234,7 +234,7 @@ const landingVariant = process.env.NOBAT_DEMO === 'false' ? '-fresh' : '';
 test.describe('landing page end @landing', () => {
     test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
 
-    for (const { device, width, height } of landingViewports) {
+    for (const { device, width, height } of viewports) {
         test(`on a ${device}`, async ({ page }) => {
             await page.setViewportSize({ width, height });
             await page.goto('/');
@@ -255,6 +255,29 @@ test.describe('landing page end @landing', () => {
                 animations: 'disabled',
                 caret: 'hide',
             });
+        });
+    }
+});
+
+/**
+ * The business details page of the panel, on a desktop and a phone, for the
+ * before and after of changes to it.
+ *
+ *   NOBAT_VISUAL_DIR=/tmp/shots npm run test:e2e -- e2e/visual.spec.ts --grep @panel
+ */
+test.describe('business details @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+
+    for (const { device, width, height } of viewports) {
+        test(`on a ${device}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto('/login');
+            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+            await page.waitForURL(/\/dashboard/);
+
+            await page.goto('/business-profile');
+            await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
+            await capture(page, `business-profile-${device}`);
         });
     }
 });

@@ -13,7 +13,7 @@ class HomeController extends Controller
 {
     public function index(Request $request): Response
     {
-        $businesses = Cache::remember('nobat.directory', now()->addMinutes(5), function () {
+        $businesses = Cache::remember(Business::DIRECTORY_CACHE_KEY, now()->addMinutes(5), function () {
             return Business::query()
                 ->active()
                 ->withCount(['services' => fn ($query) => $query->active()])

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Concerns\ResolvesManagedBusiness;
 use App\Http\Controllers\Controller;
+use App\Models\Business;
 use App\Models\Review;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,7 +62,7 @@ class ReviewController extends Controller
         $this->authorizeAccess($request, $review);
 
         $review->update(['is_approved' => true]);
-        Cache::forget('nobat.directory');
+        Cache::forget(Business::DIRECTORY_CACHE_KEY);
 
         return back()->with('success', __('review.approved'));
     }
@@ -90,7 +91,7 @@ class ReviewController extends Controller
         $this->authorizeAccess($request, $review);
 
         $review->delete();
-        Cache::forget('nobat.directory');
+        Cache::forget(Business::DIRECTORY_CACHE_KEY);
 
         return back()->with('success', __('review.deleted'));
     }

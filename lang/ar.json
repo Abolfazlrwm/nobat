@@ -72,6 +72,7 @@
     "business_categories.services": "خدمات",
     "business_categories.other": "أخرى",
     "business.category_set": "تم تحديث فئة النشاط التجاري.",
+    "validation.iranian_phone": "أدخل رقم هاتف أرضي أو جوال إيرانياً من 11 رقماً، مثل 02188776655.",
     "review.code_not_found": "لا يوجد موعد بهذا الرمز التعقب في هذا النشاط التجاري.",
     "review.not_completed": "يمكنك تقييم الموعد فقط بعد اكتماله.",
     "review.duplicate": "تم تقييم هذا الموعد بالفعل.",

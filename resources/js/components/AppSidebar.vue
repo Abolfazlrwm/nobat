@@ -17,6 +17,7 @@ import {
     KeyRound,
     LayoutGrid,
     MessageSquareText,
+    Store,
     TicketPercent,
     TrendingUp,
     Users,
@@ -45,6 +46,7 @@ const mainNavItems = computed<NavItem[]>(() => {
 
     if (canManage.value) {
         items.push(
+            { title: t('panel.nav.businessProfile'), href: '/business-profile', icon: Store },
             { title: t('panel.nav.services'), href: '/services', icon: Briefcase },
             { title: t('panel.nav.staff'), href: '/staff', icon: Users },
             { title: t('panel.nav.workingHours'), href: '/working-hours', icon: Clock4 },

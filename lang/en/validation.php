@@ -58,5 +58,7 @@ return [
         'weekday' => 'weekday',
         'is_active' => 'active status',
         'sort_order' => 'display order',
+        'address' => 'address',
+        'description' => 'description',
     ],
 ];
