@@ -51,6 +51,7 @@ npm run build             # بیلد Vite بدون خطا
 - رابط کاربری کامل RTL است — از خواص منطقی Tailwind (`ms-`/`me-`/`start-`) استفاده کنید نه `ml-`/`mr-`
 - تاریخ‌ها در پنل کاربری با تقویم جلالی نمایش داده می‌شوند (`app/Support/Jalali`)
 - هر فیچر جدیدِ منطق کسب‌وکار باید تست Pest داشته باشد
+- هر مسیر جدید باید در `tests/Support/TenantWorld.php` دسته‌بندی شود و تست جداسازی کسب‌وکارها را داشته باشد؛ وگرنه `RouteInventoryTest` در CI خطا می‌دهد
 - migration ها را با `php artisan make:migration` بسازید و هرگز migration های موجود را ویرایش نکنید
 
 ## گزارش باگ و پیشنهاد فیچر
