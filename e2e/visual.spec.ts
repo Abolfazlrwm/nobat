@@ -215,3 +215,44 @@ test.describe('readme screenshots @readme', () => {
         await captureViewport(page, 'readme-calendar');
     });
 });
+
+/**
+ * The end of the landing page, from the live-demo panel to the footer, on a desktop
+ * and a phone. CI uploads it with the README screenshots, so a change to that part
+ * of the page gets a before and an after without a local browser.
+ *
+ *   NOBAT_VISUAL_DIR=/tmp/shots npm run test:e2e -- e2e/visual.spec.ts --grep @landing
+ */
+const landingViewports = [
+    { device: 'desktop', width: 1280, height: 800 },
+    { device: 'phone', width: 390, height: 844 },
+];
+
+test.describe('landing page end @landing', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+
+    for (const { device, width, height } of landingViewports) {
+        test(`on a ${device}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto('/');
+            await page.waitForLoadState('networkidle');
+
+            const demo = page.getByRole('heading', { level: 2, name: 'قبل از هر چیز، سامانه را زنده ببین' }).locator('xpath=ancestor::section[1]');
+            const box = await demo.boundingBox();
+            expect(box).not.toBeNull();
+            const scrollY = await page.evaluate(() => window.scrollY);
+            const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+            const top = box!.y + scrollY - 16;
+
+            mkdirSync(dir!, { recursive: true });
+            await page.evaluate(() => document.fonts.ready);
+            await page.screenshot({
+                path: join(dir!, `landing-end-${device}.png`),
+                fullPage: true,
+                clip: { x: 0, y: top, width, height: pageHeight - top },
+                animations: 'disabled',
+                caret: 'hide',
+            });
+        });
+    }
+});

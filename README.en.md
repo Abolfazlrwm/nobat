@@ -45,6 +45,7 @@ Every account uses the password `password`, and the demo sign-in page has a one-
 - No real business uses Nobat yet.
 - Payment and SMS have only been tried in test mode, not with real accounts.
 - A new business cannot be created from inside the app yet.
+- A business owner cannot change their business's name, address or payment settings themselves yet.
 
 ## Run it locally
 
@@ -79,6 +80,7 @@ On every PR and every change to main, CI runs: Pint, PHPStan, ESLint, Prettier, 
 
 Most documents are in Persian; the internationalization guide is in English.
 
+- [Guide for business owners](docs/OWNER-GUIDE.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [API](docs/API.md)
 - [Deployment](docs/DEPLOYMENT.md)

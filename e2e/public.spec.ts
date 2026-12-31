@@ -24,6 +24,21 @@ test.describe('public pages', () => {
         await expect(page.getByText('نوبت', { exact: false }).first()).toBeVisible();
     });
 
+    test('the landing gives business owners a way to get in touch', async ({ page }) => {
+        await page.goto('/');
+
+        // .env.e2e sets NOBAT_CONTACT_URL to an example address.
+        const contact = page.getByRole('link', { name: 'تماس برای راه‌اندازی' });
+        await expect(contact).toHaveAttribute('href', 'mailto:hello@example.com');
+        await expect(contact).not.toHaveAttribute('target', '_blank');
+
+        // The footer's business sign-up link leads to the same place, not to a plain account.
+        await expect(page.getByRole('contentinfo').getByRole('link', { name: 'ثبت‌نام کسب‌وکار' })).toHaveAttribute(
+            'href',
+            'mailto:hello@example.com',
+        );
+    });
+
     test('a seeded business page shows the clinic and its staff', async ({ page }) => {
         await page.goto('/b/pars-clinic');
 

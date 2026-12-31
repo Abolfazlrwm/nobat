@@ -154,4 +154,20 @@ return [
 
     'demo' => env('NOBAT_DEMO', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Contact link
+    |--------------------------------------------------------------------------
+    |
+    | Where a visitor who wants Nobat for their own business can reach the
+    | operator: an https:// page, a mailto: address or a tel: number. When
+    | set, the landing page shows a short "for business owners" section and
+    | the footer's business sign-up link points there; anything else is
+    | ignored (App\Support\ContactLink). Set it on the host, not in the
+    | repository.
+    |
+    */
+
+    'contact_url' => env('NOBAT_CONTACT_URL'),
+
 ];
