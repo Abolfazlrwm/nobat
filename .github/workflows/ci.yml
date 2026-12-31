@@ -273,6 +273,12 @@ jobs:
           NOBAT_VISUAL_DIR: ${{ runner.temp }}/screenshots
         run: npm run test:e2e -- e2e/visual.spec.ts --grep "@readme|@landing"
 
+      - name: Capture the landing of a fresh installation
+        env:
+          NOBAT_VISUAL_DIR: ${{ runner.temp }}/screenshots
+          NOBAT_DEMO: 'false'
+        run: npm run test:e2e -- e2e/visual.spec.ts --grep @landing
+
       - name: Upload screenshots
         uses: actions/upload-artifact@v7
         with:
