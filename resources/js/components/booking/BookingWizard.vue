@@ -693,12 +693,11 @@ function submit(): void {
             <div class="mt-6 flex items-center justify-between">
                 <Button variant="outline" class="press" :disabled="step === 0 || submitting" @click="back">{{ t('wizard.prev') }}</Button>
 
-                <!-- The service name may be in another script than the interface: isolate
-                     it, let it shorten, and never break the price. -->
-                <Badge v-if="selectedService" variant="secondary" class="mx-2 min-w-0 gap-1">
-                    <bdi class="min-w-0 truncate">{{ selectedService.name }}</bdi>
-                    <span>—</span>
-                    <span class="shrink-0 whitespace-nowrap">{{ price(seriesTotal) }}</span>
+                <!-- The service name may be in another script than the interface: isolate it,
+                     and on a narrow phone move the price under it instead of widening the card. -->
+                <Badge v-if="selectedService" variant="secondary" class="mx-2 min-w-0 flex-wrap justify-center gap-x-1 text-center">
+                    <bdi>{{ selectedService.name }}</bdi>
+                    <span class="whitespace-nowrap">— {{ price(seriesTotal) }}</span>
                 </Badge>
 
                 <Button class="press" :disabled="!canContinue || submitting" @click="next">
