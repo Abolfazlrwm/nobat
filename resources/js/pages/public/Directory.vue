@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import HeroBookingDemo from '@/components/landing/HeroBookingDemo.vue';
 import { Button } from '@/components/ui/button';
@@ -14,20 +13,16 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     ArrowRight,
-    BarChart3,
     Building2,
     CalendarClock,
     Check,
     Copy,
-    Github,
-    Languages,
     Mail,
     MapPin,
-    MessageSquareText,
-    Phone,
     Search,
     Send,
     Star,
+    Store,
     Users,
     X,
 } from 'lucide-vue-next';
@@ -96,19 +91,7 @@ onMounted(() => {
     structuredData = node;
 });
 
-const GITHUB_URL = 'https://github.com/Abolfazlrwm/nobat';
-const APP_VERSION = computed(() => page.props.version ?? '');
-
-const totalServices = computed(() => props.businesses.reduce((sum, b) => sum + (b.services_count ?? 0), 0));
-const totalStaff = computed(() => props.businesses.reduce((sum, b) => sum + (b.staff_count ?? 0), 0));
-
-const heroStats = computed(() => [
-    { value: num(props.businesses.length), label: t('landing.statBusinesses') },
-    { value: num(totalServices.value), label: t('landing.statServices') },
-    { value: num(totalStaff.value), label: t('landing.statStaff') },
-]);
-
-const featureIcons = [Building2, CalendarClock, Users, MessageSquareText, BarChart3, Languages];
+const featureIcons = [Building2, Users, CalendarClock];
 
 const features = computed(() =>
     featureIcons.map((icon, i) => ({
@@ -159,9 +142,6 @@ function monogram(name: string): string {
 // English reads left-to-right; Persian and Arabic both point "forward" left.
 const forwardIcon = computed(() => (isEn.value ? ArrowRight : ArrowLeft));
 
-// Only a demo has shared accounts to try; a real installation just signs people in.
-const dashboardCta = computed(() => (page.props.demo ? t('landing.ctaDashboard') : t('landing.ctaSignIn')));
-
 const contactLink = useContactLink();
 const isTelegram = computed(() => /^https:\/\/t\.me\//i.test(contactLink.value?.href ?? ''));
 const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
@@ -176,94 +156,43 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
     </Head>
 
     <PublicLayout>
-        <section class="relative isolate overflow-hidden">
-            <!-- girih lattice behind the preview, fading out toward the copy -->
-            <div aria-hidden="true" class="absolute inset-y-0 inset-e-0 -z-10 w-full pattern-girih opacity-[0.09] lg:w-3/5 dark:opacity-[0.14]"></div>
-
+        <section class="border-b bg-primary/5">
             <FlashMessages />
-
-            <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 lg:grid-cols-[1.1fr_1fr] lg:pt-20 lg:pb-24">
+            <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 lg:grid-cols-2 lg:gap-16 lg:py-16">
                 <div>
-                    <a
-                        :href="`${GITHUB_URL}/blob/main/CHANGELOG.md`"
-                        target="_blank"
-                        rel="noopener"
-                        class="group inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
-                    >
-                        <AppLogoIcon class="size-4 text-primary" />
-                        <span>{{ t('landing.badge', { version: num(APP_VERSION) }) }}</span>
-                        <span class="h-3 w-px bg-border"></span>
-                        <span class="inline-flex items-center gap-1 font-medium text-primary">
-                            {{ t('landing.whatsNew') }}
-                            <component :is="forwardIcon" class="size-3 transition-transform group-hover:translate-x-[calc(var(--dir)*2px)]" />
-                        </span>
-                    </a>
-
-                    <h1 class="mt-6 text-4xl leading-[1.25] font-extrabold tracking-tight text-balance md:text-5xl md:leading-[1.2]">
+                    <p class="flex items-center gap-2 text-sm font-medium text-primary">
+                        <CalendarClock class="size-4" aria-hidden="true" />
+                        {{ t('landing.eyebrow') }}
+                    </p>
+                    <h1 class="mt-4 text-4xl leading-snug font-extrabold tracking-tight text-balance md:text-5xl md:leading-snug">
                         {{ t('landing.heroTitleA') }}
-                        <span class="text-primary">{{ t('landing.heroTitleB') }}</span>
+                        <span class="block text-primary">{{ t('landing.heroTitleB') }}</span>
                     </h1>
-
-                    <p class="mt-5 max-w-xl text-lg leading-8 text-pretty text-muted-foreground">
+                    <p class="mt-4 max-w-lg leading-8 text-pretty text-muted-foreground md:text-lg md:leading-8">
                         {{ t('landing.heroSubtitle') }}
                     </p>
-
-                    <div class="mt-8 flex flex-wrap items-center gap-3">
-                        <Button as-child size="lg" class="press gap-2">
+                    <div class="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+                        <Button as-child class="press h-12 px-6">
                             <a href="#businesses">
                                 {{ t('landing.ctaBook') }}
-                                <component :is="forwardIcon" class="h-4 w-4" />
+                                <component :is="forwardIcon" aria-hidden="true" />
                             </a>
                         </Button>
-                        <Button as-child size="lg" variant="outline" class="press">
-                            <Link :href="route('login')">{{ dashboardCta }}</Link>
-                        </Button>
-                        <Button as-child size="lg" variant="ghost" class="gap-2 text-muted-foreground">
-                            <a :href="GITHUB_URL" target="_blank" rel="noopener">
-                                <Github class="h-4 w-4" />
-                                {{ t('landing.ctaGithub') }}
+                        <Button as-child variant="outline" class="press h-12 px-6">
+                            <a href="#owners">
+                                <Store aria-hidden="true" />
+                                {{ t('landing.ctaOwner') }}
                             </a>
                         </Button>
                     </div>
-
-                    <dl v-if="businesses.length > 0" class="mt-12 flex max-w-md divide-x border-t pt-6 rtl:divide-x-reverse">
-                        <div v-for="stat in heroStats" :key="stat.label" class="flex flex-1 flex-col px-4 first:ps-0 last:pe-0">
-                            <dt class="order-2 mt-1 text-xs text-muted-foreground">{{ stat.label }}</dt>
-                            <dd class="order-1 text-2xl font-bold tabular-nums">{{ stat.value }}</dd>
-                        </div>
-                    </dl>
                 </div>
-
                 <HeroBookingDemo />
             </div>
         </section>
 
-        <!-- features: a spec list, not a wall of cards -->
-        <section class="border-y bg-background">
-            <div class="mx-auto grid max-w-6xl gap-10 px-4 py-20 lg:grid-cols-[1fr_2fr] lg:gap-16">
-                <div v-reveal class="lg:sticky lg:top-24 lg:self-start">
-                    <p class="text-sm font-medium text-primary">{{ t('landing.featuresEyebrow') }}</p>
-                    <h2 class="mt-2 text-2xl font-bold tracking-tight text-balance md:text-3xl">{{ t('landing.featuresTitle') }}</h2>
-                    <p class="mt-4 leading-7 text-muted-foreground">
-                        {{ t('landing.featuresSubtitle') }}
-                    </p>
-                </div>
-
-                <dl class="grid gap-x-10 gap-y-10 sm:grid-cols-2">
-                    <div v-for="(feature, i) in features" :key="feature.title" v-reveal="(i % 2) * 80" class="border-t pt-5">
-                        <dt class="flex items-center gap-2.5 font-semibold">
-                            <component :is="feature.icon" class="size-4.5 shrink-0 text-primary" />
-                            {{ feature.title }}
-                        </dt>
-                        <dd class="mt-2 text-sm leading-7 text-muted-foreground">{{ feature.description }}</dd>
-                    </div>
-                </dl>
-            </div>
-        </section>
-
         <!-- businesses directory -->
-        <section id="businesses" class="scroll-mt-16">
-            <div class="mx-auto max-w-6xl px-4 py-20">
+        <section id="businesses" tabindex="-1" class="scroll-mt-16">
+            <div class="mx-auto max-w-6xl px-4 py-12">
                 <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
                     <div class="max-w-xl">
                         <h2 class="text-2xl font-bold tracking-tight md:text-3xl">{{ t('landing.dirTitle') }}</h2>
@@ -278,7 +207,13 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
                 <div class="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
                     <div class="relative md:w-80">
                         <Search class="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                        <Input v-model="searchQuery" type="search" class="bg-background ps-10" :placeholder="t('landing.searchPlaceholder')" />
+                        <Input
+                            v-model="searchQuery"
+                            type="search"
+                            class="h-11 bg-background ps-10"
+                            :aria-label="t('landing.searchPlaceholder')"
+                            :placeholder="t('landing.searchPlaceholder')"
+                        />
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
@@ -286,7 +221,7 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
                             v-for="category in categories ?? []"
                             :key="category.value"
                             type="button"
-                            class="press rounded-full border px-3 py-1.5 text-xs font-medium transition-colors"
+                            class="press min-h-11 rounded-full border px-3 text-xs font-medium transition-colors"
                             :class="
                                 activeCategory === category.value
                                     ? 'border-primary bg-primary text-primary-foreground'
@@ -343,7 +278,7 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
                                     {{ t('landing.serviceCount', { n: num(business.services_count ?? 0) }) }}
                                 </span>
                                 <span class="flex items-center gap-1">
-                                    <Phone class="size-3.5" />
+                                    <Users class="size-3.5" />
                                     {{ t('landing.staffCount', { n: num(business.staff_count ?? 0) }) }}
                                 </span>
                                 <span v-if="business.rating_avg" class="flex items-center gap-1">
@@ -371,8 +306,40 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
             </div>
         </section>
 
+        <section id="owners" tabindex="-1" class="scroll-mt-16 border-y bg-background">
+            <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-2 lg:gap-16 lg:py-16">
+                <div>
+                    <p class="text-sm font-medium text-primary">{{ t('landing.featuresEyebrow') }}</p>
+                    <h2 class="mt-2 text-2xl font-bold tracking-tight text-balance md:text-3xl">{{ t('landing.featuresTitle') }}</h2>
+                    <dl class="mt-6 space-y-5">
+                        <div v-for="feature in features" :key="feature.title">
+                            <dt class="flex items-center gap-3 font-semibold">
+                                <component :is="feature.icon" class="size-5 text-primary" aria-hidden="true" />
+                                {{ feature.title }}
+                            </dt>
+                            <dd class="mt-1 ps-8 text-sm leading-7 text-muted-foreground">{{ feature.description }}</dd>
+                        </div>
+                    </dl>
+                    <div class="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+                        <Button v-if="contactLink" as-child class="press h-12 px-5">
+                            <a href="#contact">{{ t('landing.setup') }}</a>
+                        </Button>
+                        <Button as-child variant="outline" class="press h-12 px-5">
+                            <Link v-if="page.props.auth.user" :href="route('dashboard')">{{ t('nav.dashboard') }}</Link>
+                            <a v-else-if="page.props.demo" href="#demo">{{ t('landing.ctaDashboard') }}</a>
+                            <Link v-else :href="route('login')">{{ t('landing.ctaSignIn') }}</Link>
+                        </Button>
+                    </div>
+                </div>
+                <figure class="overflow-hidden rounded-2xl border bg-card shadow-sm">
+                    <img src="/demo-calendar.webp" width="1016" height="638" loading="lazy" class="w-full" :alt="t('landing.calendarAlt')" />
+                    <figcaption class="border-t px-4 py-3 text-center text-sm text-muted-foreground">{{ t('landing.calendarCaption') }}</figcaption>
+                </figure>
+            </div>
+        </section>
+
         <!-- live demo: credentials you can actually use, so only on a demo installation -->
-        <section v-if="page.props.demo" class="mx-auto max-w-6xl px-4 pb-20">
+        <section v-if="page.props.demo" id="demo" tabindex="-1" class="mx-auto max-w-6xl scroll-mt-16 px-4 py-12">
             <div v-reveal class="relative isolate overflow-hidden rounded-2xl border bg-background">
                 <div
                     aria-hidden="true"
@@ -428,7 +395,7 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
             </div>
         </section>
 
-        <section v-if="contactLink" aria-labelledby="owner-title" class="mx-auto max-w-6xl px-4 pb-20">
+        <section v-if="contactLink" id="contact" tabindex="-1" aria-labelledby="owner-title" class="mx-auto max-w-6xl scroll-mt-16 px-4 py-12">
             <div v-reveal class="flex flex-col gap-6 rounded-2xl border bg-primary/5 p-6 lg:flex-row lg:items-center lg:justify-between lg:p-10">
                 <div class="max-w-xl">
                     <h2 id="owner-title" class="text-2xl font-bold tracking-tight text-balance md:text-3xl">{{ t('landing.ownerTitle') }}</h2>
