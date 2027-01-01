@@ -27,6 +27,36 @@
         "docsLink": "API docs",
         "legalColumn": "Legal"
     },
+    "tour": {
+        "privacy": "This is a shared demo. Do not enter real names or phone numbers.",
+        "customer": "Customer tour",
+        "manager": "Manager tour",
+        "bookingIntro": "Choose a service and find the first available time at Pars Clinic.",
+        "panelIntro": "Explore the calendar, appointments, services and working hours.",
+        "startBooking": "Try booking",
+        "startPanel": "Start manager tour",
+        "signOut": "Sign out of your current account to try the manager tour.",
+        "failed": "Sign-in failed. Try again or use the login page.",
+        "accounts": "Other demo accounts",
+        "label": "Guided demo",
+        "progress": "{n} of {total}",
+        "resume": "Resume tour",
+        "skip": "Hide tour",
+        "next": "Next step",
+        "again": "Choose a role again",
+        "booking": {
+            "0": "Choose a service and select Next.",
+            "1": "Pick a team member or choose any available staff for more options.",
+            "2": "Find the first available time or pick a day and time yourself.",
+            "3": "You’re done. No need to enter personal details or submit a booking."
+        },
+        "panel": {
+            "0": "Pick a day to see appointments and the waiting list below the calendar.",
+            "1": "Check appointment statuses. Use the filters to find a booking.",
+            "2": "Review service prices and durations. Each duration determines how long a booking takes.",
+            "3": "Check the start and end of each shift. These hours determine which times customers can book."
+        }
+    },
     "landing": {
         "eyebrow": "Online appointments",
         "heroTitleA": "Find a time.",

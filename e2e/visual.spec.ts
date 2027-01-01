@@ -295,3 +295,40 @@ test.describe('business details @panel', () => {
         });
     }
 });
+
+test.describe('optional tour @landing', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+
+    for (const { device, width, height } of viewports) {
+        test(`guide on ${device}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto('/');
+            await expect(page.locator('#owners')).toBeVisible();
+            if (landingVariant) {
+                await expect(page.locator('#demo')).toHaveCount(0);
+                await expect(page.getByRole('button', { name: 'شروع راهنمای مدیر' })).toHaveCount(0);
+                return;
+            }
+            for (const variant of ['before', 'after']) {
+                const guided = variant === 'after';
+                await page.goto(`/b/pars-clinic${guided ? '?tour=customer' : ''}`);
+                const service = page.getByRole('button', { name: /ویزیت عمومی/ });
+                await expect(service).toBeVisible();
+                await expect(page.locator('#tour')).toHaveCount(guided ? 1 : 0);
+                await page.evaluate(() => document.fonts.ready);
+                await page.waitForLoadState('networkidle');
+                await service.evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
+                await captureViewport(page, `tour-customer-${device}-${variant}`);
+            }
+            await page.goto('/');
+            await page.getByRole('button', { name: 'شروع راهنمای مدیر' }).click();
+            await expect(page.locator('#tour')).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+            await captureViewport(page, `tour-manager-${device}-after`);
+            await page.goto('/calendar');
+            await expect(page.getByRole('heading', { level: 1, name: 'تقویم نوبت‌ها' })).toBeVisible();
+            await captureViewport(page, `tour-manager-${device}-before`);
+        });
+    }
+});

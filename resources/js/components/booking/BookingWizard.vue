@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DatePicker from '@/components/DatePicker.vue';
+import GuidedDemo from '@/components/GuidedDemo.vue';
 import SelectedMark from '@/components/booking/SelectedMark.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -330,6 +331,7 @@ function submit(): void {
 
 <template>
     <Card>
+        <GuidedDemo :booking-step="step" />
         <CardContent class="pt-6">
             <!-- Step indicator -->
             <ol class="mb-6 flex items-start justify-between gap-2 text-sm">
