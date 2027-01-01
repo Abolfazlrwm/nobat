@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import JalaliDatePicker from '@/components/JalaliDatePicker.vue';
+import DatePicker from '@/components/DatePicker.vue';
 import SelectedMark from '@/components/booking/SelectedMark.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -442,7 +442,7 @@ function submit(): void {
                             <CalendarSearch class="size-4 text-primary" aria-hidden="true" />
                             {{ t('wizard.firstAvailable') }}
                         </Button>
-                        <JalaliDatePicker :model-value="selectedDate" :min-date="minDate" @update:model-value="chooseDay" />
+                        <DatePicker :model-value="selectedDate" :min-date="minDate" @update:model-value="chooseDay" />
                         <p v-if="lookupState === 'idle'" class="mt-2 text-center text-xs text-muted-foreground">{{ t('wizard.pickDayFirst') }}</p>
                     </div>
 
@@ -693,9 +693,12 @@ function submit(): void {
             <div class="mt-6 flex items-center justify-between">
                 <Button variant="outline" class="press" :disabled="step === 0 || submitting" @click="back">{{ t('wizard.prev') }}</Button>
 
-                <Badge v-if="selectedService" variant="secondary">
-                    <bdi>{{ selectedService.name }}</bdi>
-                    — {{ price(seriesTotal) }}
+                <!-- The service name may be in another script than the interface: isolate
+                     it, let it shorten, and never break the price. -->
+                <Badge v-if="selectedService" variant="secondary" class="mx-2 min-w-0 gap-1">
+                    <bdi class="min-w-0 truncate">{{ selectedService.name }}</bdi>
+                    <span>—</span>
+                    <span class="shrink-0 whitespace-nowrap">{{ price(seriesTotal) }}</span>
                 </Badge>
 
                 <Button class="press" :disabled="!canContinue || submitting" @click="next">
