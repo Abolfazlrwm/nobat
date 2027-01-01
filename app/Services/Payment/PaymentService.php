@@ -147,6 +147,11 @@ class PaymentService
      *  2. an atomic cache lock per payment (no concurrent double-verify)
      *  3. a settled-status guard re-checked inside the transaction/lock
      *
+     * A payment verified after its hold expired is reversed where the gateway
+     * allows it ("expired_refunded"). A live ZarinPal payment is refunded from
+     * the merchant panel instead, so its failed refund row stays for follow-up
+     * and the outcome ("expired_refund_pending") never claims the money is back.
+     *
      * @return array{outcome: string, appointment: Appointment|null}
      */
     public function handleCallback(string $authority, bool $gatewaySaysOk): array
@@ -272,9 +277,12 @@ class PaymentService
                         'appointment_status' => $appointment->status,
                     ]);
 
-                    $this->refundPayment($payment, __('payments.refund_expired_reason'));
+                    $refund = $this->refundPayment($payment, __('payments.refund_expired_reason'));
 
-                    return ['outcome' => 'expired_refunded', 'appointment' => $appointment->refresh()];
+                    return [
+                        'outcome' => $refund->status === Refund::STATUS_SUCCEEDED ? 'expired_refunded' : 'expired_refund_pending',
+                        'appointment' => $appointment->refresh(),
+                    ];
                 }
 
                 $appointment->forceFill(['status' => Appointment::STATUS_CONFIRMED])->save();
