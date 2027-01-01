@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Business;
 use App\Models\User;
 use App\Models\WebhookEndpoint;
 use App\Services\Payment\PaymentManager;
@@ -115,6 +116,17 @@ class Doctor extends Command
         $rows[] = ['webhooks', $blocked === [] ? 'ok' : 'WARN', $blocked === []
             ? 'every active endpoint passes the destination policy'
             : 'blocked by destination policy: '.implode(', ', $blocked)];
+
+        // A ZarinPal merchant only accepts callbacks on the domain registered for
+        // it (error -14), so one live installation pays every business into the
+        // same account. Warn once more than one business takes live payments.
+        $live = config('nobat.payment.driver') === 'zarinpal' && ! config('nobat.payment.gateways.zarinpal.sandbox', true);
+        $paying = $database && $live ? Business::query()->active()->where('payment_required', true)->count() : 0;
+        $rows[] = ['payment accounts', $paying > 1 ? 'WARN' : 'ok', match (true) {
+            ! $live => 'no live gateway (log driver or sandbox)',
+            $paying > 1 => "{$paying} businesses take live payments into one ZarinPal merchant; give each its own installation",
+            default => 'at most one business takes live payments here',
+        }];
 
         // Only a super admin activates hidden businesses and sets directory
         // categories, and a production install starts without one. A WARN:

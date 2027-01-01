@@ -55,3 +55,37 @@ it('reports the super admins once there is one', function () {
         ->expectsOutputToContain('1 account(s)')
         ->assertSuccessful();
 });
+
+it('warns when several businesses take live payments into one merchant', function () {
+    config([
+        'nobat.payment.driver' => 'zarinpal',
+        'nobat.payment.gateways.zarinpal.sandbox' => false,
+        'nobat.payment.gateways.zarinpal.merchant_id' => '11111111-2222-3333-4444-555555555555',
+    ]);
+    $this->makeBusiness(['payment_required' => true]);
+    $this->makeBusiness(['payment_required' => true]);
+
+    $this->artisan('nobat:doctor')
+        ->expectsOutputToContain('2 businesses take live payments into one ZarinPal merchant');
+});
+
+it('accepts one business taking live payments per installation', function () {
+    config([
+        'nobat.payment.driver' => 'zarinpal',
+        'nobat.payment.gateways.zarinpal.sandbox' => false,
+        'nobat.payment.gateways.zarinpal.merchant_id' => '11111111-2222-3333-4444-555555555555',
+    ]);
+    $this->makeBusiness(['payment_required' => true]);
+    $this->makeBusiness(['payment_required' => false]);
+
+    $this->artisan('nobat:doctor')
+        ->expectsOutputToContain('at most one business takes live payments here');
+});
+
+it('ignores paying businesses while the gateway is not live', function () {
+    $this->makeBusiness(['payment_required' => true]);
+    $this->makeBusiness(['payment_required' => true]);
+
+    $this->artisan('nobat:doctor')
+        ->expectsOutputToContain('no live gateway (log driver or sandbox)');
+});
