@@ -76,6 +76,12 @@ export interface BusinessSummary {
     rating_count?: number;
 }
 
+export interface BookingIdentity {
+    brand_color: string;
+    timezone: string;
+    hours: { weekday: number; start: string; end: string }[];
+}
+
 export interface BusinessWithServices extends BusinessSummary {
     services: ServiceItem[];
     staff: StaffItem[];
@@ -274,6 +280,7 @@ export interface GalleryPhoto {
     url: string;
     caption?: string | null;
     is_cover: boolean;
+    is_logo?: boolean;
 }
 
 /** One aggregated customer row of the customer book (per phone). */

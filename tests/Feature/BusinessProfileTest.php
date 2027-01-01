@@ -166,3 +166,82 @@ it('shows the new details in the directory and the sitemap at once', function ()
     $this->get(route('home'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('businesses.0.name', 'کلینیک تازه'));
 });
+
+it('publishes a gallery logo, cover and brand color without exposing staff shifts', function () {
+    $business = $this->makeBusiness();
+    $logo = $business->photos()->create(['path' => 'gallery/logo.png', 'is_cover' => true]);
+    $cover = $business->photos()->create(['path' => 'gallery/cover.jpg']);
+    $business->workingHours()->create([
+        'staff_id' => $this->addStaff($business)->id,
+        'weekday' => 0,
+        'starts_at' => '10:30',
+        'ends_at' => '11:30',
+    ]);
+
+    $this->actingAs($business->owner)
+        ->patch(route('business-profile.update'), [
+            'name' => $business->name,
+            'phone' => $business->phone,
+            'brand_color' => 'indigo',
+            'logo_id' => $logo->id,
+            'cover_id' => $cover->id,
+        ])->assertSessionHasNoErrors();
+
+    $this->get(route('businesses.show', $business))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('business.brand_color', 'indigo')
+            ->where('business.photos.0.id', $cover->id)
+            ->where('business.photos.0.is_cover', true)
+            ->where('business.photos.1.is_logo', true)
+            ->where('business.photos.1.is_cover', false)
+            ->has('business.hours', 6)
+            ->where('business.hours.0.start', '09:00')
+            ->where('business.hours.0.end', '13:00'));
+
+    $this->patch(route('business-profile.update'), [
+        'name' => $business->name,
+        'phone' => $business->phone,
+        'logo_id' => null,
+    ])->assertSessionHasNoErrors();
+    expect($logo->refresh()->is_logo)->toBeFalse()
+        ->and($cover->refresh()->is_cover)->toBeTrue();
+});
+
+it('rolls back profile edits when the photo belongs to another business', function (string $field) {
+    $mine = $this->makeBusiness();
+    $other = $this->makeBusiness();
+    $ownPhoto = $mine->photos()->create(['path' => 'gallery/mine.png', 'is_cover' => true]);
+    $foreign = $other->photos()->create(['path' => 'gallery/other.png', 'is_cover' => true]);
+
+    $this->actingAs($mine->owner)
+        ->get(route('business-profile.edit', ['business_id' => $other->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('business.photos', 1)
+            ->where('business.photos.0.id', $ownPhoto->id));
+
+    $this->patch(route('business-profile.update'), [
+        'business_id' => $other->id,
+        'name' => 'Not saved',
+        'phone' => $mine->phone,
+        'brand_color' => 'forest',
+        'logo_id' => $field === 'logo_id' ? $foreign->id : $ownPhoto->id,
+        'cover_id' => $field === 'cover_id' ? $foreign->id : $ownPhoto->id,
+    ])->assertSessionHasErrors($field);
+
+    expect($mine->fresh()->name)->toBe($mine->name)
+        ->and($mine->fresh()->brand_color)->toBe('teal')
+        ->and($other->fresh()->brand_color)->toBe('teal')
+        ->and($ownPhoto->refresh()->is_logo)->toBeFalse()
+        ->and($ownPhoto->is_cover)->toBeTrue()
+        ->and($foreign->refresh()->is_logo)->toBeFalse();
+})->with(['logo_id', 'cover_id']);
+
+it('rejects arbitrary styles in the branding palette', function () {
+    $business = $this->makeBusiness();
+    $this->actingAs($business->owner)
+        ->patch(route('business-profile.update'), [
+            'name' => $business->name,
+            'phone' => $business->phone,
+            'brand_color' => 'transparent',
+        ])->assertSessionHasErrors('brand_color');
+});

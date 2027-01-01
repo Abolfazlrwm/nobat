@@ -19,6 +19,7 @@ class BusinessPhoto extends Model
     {
         return [
             'is_cover' => 'boolean',
+            'is_logo' => 'boolean',
         ];
     }
 

@@ -32,6 +32,10 @@ class UpdateBusinessProfileRequest extends FormRequest
      */
     public function rules(): array
     {
-        return Business::detailRules();
+        return Business::detailRules() + [
+            'brand_color' => ['sometimes', 'required', 'string', 'in:teal,indigo,berry,forest'],
+            'logo_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'cover_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+        ];
     }
 }

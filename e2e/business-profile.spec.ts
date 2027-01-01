@@ -12,6 +12,9 @@ test('the manager updates the business details and the booking page follows', as
     await page.goto('/business-profile');
     await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
 
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('radio', { name: 'نیلی' }).check();
+    await expect(page.locator('[data-brand=indigo]')).toBeVisible();
     await page.getByLabel('نشانی').fill('تهران، خیابان ولیعصر، پلاک ۲۰۰');
     await page.getByLabel('شماره‌ی تماس').fill('۰۲۱-۸۸۷۷ ۶۶۰۰');
     await page.getByRole('button', { name: 'ذخیره‌ی تغییرات' }).click();
@@ -22,4 +25,12 @@ test('the manager updates the business details and the booking page follows', as
 
     await page.goto('/b/pars-clinic');
     await expect(page.getByText('تهران، خیابان ولیعصر، پلاک ۲۰۰').first()).toBeVisible();
+    await expect(page.locator('[data-brand=indigo]')).toBeVisible();
+    await page.locator('[data-brand] summary').click();
+    await expect(page.locator('[data-brand] dt')).toHaveCount(7);
+    const booking = page.locator('[data-brand] a[href="#booking"]');
+    await booking.focus();
+    await booking.press('Enter');
+    await expect(page.locator('#booking')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

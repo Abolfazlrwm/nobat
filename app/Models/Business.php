@@ -49,6 +49,7 @@ class Business extends Model
         'is_active',
         'payment_required',
         'payment_deadline_minutes',
+        'brand_color',
     ];
 
     protected function casts(): array
@@ -215,6 +216,22 @@ class Business extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(BusinessPhoto::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * Only business-wide hours are public; personal shifts are not opening hours.
+     *
+     * @return list<array{weekday: int, start: string, end: string}>
+     */
+    public function publicHours(): array
+    {
+        return $this->workingHours()->whereNull('staff_id')
+            ->orderBy('weekday')->orderBy('starts_at')->get()
+            ->map(fn (WorkingHour $hour) => [
+                'weekday' => (int) $hour->weekday,
+                'start' => $hour->starts_at->format('H:i'),
+                'end' => $hour->ends_at->format('H:i'),
+            ])->values()->all();
     }
 
     public function coverPhoto(): ?BusinessPhoto

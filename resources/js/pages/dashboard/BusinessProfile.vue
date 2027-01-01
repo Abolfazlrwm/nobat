@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import InputError from '@/components/InputError.vue';
 import ReceptionQr from '@/components/ReceptionQr.vue';
+import BookingHeader, { brandColors } from '@/components/booking/BookingHeader.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,13 +9,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/composables/useLocale';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { BreadcrumbItem } from '@/types';
+import type { BookingIdentity, BreadcrumbItem, GalleryPhoto } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
 import { Check, Copy, ExternalLink, QrCode } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, ref } from 'vue';
 
 const props = defineProps<{
-    business: {
+    business: BookingIdentity & {
+        photos: GalleryPhoto[];
         id: number;
         name: string;
         slug: string;
@@ -44,6 +46,9 @@ const DESCRIPTION_MAX = 1000;
 // unless a super admin opened another business's page.
 const fields = () => ({
     business_id: props.business.id,
+    brand_color: props.business.brand_color,
+    logo_id: props.business.photos.find((photo) => photo.is_logo)?.id ?? null,
+    cover_id: props.business.photos.find((photo) => photo.is_cover)?.id ?? props.business.photos[0]?.id ?? null,
     name: props.business.name,
     phone: props.business.phone,
     address: props.business.address ?? '',
@@ -51,6 +56,16 @@ const fields = () => ({
 });
 
 const form = useForm(fields());
+const imageRoles = ['logo_id', 'cover_id'] as const;
+const preview = computed(() => ({
+    name: form.name,
+    phone: form.phone,
+    address: form.address,
+    description: form.description,
+    brand_color: form.brand_color,
+    hours: props.business.hours,
+    timezone: props.business.timezone,
+}));
 
 function save(): void {
     form.patch(route('business-profile.update'), {
@@ -143,6 +158,69 @@ const paymentLabel = computed(() => {
                         <InputError :message="form.errors.description" />
                     </div>
 
+                    <fieldset class="min-w-0 space-y-3 border-t pt-4">
+                        <legend class="font-semibold">{{ t('branding.palette') }}</legend>
+                        <div class="flex flex-wrap gap-2">
+                            <label
+                                v-for="(color, key) in brandColors"
+                                :key="key"
+                                class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm"
+                                :class="{ 'border-primary bg-primary/5': form.brand_color === key }"
+                            >
+                                <input v-model="form.brand_color" type="radio" name="brand" :value="key" />
+                                <span class="size-4 rounded-full" :style="{ backgroundColor: color }"></span>
+                                {{ t(`branding.${key}`) }}
+                            </label>
+                        </div>
+                        <InputError :message="form.errors.brand_color" />
+                    </fieldset>
+                    <a
+                        class="inline-flex min-h-11 items-center text-sm font-medium text-primary underline"
+                        :href="route('gallery.index', { business_id: business.id })"
+                    >
+                        {{ t('branding.gallery') }}
+                    </a>
+                    <template v-if="business.photos.length">
+                        <fieldset v-for="role in imageRoles" :key="role" class="min-w-0 space-y-2">
+                            <legend class="font-semibold">{{ t(`branding.${role}`) }}</legend>
+                            <div class="flex flex-wrap gap-2">
+                                <button
+                                    v-if="role === 'logo_id'"
+                                    type="button"
+                                    class="rounded-lg border px-3 text-sm aria-pressed:border-primary aria-pressed:bg-primary/10"
+                                    :aria-pressed="form.logo_id === null"
+                                    @click="form.logo_id = null"
+                                >
+                                    {{ t('branding.initial') }}
+                                </button>
+                                <button
+                                    v-for="(photo, index) in business.photos"
+                                    :key="photo.id"
+                                    type="button"
+                                    class="relative size-16 overflow-hidden rounded-lg border aria-pressed:ring-2 aria-pressed:ring-primary"
+                                    :aria-label="t('branding.image', { n: num(index + 1) })"
+                                    :aria-pressed="form[role] === photo.id"
+                                    @click="form[role] = photo.id"
+                                >
+                                    <img :src="photo.url" alt="" class="size-full object-cover" />
+                                    <Check
+                                        v-if="form[role] === photo.id"
+                                        class="absolute end-1 bottom-1 size-5 rounded-full bg-primary text-primary-foreground"
+                                    />
+                                </button>
+                            </div>
+                            <InputError :message="form.errors[role]" />
+                        </fieldset>
+                    </template>
+                    <div class="space-y-2">
+                        <h2 class="font-semibold">{{ t('branding.preview') }}</h2>
+                        <BookingHeader
+                            preview
+                            :business="preview"
+                            :cover="business.photos.find((photo) => photo.id === form.cover_id)"
+                            :logo="business.photos.find((photo) => photo.id === form.logo_id)"
+                        />
+                    </div>
                     <div class="flex items-center gap-3">
                         <Button type="submit" :disabled="form.processing || !form.isDirty">{{ t('panel.businessProfile.save') }}</Button>
                         <p role="status" class="text-sm text-muted-foreground">

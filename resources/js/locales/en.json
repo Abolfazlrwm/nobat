@@ -57,6 +57,24 @@
             "3": "Check the start and end of each shift. These hours determine which times customers can book."
         }
     },
+    "branding": {
+        "palette": "Booking page color",
+        "teal": "Teal",
+        "indigo": "Indigo",
+        "berry": "Berry",
+        "forest": "Forest",
+        "gallery": "Add photos in the gallery",
+        "logo_id": "Logo",
+        "cover_id": "Cover photo",
+        "initial": "Initial",
+        "image": "Image {n}",
+        "preview": "Header preview",
+        "open": "Open now",
+        "closed": "Closed now",
+        "hours": "Weekly hours",
+        "zone": "Time zone",
+        "closedDay": "Closed"
+    },
     "landing": {
         "eyebrow": "Online appointments",
         "heroTitleA": "Find a time.",

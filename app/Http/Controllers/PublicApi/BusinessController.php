@@ -56,11 +56,16 @@ class BusinessController extends Controller
                 'slug' => $business->slug,
                 'description' => $business->description,
                 'phone' => $business->phone,
-                'address' => $business->address,                'photos' => $business->photos->sortByDesc('is_cover')->values()->map(fn (BusinessPhoto $photo) => [
+                'address' => $business->address,
+                'brand_color' => $business->brand_color,
+                'hours' => $business->publicHours(),
+                'timezone' => config('app.timezone'),
+                'photos' => $business->photos->sortByDesc('is_cover')->values()->map(fn (BusinessPhoto $photo) => [
                     'id' => $photo->id,
                     'url' => $photo->url,
                     'caption' => $photo->caption,
                     'is_cover' => $photo->is_cover,
+                    'is_logo' => $photo->is_logo,
                 ]),
                 'services' => $business->activeServices->map(fn ($service) => [
                     'id' => $service->id,

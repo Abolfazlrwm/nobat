@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BookingHeader from '@/components/booking/BookingHeader.vue';
 import BookingWizard from '@/components/booking/BookingWizard.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -6,13 +7,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useLocale } from '@/composables/useLocale';
 import PublicLayout from '@/layouts/PublicLayout.vue';
-import { BusinessWithServices } from '@/types';
+import type { BookingIdentity, BusinessWithServices } from '@/types';
 import { Head } from '@inertiajs/vue3';
-import { ChevronLeft, ChevronRight, Clock, MapPin, MessageSquareReply, Phone, Star, X } from 'lucide-vue-next';
+import { ChevronLeft, ChevronRight, Clock, MessageSquareReply, Star, X } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 
 const props = defineProps<{
-    business: BusinessWithServices;
+    business: BusinessWithServices & BookingIdentity;
     preset?: { service_id?: number | null; staff_id?: number | null };
 }>();
 
@@ -112,53 +113,37 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
 
     <PublicLayout>
         <section class="mx-auto max-w-6xl px-4 py-8">
-            <div class="rounded-2xl border bg-background p-6 shadow-xs">
-                <div class="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                        <h1 class="text-2xl font-bold">{{ business.name }}</h1>
-                        <div v-if="business.reviews_summary?.average" class="mt-2 flex items-center gap-2">
-                            <span class="flex gap-0.5">
-                                <Star
-                                    v-for="i in 5"
-                                    :key="i"
-                                    class="size-4"
-                                    :class="
-                                        i <= Math.round(business.reviews_summary?.average ?? 0)
-                                            ? 'fill-amber-400 text-amber-400'
-                                            : 'text-muted-foreground/30'
-                                    "
-                                />
-                            </span>
-                            <span class="text-sm font-semibold text-amber-600 dark:text-amber-400">
-                                {{ num(business.reviews_summary?.average ?? 0) }} {{ t('landing.ratingOutOf') }}
-                            </span>
-                            <span class="text-xs text-muted-foreground">
-                                {{ t('landing.reviewCount', { n: num(business.reviews_summary?.count ?? 0) }) }}
-                            </span>
-                        </div>
-                        <p v-if="business.description" class="mt-2 max-w-2xl text-muted-foreground">
-                            {{ business.description }}
-                        </p>
-                    </div>
-
-                    <div class="space-y-2 text-sm text-muted-foreground">
-                        <div v-if="business.phone" class="flex items-center gap-2">
-                            <Phone class="size-4" />
-                            <span dir="ltr">{{ num(business.phone) }}</span>
-                        </div>
-                        <div v-if="business.address" class="flex items-center gap-2">
-                            <MapPin class="size-4" />
-                            <span>{{ business.address }}</span>
-                        </div>
-                    </div>
+            <BookingHeader
+                :business="business"
+                :logo="business.photos?.find((photo) => photo.is_logo)"
+                :cover="business.photos?.find((photo) => photo.is_cover) ?? business.photos?.[0]"
+            >
+                <div v-if="business.reviews_summary?.average" class="mt-2 flex items-center gap-2">
+                    <span class="flex gap-0.5">
+                        <Star
+                            v-for="i in 5"
+                            :key="i"
+                            class="size-4"
+                            :class="
+                                i <= Math.round(business.reviews_summary?.average ?? 0)
+                                    ? 'fill-amber-400 text-amber-400'
+                                    : 'text-muted-foreground/30'
+                            "
+                        />
+                    </span>
+                    <span class="text-sm font-semibold text-amber-600 dark:text-amber-400">
+                        {{ num(business.reviews_summary?.average ?? 0) }} {{ t('landing.ratingOutOf') }}
+                    </span>
+                    <span class="text-xs text-muted-foreground">
+                        {{ t('landing.reviewCount', { n: num(business.reviews_summary?.count ?? 0) }) }}
+                    </span>
                 </div>
-
-                <div class="mt-4 flex flex-wrap gap-2">
-                    <Badge v-for="service in business.services" :key="service.id" variant="secondary" class="gap-1">
-                        <Clock class="size-3" />
-                        {{ service.name }}
-                    </Badge>
-                </div>
+            </BookingHeader>
+            <div class="mt-4 flex flex-wrap gap-2">
+                <Badge v-for="service in business.services" :key="service.id" variant="secondary" class="gap-1">
+                    <Clock class="size-3" />
+                    {{ service.name }}
+                </Badge>
             </div>
 
             <div v-if="business.photos && business.photos.length > 0" class="mt-6">
@@ -189,7 +174,7 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
             </div>
 
             <div class="mt-6 grid gap-6 lg:grid-cols-3">
-                <div class="lg:col-span-2">
+                <div id="booking" tabindex="-1" class="scroll-mt-20 lg:col-span-2">
                     <BookingWizard :business="business" :preset="preset" />
                 </div>
 
