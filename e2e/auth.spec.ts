@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 /**
  * Auth flows: the one-click demo accounts (email + the seeded 'password')
@@ -73,4 +73,20 @@ test.describe('auth', () => {
         // Customers sign in to their own bookings ledger, not the staff dashboard.
         await page.waitForURL(/\/my\/appointments/, { timeout: 15_000 });
     });
+});
+
+test('a manager opens today’s filtered schedule on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/login');
+    await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+    await page.waitForURL(/\/dashboard/);
+    await expect(page.getByRole('heading', { name: 'نوبت تأییدشده‌ی بعدی' })).toBeVisible();
+    const schedule = page.getByRole('link', { name: 'برنامه‌ی امروز', exact: true });
+    await expect(schedule).toHaveAttribute('href', /date=\d{4}-\d{2}-\d{2}/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await schedule.focus();
+    await schedule.press('Enter');
+    await page.waitForURL(/\/appointments\?.*date=/);
+    const date = new URL(page.url()).searchParams.get('date');
+    await expect(page.locator('input[type=date]')).toHaveValue(date!);
 });

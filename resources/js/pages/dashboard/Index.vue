@@ -2,137 +2,172 @@
 import FlashMessages from '@/components/FlashMessages.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import WeekChart from '@/components/WeekChart.vue';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import { useLocale } from '@/composables/useLocale';
 import AppLayout from '@/layouts/AppLayout.vue';
-import { AppointmentItem, BreadcrumbItem, BusinessSummary, ChartPoint, StatCardData } from '@/types';
+import type { AppointmentItem, BreadcrumbItem, BusinessSummary, ChartPoint, StatCardData } from '@/types';
 import { Head, Link, router } from '@inertiajs/vue3';
-import { CalendarDays, Clock3, Hourglass, Wallet } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { CalendarClock, Hourglass, RefreshCw } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
+
+type Visit = Omit<AppointmentItem, 'customer_phone'>;
 
 const props = defineProps<{
     stats: StatCardData;
-    today_appointments: AppointmentItem[];
-    upcoming: AppointmentItem[];
+    as_of: string;
+    next_confirmed: Visit | null;
+    today_appointments: Visit[];
+    upcoming: Visit[];
     chart: ChartPoint[];
     businesses: BusinessSummary[];
     business_id: number | null;
 }>();
 
-const { t, num, price, dateTime, statusLabel } = useLocale();
-
+const { t, num, price, dateShort, weekdayShort, statusLabel } = useLocale();
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [{ title: t('panel.dashboard.title'), href: '/dashboard' }]);
-
-const statCards = computed(() => [
-    { key: 'today_count', label: t('panel.dashboard.statToday'), icon: CalendarDays, value: () => num(props.stats.today_count) },
-    { key: 'pending_count', label: t('panel.dashboard.statPending'), icon: Hourglass, value: () => num(props.stats.pending_count) },
-    { key: 'week_count', label: t('panel.dashboard.statWeek'), icon: Clock3, value: () => num(props.stats.week_count) },
-    { key: 'month_revenue', label: t('panel.dashboard.statRevenue'), icon: Wallet, value: () => price(props.stats.month_revenue) },
+const today = computed(() => props.as_of.slice(0, 10));
+const refreshing = ref(false);
+const pendingToday = computed(() => props.today_appointments.filter((visit) => visit.status === 'pending').length);
+const agenda = computed(() => [
+    { key: 'today', title: t('panel.dashboard.todayTitle'), visits: props.today_appointments, empty: t('panel.dashboard.emptyToday') },
+    { key: 'future', title: t('panel.dashboard.upcomingTitle'), visits: props.upcoming, empty: t('panel.dashboard.emptyUpcoming') },
 ]);
 
+function clock(timestamp: string): string {
+    return num(timestamp.slice(11, 16));
+}
+
+function appointments(date?: string, status?: string): string {
+    return route('appointments.index', { business_id: props.business_id ?? undefined, date, status });
+}
+
 function changeBusiness(businessId: number): void {
-    router.get(route('dashboard'), { business_id: businessId }, { preserveState: true });
+    router.get(route('dashboard'), { business_id: businessId || undefined }, { preserveState: true });
+}
+
+function refresh(): void {
+    refreshing.value = true;
+    router.reload({
+        onFinish: () => {
+            refreshing.value = false;
+        },
+    });
 }
 </script>
 
 <template>
     <Head :title="t('panel.dashboard.title')" />
-
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="flex-1 space-y-6 p-4 md:p-6">
+        <div class="min-w-0 flex-1 space-y-5 p-4 md:p-6">
             <FlashMessages />
-
-            <div class="flex items-center justify-between">
+            <header class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-xl font-bold">{{ t('panel.dashboard.title') }}</h1>
-                    <p class="text-sm text-muted-foreground">{{ t('panel.dashboard.subtitle') }}</p>
+                    <p class="mt-1 text-sm text-muted-foreground">{{ weekdayShort(today) }} · {{ dateShort(today) }}</p>
                 </div>
-
-                <select
-                    v-if="businesses.length"
-                    :value="business_id ?? ''"
-                    class="h-9 rounded-md border border-input bg-background px-3 text-sm"
-                    @change="changeBusiness(Number(($event.target as HTMLSelectElement).value))"
-                >
-                    <option value="" disabled>{{ t('panel.dashboard.chooseBusiness') }}</option>
-                    <option v-for="business in businesses" :key="business.id" :value="business.id">
-                        {{ business.name }}
-                    </option>
-                </select>
-            </div>
-
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Card v-for="card in statCards" :key="card.key">
-                    <CardHeader class="flex flex-row items-center justify-between pb-2">
-                        <CardTitle class="text-sm font-medium text-muted-foreground">{{ card.label }}</CardTitle>
-                        <component :is="card.icon" class="size-4 text-muted-foreground" />
-                    </CardHeader>
-                    <CardContent>
-                        <div class="text-2xl font-bold">{{ card.value() }}</div>
-                    </CardContent>
-                </Card>
-            </div>
-
-            <WeekChart :points="chart" />
+                <div class="flex max-w-full flex-wrap items-center gap-2">
+                    <select
+                        v-if="businesses.length"
+                        :aria-label="t('panel.dashboard.chooseBusiness')"
+                        :value="business_id ?? ''"
+                        class="h-11 max-w-full rounded-md border bg-background px-3 text-sm"
+                        @change="changeBusiness(Number(($event.target as HTMLSelectElement).value))"
+                    >
+                        <option value="">{{ t('panel.dashboard.allBusinesses') }}</option>
+                        <option v-for="business in businesses" :key="business.id" :value="business.id">{{ business.name }}</option>
+                    </select>
+                    <Button variant="outline" class="h-11" :disabled="refreshing" @click="refresh">
+                        <RefreshCw aria-hidden="true" :class="{ 'animate-spin motion-reduce:animate-none': refreshing }" />
+                        {{ t('panel.dashboard.refresh') }}
+                        <bdi class="text-xs text-muted-foreground tabular-nums">{{ clock(as_of) }}</bdi>
+                    </Button>
+                </div>
+            </header>
 
             <div class="grid gap-4 lg:grid-cols-2">
-                <Card>
-                    <CardHeader>
-                        <CardTitle class="text-base">{{ t('panel.dashboard.todayTitle') }}</CardTitle>
-                        <CardDescription>{{ t('panel.dashboard.todayDesc') }}</CardDescription>
-                    </CardHeader>
-                    <CardContent class="space-y-2">
-                        <Link
-                            v-for="appointment in today_appointments"
-                            :key="appointment.id"
-                            :href="route('appointments.index')"
-                            class="flex items-center justify-between rounded-lg border p-3 text-sm transition-colors hover:bg-accent"
-                        >
-                            <div>
-                                <div class="font-medium">{{ appointment.customer_name }}</div>
-                                <div class="text-xs text-muted-foreground">{{ appointment.service_name }} — {{ appointment.staff_name ?? '' }}</div>
-                            </div>
-                            <div class="flex items-center gap-3">
-                                <StatusBadge :status="appointment.status" :label="statusLabel(appointment.status, appointment.status_label)" />
-                                <span class="text-xs text-muted-foreground" dir="ltr">
-                                    {{ dateTime(appointment.starts_at).split(' - ')[1] }}
-                                </span>
-                            </div>
-                        </Link>
-
-                        <p v-if="today_appointments.length === 0" class="py-6 text-center text-sm text-muted-foreground">
-                            {{ t('panel.dashboard.emptyToday') }}
-                        </p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle class="text-base">{{ t('panel.dashboard.upcomingTitle') }}</CardTitle>
-                        <CardDescription>{{ t('panel.dashboard.upcomingDesc') }}</CardDescription>
-                    </CardHeader>
-                    <CardContent class="space-y-2">
-                        <div
-                            v-for="appointment in upcoming"
-                            :key="appointment.id"
-                            class="flex items-center justify-between rounded-lg border p-3 text-sm"
-                        >
-                            <div>
-                                <div class="font-medium">{{ appointment.customer_name }}</div>
-                                <div class="text-xs text-muted-foreground">{{ appointment.business_name }} — {{ appointment.service_name }}</div>
-                            </div>
-                            <div class="flex items-center gap-3">
-                                <Badge variant="outline" dir="ltr">{{ dateTime(appointment.starts_at) }}</Badge>
-                            </div>
+                <section class="min-w-0 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+                    <h2 class="flex items-center gap-2 text-sm font-semibold text-primary">
+                        <CalendarClock class="size-5" aria-hidden="true" />
+                        {{ t('panel.dashboard.nextConfirmed') }}
+                    </h2>
+                    <template v-if="next_confirmed">
+                        <div class="mt-4 flex flex-wrap items-baseline gap-3">
+                            <time :datetime="next_confirmed.starts_at" class="text-3xl font-bold tabular-nums" dir="ltr">
+                                {{ clock(next_confirmed.starts_at) }}
+                            </time>
+                            <span class="text-sm font-medium">{{ dateShort(next_confirmed.starts_at) }}</span>
                         </div>
-
-                        <p v-if="upcoming.length === 0" class="py-6 text-center text-sm text-muted-foreground">
-                            {{ t('panel.dashboard.emptyUpcoming') }}
+                        <p class="mt-3 font-semibold wrap-anywhere"><bdi>{{ next_confirmed.customer_name }}</bdi></p>
+                        <p class="mt-1 text-sm leading-6 wrap-anywhere text-muted-foreground">
+                            {{ [next_confirmed.service_name, next_confirmed.staff_name, next_confirmed.business_name].filter(Boolean).join(' · ') }}
                         </p>
-                    </CardContent>
-                </Card>
+                    </template>
+                    <p v-else class="mt-5 text-sm text-muted-foreground">{{ t('panel.dashboard.noConfirmed') }}</p>
+                </section>
+
+                <section class="min-w-0 rounded-2xl border bg-card p-5">
+                    <h2 class="flex items-center gap-2 text-sm font-semibold">
+                        <Hourglass class="size-5 text-primary" aria-hidden="true" />
+                        {{ t('panel.dashboard.statPending') }}
+                    </h2>
+                    <p class="mt-4 flex flex-wrap items-baseline gap-3">
+                        <strong class="text-3xl tabular-nums">{{ num(stats.pending_count) }}</strong>
+                        <span class="text-sm text-muted-foreground">{{ t('panel.dashboard.pendingToday', { n: num(pendingToday) }) }}</span>
+                    </p>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <Button v-if="stats.pending_count" as-child class="h-11">
+                            <Link :href="appointments(undefined, 'pending')">{{ t('panel.dashboard.review') }}</Link>
+                        </Button>
+                        <Button as-child variant="outline" class="h-11">
+                            <Link :href="appointments(today)">{{ t('panel.dashboard.openToday') }}</Link>
+                        </Button>
+                    </div>
+                </section>
             </div>
+
+            <div class="grid items-start gap-4 lg:grid-cols-2">
+                <section v-for="list in agenda" :key="list.key" class="min-w-0 rounded-2xl border bg-card">
+                    <h2 class="flex items-center justify-between gap-2 border-b px-4 py-3 font-semibold">
+                        {{ list.title }}
+                        <span class="rounded-full bg-muted px-3 py-1 text-sm tabular-nums">{{ num(list.visits.length) }}</span>
+                    </h2>
+                    <ul v-if="list.visits.length" class="divide-y">
+                        <li v-for="visit in list.visits" :key="visit.id">
+                            <Link
+                                :href="appointments(visit.starts_at.slice(0, 10), visit.status)"
+                                class="flex items-center gap-3 p-4 text-sm hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                <time :datetime="visit.starts_at" class="shrink-0 font-semibold tabular-nums">
+                                    <bdi>{{ clock(visit.starts_at) }}</bdi>
+                                    <span v-if="list.key === 'future'" class="mt-1 block text-xs font-normal text-muted-foreground">
+                                        {{ dateShort(visit.starts_at) }}
+                                    </span>
+                                </time>
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-medium wrap-anywhere"><bdi>{{ visit.customer_name }}</bdi></p>
+                                    <p class="mt-1 text-xs leading-5 wrap-anywhere text-muted-foreground">
+                                        {{ [visit.service_name, visit.staff_name, visit.business_name].filter(Boolean).join(' · ') }}
+                                    </p>
+                                    <StatusBadge :status="visit.status" :label="statusLabel(visit.status, visit.status_label)" class="mt-2" />
+                                </div>
+                            </Link>
+                        </li>
+                    </ul>
+                    <p v-else class="p-6 text-center text-sm text-muted-foreground">{{ list.empty }}</p>
+                </section>
+            </div>
+
+            <dl class="grid gap-4 rounded-2xl border bg-card p-5 sm:grid-cols-2">
+                <div>
+                    <dt class="text-sm text-muted-foreground">{{ t('panel.dashboard.statWeek') }}</dt>
+                    <dd class="mt-1 text-xl font-bold tabular-nums">{{ num(stats.week_count) }}</dd>
+                </div>
+                <div>
+                    <dt class="text-sm text-muted-foreground">{{ t('panel.dashboard.statRevenue') }}</dt>
+                    <dd class="mt-1 text-xl font-bold tabular-nums">{{ price(stats.month_revenue) }}</dd>
+                </div>
+            </dl>
+            <WeekChart :points="chart" />
         </div>
     </AppLayout>
 </template>

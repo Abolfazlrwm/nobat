@@ -19,12 +19,18 @@ class AppointmentController extends Controller
             ->visibleTo($user)
             ->with(['service:id,name,duration_minutes', 'staff:id,name', 'business:id,name']);
 
-        if ($request->filled('status') && in_array($request->string('status'), Appointment::STATUSES, true)) {
-            $query->where('status', $request->string('status'));
+        $businessId = $user->isSuperAdmin() ? $request->integer('business_id') ?: null : null;
+        if ($businessId) {
+            $query->where('business_id', $businessId);
+        }
+
+        $status = $request->string('status')->toString();
+        if (in_array($status, Appointment::STATUSES, true)) {
+            $query->where('status', $status);
         }
 
         if ($request->filled('date')) {
-            $query->onDate($request->string('date'));
+            $query->onDate($request->string('date')->toString());
         }
 
         if ($request->filled('staff_id')) {
@@ -49,14 +55,15 @@ class AppointmentController extends Controller
             ]);
 
         $staffOptions = Staff::query()
-            ->where('business_id', $user->ownedBusinesses()->first()?->id)
+            ->where('business_id', $businessId ?? $user->ownedBusinesses()->first()?->id)
             ->orderBy('name')
             ->get(['id', 'name']);
 
         return Inertia::render('dashboard/Appointments', [
             'appointments' => $appointments,
             'filters' => [
-                'status' => $request->string('status')->toString() ?: null,
+                'business_id' => $businessId,
+                'status' => in_array($status, Appointment::STATUSES, true) ? $status : null,
                 'date' => $request->string('date')->toString() ?: null,
                 'staff_id' => $request->integer('staff_id') ?: null,
             ],

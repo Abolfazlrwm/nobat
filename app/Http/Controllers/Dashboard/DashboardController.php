@@ -19,11 +19,12 @@ class DashboardController extends Controller
 
         $base = Appointment::query()->visibleTo($user);
         if ($businessId) {
-            $base->where('business_id', $businessId);
+            $base->where('appointments.business_id', $businessId);
         }
 
+        $snapshot = now()->toImmutable();
         $today = (clone $base)
-            ->onDate(today()->format('Y-m-d'))
+            ->onDate($snapshot->toDateString())
             ->with(['service:id,name,duration_minutes', 'staff:id,name', 'business:id,name'])
             ->orderBy('starts_at')
             ->get()
@@ -32,7 +33,7 @@ class DashboardController extends Controller
         $pendingCount = (clone $base)->where('status', Appointment::STATUS_PENDING)->count();
 
         $weekCount = (clone $base)
-            ->whereBetween('starts_at', [now()->startOfDay(), now()->addDays(7)->endOfDay()])
+            ->whereBetween('starts_at', [$snapshot->startOfDay(), $snapshot->addDays(6)->endOfDay()])
             ->count();
 
         $monthRevenue = (clone $base)
@@ -43,14 +44,23 @@ class DashboardController extends Controller
 
         $chart = $this->weeklyChart(clone $base);
 
-        $upcoming = (clone $base)
-            ->upcoming()
+        // A pending request must not push the next confirmed visit out of the preview.
+        $future = (clone $base)
+            ->where('starts_at', '>=', $snapshot)
             ->with(['service:id,name', 'staff:id,name', 'business:id,name'])
+            ->orderBy('starts_at')
+            ->orderBy('id');
+
+        $next = (clone $future)->where('status', Appointment::STATUS_CONFIRMED)->first();
+        $upcoming = $future
+            ->whereIn('status', [Appointment::STATUS_PENDING, Appointment::STATUS_CONFIRMED])
             ->limit(5)
             ->get()
             ->map(fn (Appointment $appointment) => $this->present($appointment));
 
         return Inertia::render('dashboard/Index', [
+            'as_of' => $snapshot->format('Y-m-d\TH:i:s'),
+            'next_confirmed' => $next ? $this->present($next) : null,
             'stats' => [
                 'today_count' => $today->count(),
                 'pending_count' => $pendingCount,
@@ -106,7 +116,6 @@ class DashboardController extends Controller
             'id' => $appointment->id,
             'code' => $appointment->code,
             'customer_name' => $appointment->customer_name,
-            'customer_phone' => $appointment->customer_phone,
             'starts_at' => $appointment->starts_at->format('Y-m-d\TH:i:s'),
             'status' => $appointment->status,
             'status_label' => Appointment::STATUS_LABELS[$appointment->status] ?? $appointment->status,

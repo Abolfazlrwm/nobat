@@ -19,7 +19,7 @@ import { computed, reactive } from 'vue';
 
 const props = defineProps<{
     appointments: Paginated<AppointmentItem>;
-    filters: { status: string | null; date: string | null; staff_id: number | null };
+    filters: { business_id: number | null; status: string | null; date: string | null; staff_id: number | null };
     statuses: { value: string; label: string }[];
     staff_options: { id: number; name: string }[];
 }>();
@@ -41,6 +41,7 @@ function applyFilters(): void {
     router.get(
         route('appointments.index'),
         {
+            business_id: props.filters.business_id ?? undefined,
             status: filters.status || undefined,
             date: filters.date || undefined,
             staff_id: filters.staff_id || undefined,
