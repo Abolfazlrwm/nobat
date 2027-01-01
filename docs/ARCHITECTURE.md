@@ -96,13 +96,13 @@ Policies ◄──────────────────────�
 
 کد ۱۰۰ = verified، کد ۱۰۱ = already-verified (در زرین‌پال معنی «قبلاً verify شده» می‌دهد) — هر دو را به‌عنوان موفقیت idempotent تفسیر می‌کنیم.
 
-اگر پرداخت تأیید شود ولی اسلات در این حین expired شده باشد (مدت پرداخت تمام شده)، پرداخت به‌صورت خودکار refund می‌شود (`outcome: 'expired_refunded'`).
+اگر پرداخت تأیید شود ولی اسلات در این حین expired شده باشد (مدت پرداخت تمام شده)، بازپرداخت امتحان می‌شود. اگر درگاه آن را انجام دهد خروجی `expired_refunded` است؛ اگر نه (زرین‌پال واقعی)، ردیف `Refund` با وضعیت failed می‌ماند و خروجی `expired_refund_pending` است، تا به مشتری ادعای برگشت پول نشود.
 
 رفاند در production فقط از پنل زرین‌پال ممکن است؛ درایور sandbox با `unVerify` شبیه‌سازی می‌شود.
 
 URL فاکتور **امضادار** است (`URL::signedRoute`) با انقضای ۷ روز — فاکتور شامل PII مشتری است و یک URL leak‌شده نباید قابل replay باشد.
 
-از v1.17 هر مرحله از چرخه‌ی پرداخت structured log می‌زند (`PaymentService::handleCallback` و `ZarinPalGateway`) — not_found، busy، canceled_by_user، already_settled، verify_failed، expired_refunded، paid همگی با payment_id و appointment_code.
+از v1.17 هر مرحله از چرخه‌ی پرداخت structured log می‌زند (`PaymentService::handleCallback` و `ZarinPalGateway`) — not_found، busy، canceled_by_user، already_settled، verify_failed، expired_refunded، expired_refund_pending، paid همگی با payment_id و appointment_code.
 
 ## ۱۱. چندزبانه و RTL (v1.6 → v1.16)
 

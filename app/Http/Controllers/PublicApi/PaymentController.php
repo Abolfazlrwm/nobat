@@ -77,6 +77,7 @@ class PaymentController extends Controller
             'paid' => $redirect->with('success', __('payments.success')),
             'already_settled', 'busy' => $redirect->with('info', __('payments.already_settled')),
             'expired_refunded' => $redirect->with('error', __('payments.expired_refunded')),
+            'expired_refund_pending' => $redirect->with('error', __('payments.expired_refund_pending')),
             'verify_failed', 'canceled_by_user' => $redirect->with('error', __('payments.failed_retry')),
             default => $redirect->with('error', __('payments.not_found')),
         };

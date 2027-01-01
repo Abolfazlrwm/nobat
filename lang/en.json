@@ -8,6 +8,7 @@
     "payments.success": "Payment completed — your booking is now confirmed.",
     "payments.already_settled": "This payment has already been processed.",
     "payments.expired_refunded": "The payment window had expired and the amount was automatically refunded.",
+    "payments.expired_refund_pending": "The payment window had closed, so the booking was not made. Your payment was received and the business has to return it; contact the business to follow up.",
     "payments.failed_retry": "The payment failed; you can try again.",
     "payments.not_found": "Payment not found.",
     "discounts.not_found": "This discount code was not found.",
