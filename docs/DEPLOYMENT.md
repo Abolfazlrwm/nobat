@@ -44,6 +44,16 @@ docker compose exec app php artisan migrate --seed --force
 
 در محیط production، سیدر پیش‌فرض فقط نقش‌ها را می‌سازد. برای ساخت حساب‌های نمونه با رمز عمومی، `NOBAT_DEMO` را فقط روی یک نصب نمایشی و جداگانه فعال کنید. این تغییر حساب‌های موجود را حذف یا غیرفعال نمی‌کند؛ حساب‌های نمونه را در استقرارهای قبلی بررسی کنید.
 
+بعد حساب مدیر کل سامانه و اولین کسب‌وکار را بسازید و نصب را یک بار بررسی کنید. دو دستور اول مقدارهای لازم را می‌پرسند و رمز موقت را فقط یک بار نشان می‌دهند:
+
+```bash
+docker compose exec app php artisan nobat:admin:create
+docker compose exec app php artisan nobat:business:create
+docker compose exec app php artisan nobat:doctor
+```
+
+جزئیات این سه دستور در [بخش ۹ راهنمای عملیات](OPERATIONS.md) آمده است.
+
 برنامه روی پورت `8080` بالا می‌آید (`web` → nginx).
 
 ### نکته‌های مهم production
@@ -81,8 +91,9 @@ docker compose exec app php artisan queue:restart
 
 - هر پیام با timeout ده ثانیه و حداکثر ۲ بار تلاش مجدد ارسال می‌شود.
 - خطای «کلید تنظیم نشده» یا «رد شدن پیام توسط گیت‌وی» یک `RuntimeException` صادر می‌کند تا جاب `SendBookingSms` با backoff خودش (۳۰ و ۱۲۰ ثانیه) دوباره تلاش کند.
-- شناسه‌ی پیام برگشتی از کاوه‌نگار در لاگ ثبت می‌شود.
-- پوشش تست: `tests/Feature/SmsGatewayTest.php` (fake HTTP — بدون تماس واقعی با گیت‌وی).
+- شماره و متن پیام در بدنه‌ی درخواست POST می‌روند، نه در آدرس. کاوه‌نگار کلید API را در خود آدرس می‌خواهد، برای همین هیچ پیام خطایی آدرس، کلید یا شماره‌ی کامل گیرنده را با خودش نمی‌برد. این پیام‌ها در لاگ و جدول `failed_jobs` ذخیره می‌شوند.
+- در لاگ فقط شناسه‌ی پیام و شماره‌ی ماسک‌شده‌ی گیرنده ثبت می‌شود، مثل `0912****567`. درایور Twilio هم همین کار را می‌کند.
+- پوشش تست: `tests/Feature/SmsGatewayTest.php` و `tests/Feature/SmsPrivacyTest.php` (fake HTTP — بدون تماس واقعی با گیت‌وی).
 
 ## ۴. دموی رایگان روی Render
 
