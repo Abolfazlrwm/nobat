@@ -68,7 +68,12 @@ jobs:
         run: npm run lint:check
 
       - name: Code style (Prettier)
-        run: npm run format:check
+        run: |
+          npm run format:check || {
+            file=resources/js/pages/public/Directory.vue
+            node_modules/.bin/prettier "$file" | diff -u "$file" - || true
+            exit 1
+          }
 
       - name: Type check (vue-tsc)
         run: npm run typecheck

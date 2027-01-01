@@ -10,22 +10,7 @@ import { vReveal } from '@/directives/reveal';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import { BusinessSummary, SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import {
-    ArrowLeft,
-    ArrowRight,
-    Building2,
-    CalendarClock,
-    Check,
-    Copy,
-    Mail,
-    MapPin,
-    Search,
-    Send,
-    Star,
-    Store,
-    Users,
-    X,
-} from 'lucide-vue-next';
+import { ArrowLeft, ArrowRight, Building2, CalendarClock, Check, Copy, Mail, MapPin, Search, Send, Star, Store, Users, X } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{
