@@ -121,3 +121,49 @@ test.describe('public pages', () => {
         await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     });
 });
+
+test.describe('guided demo', () => {
+    test.use({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+
+    test('the customer guide follows the wizard without submitting a booking', async ({ page }) => {
+        await page.goto('/#demo');
+        await page.getByRole('link', { name: 'امتحان رزرو' }).click();
+        const tour = page.locator('#tour');
+        await expect(tour).toContainText('۱ از ۴');
+        await tour.getByRole('button', { name: 'بستن راهنما' }).click();
+        await expect(tour.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+        await tour.getByRole('button', { name: 'ادامه‌ی راهنما' }).click();
+        await page.getByRole('button', { name: /ویزیت عمومی/ }).click();
+        const next = page.getByRole('button', { name: 'بعدی', exact: true });
+        await next.click();
+        await expect(tour).toContainText('۲ از ۴');
+        await next.click();
+        await expect(tour).toContainText('۳ از ۴');
+        await page.getByRole('button', { name: 'پیدا کردن اولین وقت آزاد' }).click();
+        await expect(next).toBeEnabled();
+        await next.click();
+        await expect(tour).toContainText('۴ از ۴');
+        await expect(tour.getByRole('link', { name: 'تماس برای راه‌اندازی' })).toHaveAttribute('href', '/#contact');
+        await tour.getByRole('link', { name: 'انتخاب دوباره‌ی نقش' }).click();
+        await expect(page.locator('#demo')).toBeInViewport();
+        await page.goto('/b/pars-clinic');
+        await expect(page.getByRole('button', { name: /ویزیت عمومی/ })).toBeVisible();
+        await expect(tour).toHaveCount(0);
+    });
+
+    test('manager tour uses regular sign-in and visits all four panel pages', async ({ page }) => {
+        await page.goto('/#demo');
+        await page.getByRole('button', { name: 'شروع راهنمای مدیر' }).click();
+        const tour = page.locator('#tour');
+        for (const path of ['calendar', 'appointments', 'services', 'working-hours']) {
+            await expect(page).toHaveURL(new RegExp(`/${path}[?]tour=manager$`));
+            await expect(tour).toBeVisible();
+            if (path !== 'working-hours') await tour.getByRole('link', { name: 'مرحله‌ی بعد' }).click();
+        }
+        await tour.getByRole('link', { name: 'تماس برای راه‌اندازی' }).click();
+        await expect(page.locator('#contact')).toBeInViewport();
+        await page.goto('/calendar');
+        await expect(page.getByRole('heading', { level: 1, name: 'تقویم نوبت‌ها' })).toBeVisible();
+        await expect(tour).toHaveCount(0);
+    });
+});

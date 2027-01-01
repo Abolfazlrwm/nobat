@@ -9,7 +9,7 @@ import { useLocale } from '@/composables/useLocale';
 import { vReveal } from '@/directives/reveal';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import { BusinessSummary, SharedData } from '@/types';
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowRight, Building2, CalendarClock, Check, Copy, Mail, MapPin, Search, Send, Star, Store, Users, X } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -85,6 +85,25 @@ const features = computed(() =>
         description: t(`landing.features.${i}.description`),
     })),
 );
+
+const managerLogin = useForm({ email: 'manager@nobat.ir', password: '', remember: false });
+const canTourPanel = computed(() => !page.props.auth.user || page.props.auth.user.roles.includes('manager'));
+
+function startManagerTour(): void {
+    if (!page.props.demo || !canTourPanel.value || managerLogin.processing) return;
+
+    const openCalendar = () => router.visit('/calendar?tour=manager');
+    if (page.props.auth.user) {
+        openCalendar();
+        return;
+    }
+
+    managerLogin.password = 'password';
+    managerLogin.post(route('login'), {
+        onSuccess: openCalendar,
+        onFinish: () => managerLogin.reset('password'),
+    });
+}
 
 const demoAccounts = computed(() => [
     { label: t('landing.demoSuperAdmin'), email: 'admin@nobat.ir' },
@@ -310,8 +329,8 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
                             <a href="#contact">{{ t('landing.setup') }}</a>
                         </Button>
                         <Button as-child variant="outline" class="press h-12 px-5">
-                            <Link v-if="page.props.auth.user" :href="route('dashboard')">{{ t('nav.dashboard') }}</Link>
-                            <a v-else-if="page.props.demo" href="#demo">{{ t('landing.ctaDashboard') }}</a>
+                            <a v-if="page.props.demo" href="#demo">{{ t('landing.ctaDashboard') }}</a>
+                            <Link v-else-if="page.props.auth.user" :href="route('dashboard')">{{ t('nav.dashboard') }}</Link>
                             <Link v-else :href="route('login')">{{ t('landing.ctaSignIn') }}</Link>
                         </Button>
                     </div>
@@ -325,37 +344,38 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
 
         <!-- live demo: credentials you can actually use, so only on a demo installation -->
         <section v-if="page.props.demo" id="demo" tabindex="-1" class="mx-auto max-w-6xl scroll-mt-16 px-4 py-12">
-            <div v-reveal class="relative isolate overflow-hidden rounded-2xl border bg-background">
-                <div
-                    aria-hidden="true"
-                    class="absolute inset-y-0 inset-s-0 -z-10 w-1/2 pattern-girih opacity-[0.07] [--girih-fade:linear-gradient(to_right,black,transparent)] rtl:[--girih-fade:linear-gradient(to_left,black,transparent)]"
-                ></div>
-
-                <div class="grid items-center gap-10 p-6 md:p-10 lg:grid-cols-2">
-                    <div>
-                        <p class="flex items-center gap-2 text-sm font-medium text-primary">
-                            <span class="relative flex size-2">
-                                <span
-                                    class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60 motion-reduce:animate-none"
-                                ></span>
-                                <span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
-                            </span>
-                            {{ t('landing.demoBadge') }}
-                        </p>
-                        <h2 class="mt-3 text-2xl font-bold tracking-tight md:text-3xl">{{ t('landing.demoTitle') }}</h2>
-                        <p class="mt-3 max-w-lg leading-8 text-muted-foreground">
-                            {{ t('landing.demoText1') }}
-                            <code dir="ltr" class="rounded bg-muted px-1.5 py-0.5 font-mono text-sm text-foreground">password</code>
-                            {{ t('landing.demoText2') }}
-                        </p>
-                        <Button as-child size="lg" class="press mt-6 gap-2">
-                            <Link :href="route('login')">
-                                {{ t('landing.demoCta') }}
-                                <component :is="forwardIcon" class="h-4 w-4" />
-                            </Link>
+            <div class="rounded-2xl border bg-card p-5 md:p-8">
+                <p class="text-sm font-medium text-primary">{{ t('landing.demoBadge') }}</p>
+                <h2 class="mt-2 text-2xl font-bold tracking-tight md:text-3xl">{{ t('landing.demoTitle') }}</h2>
+                <p class="mt-2 text-sm leading-7 text-muted-foreground">{{ t('tour.privacy') }}</p>
+                <div class="mt-6 grid gap-4 md:grid-cols-2">
+                    <div class="flex flex-col rounded-xl border p-5">
+                        <CalendarClock class="size-6 text-primary" aria-hidden="true" />
+                        <h3 class="mt-3 font-semibold">{{ t('tour.customer') }}</h3>
+                        <p class="mt-1 mb-5 text-sm leading-7 text-muted-foreground">{{ t('tour.bookingIntro') }}</p>
+                        <Button as-child variant="outline" class="mt-auto h-12">
+                            <a href="/b/pars-clinic?tour=customer#tour">{{ t('tour.startBooking') }}</a>
                         </Button>
                     </div>
-
+                    <div class="flex flex-col rounded-xl border bg-primary/5 p-5">
+                        <Store class="size-6 text-primary" aria-hidden="true" />
+                        <h3 class="mt-3 font-semibold">{{ t('tour.manager') }}</h3>
+                        <p class="mt-1 mb-5 text-sm leading-7 text-muted-foreground">{{ t('tour.panelIntro') }}</p>
+                        <Button v-if="canTourPanel" class="mt-auto h-12" :disabled="managerLogin.processing" @click="startManagerTour">
+                            {{ t('tour.startPanel') }}
+                            <component :is="forwardIcon" aria-hidden="true" />
+                        </Button>
+                        <p v-else class="mt-auto text-sm">{{ t('tour.signOut') }}</p>
+                        <p v-if="managerLogin.hasErrors" role="alert" class="mt-2 text-sm text-destructive">{{ t('tour.failed') }}</p>
+                    </div>
+                </div>
+                <details v-if="!page.props.auth.user" class="mt-5">
+                    <summary class="cursor-pointer py-2 text-sm font-medium text-primary">{{ t('tour.accounts') }}</summary>
+                    <p class="my-3 text-sm leading-7 text-muted-foreground">
+                        {{ t('landing.demoText1') }}
+                        <code dir="ltr" class="font-mono text-foreground">password</code>
+                        {{ t('landing.demoText2') }}
+                    </p>
                     <ul class="divide-y rounded-xl border bg-card">
                         <li v-for="account in demoAccounts" :key="account.email" class="flex items-center gap-3 px-4 py-3">
                             <div class="min-w-0 flex-1">
@@ -375,8 +395,10 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
                             </button>
                         </li>
                     </ul>
-                    <p class="sr-only" aria-live="polite">{{ copiedEmail ? t('landing.copied') : '' }}</p>
-                </div>
+                    <Button as-child variant="outline" class="mt-4">
+                        <Link :href="route('login')">{{ t('landing.demoCta') }}</Link>
+                    </Button>
+                </details>
             </div>
         </section>
 
