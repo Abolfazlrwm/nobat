@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Booking;
 
+use App\Models\Business;
+use App\Services\Booking\BookingClock;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreBookingRequest extends FormRequest
@@ -16,10 +18,19 @@ class StoreBookingRequest extends FormRequest
      */
     public function rules(): array
     {
+        /** @var Business $business */
+        $business = $this->route('business');
+        $clock = $business->booking_timezone;
+
         return [
-            'service_id' => ['required', 'integer', 'exists:services,id'],
-            'staff_id' => ['nullable', 'integer', 'exists:staff,id'],
-            'starts_at' => ['required', 'date', 'after:now'],
+            // Resolve both IDs only through the route business in the controller.
+            'service_id' => ['required', 'integer'],
+            'staff_id' => ['nullable', 'integer'],
+            // Preserve the legacy UTC input contract. Local schedules accept
+            // exactly the wall label emitted by the slot endpoint, no offset.
+            'starts_at' => $clock === BookingClock::Utc
+                ? ['required', 'date', 'after:now']
+                : ['required', 'date_format:Y-m-d\TH:i:s', 'after:'.$clock->local(now())->format('Y-m-d\TH:i:s')],
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_phone' => ['required', 'string', 'regex:/^09\d{9}$/'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -33,9 +44,9 @@ class StoreBookingRequest extends FormRequest
     {
         return [
             'service_id.required' => __('validation.booking_service_required'),
-            'service_id.exists' => __('validation.booking_service_exists'),
             'starts_at.required' => __('validation.booking_slot_required'),
             'starts_at.date' => __('validation.booking_slot_date'),
+            'starts_at.date_format' => __('validation.booking_slot_date'),
             'starts_at.after' => __('validation.booking_slot_future'),
             'customer_name.required' => __('validation.booking_name_required'),
             'customer_name.max' => __('validation.booking_name_max'),

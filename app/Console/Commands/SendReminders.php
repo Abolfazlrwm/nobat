@@ -32,7 +32,7 @@ class SendReminders extends Command
             ->where('status', Appointment::STATUS_CONFIRMED)
             ->whereBetween('starts_at', [now(), now()->addHours($within)])
             ->whereNull('reminder_sent_at')
-            ->with(['business:id,name', 'service:id,name'])
+            ->with(['business:id,name,booking_timezone', 'service:id,name'])
             ->orderBy('starts_at')
             ->get();
 

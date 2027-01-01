@@ -39,8 +39,9 @@ class SlotGenerator
      */
     public function generate(Business $business, Service $service, ?Staff $staff, CarbonImmutable $date, ?Appointment $except = null, bool $ignoreAdvanceWindow = false): Collection
     {
-        $date = $date->startOfDay();
-        $today = CarbonImmutable::today();
+        // A requested day is a calendar label, not an instant to convert.
+        $date = $business->booking_timezone->parse($date->toDateString());
+        $today = $business->booking_timezone->today();
         if (! $ignoreAdvanceWindow && ($date->lt($today) || $date->gt($today->addDays($this->maxAdvanceDays)))) {
             return collect();
         }
@@ -56,7 +57,7 @@ class SlotGenerator
      */
     public function firstAvailableDay(Business $business, Service $service, ?Staff $staff): Collection
     {
-        $today = CarbonImmutable::today();
+        $today = $business->booking_timezone->today();
 
         return $this->scan($business, $service, $staff, $today, $today->addDays($this->maxAdvanceDays));
     }
@@ -69,7 +70,7 @@ class SlotGenerator
      */
     private function scan(Business $business, Service $service, ?Staff $staff, CarbonImmutable $from, CarbonImmutable $until, ?Appointment $except = null): Collection
     {
-        if (! $business->is_active || ! $service->is_active || $service->duration_minutes <= 0) {
+        if ($service->business_id !== $business->id || ! $business->is_active || ! $service->is_active || $service->duration_minutes <= 0) {
             return collect();
         }
 
@@ -93,7 +94,7 @@ class SlotGenerator
             $hours[$window->weekday][$window->staff_id ?? 0][] = $window;
         }
 
-        $busy = $this->busyIntervals($staffCandidates, $from, $until, $except);
+        $busy = $this->busyIntervals($business, $staffCandidates, $from, $until, $except);
         $earliestStart = CarbonImmutable::now()->addMinutes($this->leadTimeMinutes);
         for ($day = $from; $day->lte($until); $day = $day->addDay()) {
             $schedule = $hours[WorkingHour::weekdayFromCarbon($day)] ?? [];
@@ -167,21 +168,22 @@ class SlotGenerator
      * @param  Collection<int, Staff>  $staffCandidates
      * @return array<string, array<int, list<array{0: CarbonImmutable, 1: CarbonImmutable}>>>
      */
-    private function busyIntervals(Collection $staffCandidates, CarbonImmutable $from, CarbonImmutable $until, ?Appointment $except = null): array
+    private function busyIntervals(Business $business, Collection $staffCandidates, CarbonImmutable $from, CarbonImmutable $until, ?Appointment $except = null): array
     {
         $appointments = Appointment::query()
+            ->where('business_id', $business->id)
             ->whereIn('staff_id', $staffCandidates->pluck('id'))
             ->blocking()
             ->when($except !== null, fn ($query) => $query->whereKeyNot($except->id))
-            ->where('starts_at', '<', $until->addDay())
-            ->where('ends_at', '>', $from)
+            ->where('starts_at', '<', $until->addDay()->utc())
+            ->where('ends_at', '>', $from->utc())
             ->get(['staff_id', 'starts_at', 'ends_at']);
 
         $busy = [];
 
         foreach ($appointments as $appointment) {
-            $start = CarbonImmutable::parse($appointment->starts_at);
-            $end = CarbonImmutable::parse($appointment->ends_at);
+            $start = $business->booking_timezone->local($appointment->starts_at);
+            $end = $business->booking_timezone->local($appointment->ends_at);
             // Include an interval on every affected day, but never outside the lookup window.
             for ($day = $start->startOfDay()->max($from); $day->lt($end) && $day->lte($until); $day = $day->addDay()) {
                 $busy[$day->toDateString()][$appointment->staff_id][] = [$start, $end];

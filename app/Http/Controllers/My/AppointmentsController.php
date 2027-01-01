@@ -23,7 +23,7 @@ class AppointmentsController extends Controller
     {
         $appointments = Appointment::query()
             ->where('user_id', $request->user()->id)
-            ->with(['business:id,name,slug', 'service:id,name', 'staff:id,name', 'invoice:invoices.id,invoices.appointment_id,invoices.number,invoices.status'])
+            ->with(['business:id,name,slug,booking_timezone', 'service:id,name', 'staff:id,name', 'invoice:invoices.id,invoices.appointment_id,invoices.number,invoices.status'])
             ->orderBy('starts_at')
             ->get();
 
@@ -38,7 +38,7 @@ class AppointmentsController extends Controller
             if ($appointment->series_token !== null) {
                 $siblingsByToken[$appointment->series_token][$appointment->id] = [
                     'code' => $appointment->code,
-                    'starts_at' => Carbon::parse($appointment->starts_at)->toIso8601String(),
+                    'starts_at' => $appointment->business->booking_timezone->local($appointment->starts_at)->toIso8601String(),
                     'status' => $appointment->status,
                     'status_label' => $appointment->localizedStatusLabel(),
                 ];
@@ -60,8 +60,8 @@ class AppointmentsController extends Controller
     {
         return $appointments->map(fn (Appointment $appointment): array => [
             'code' => $appointment->code,
-            'starts_at' => Carbon::parse($appointment->starts_at)->toIso8601String(),
-            'ends_at' => Carbon::parse($appointment->ends_at)->toIso8601String(),
+            'starts_at' => $appointment->business->booking_timezone->local($appointment->starts_at)->toIso8601String(),
+            'ends_at' => $appointment->business->booking_timezone->local($appointment->ends_at)->toIso8601String(),
             'status' => $appointment->status,
             'status_label' => $appointment->localizedStatusLabel(),
             'cancellable' => $this->cancellable($appointment),

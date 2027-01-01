@@ -37,13 +37,15 @@ class SendRescheduleSms implements ShouldQueue
     {
         App::setLocale($this->locale);
 
+        $clock = $this->appointment->business->booking_timezone;
+        $startsAt = $clock->local($this->appointment->starts_at);
         $message = __('sms.reschedule', [
             'name' => $this->appointment->greetingName(),
             'business' => $this->appointment->business?->name ?? '',
             'service' => $this->appointment->service?->name ?? '',
-            'old_time' => $this->oldStartsAt->format('H:i'),
-            'date' => $this->appointment->starts_at->format('Y-m-d'),
-            'time' => $this->appointment->starts_at->format('H:i'),
+            'old_time' => $clock->local($this->oldStartsAt)->format('H:i'),
+            'date' => $startsAt->format('Y-m-d'),
+            'time' => $startsAt->format('H:i'),
             'code' => $this->appointment->code,
         ]);
 

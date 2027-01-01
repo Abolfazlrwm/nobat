@@ -144,7 +144,7 @@ class WaitlistEntry extends Model
             ->where('business_id', $appointment->business_id)
             ->where('service_id', $appointment->service_id)
             ->where('customer_phone', $appointment->customer_phone)
-            ->whereDate('desired_date', $appointment->starts_at->toDateString())
+            ->whereDate('desired_date', $appointment->business->booking_timezone->local($appointment->starts_at)->toDateString())
             ->whereIn('status', [self::STATUS_WAITING, self::STATUS_NOTIFIED])
             ->get()
             ->each(fn (self $entry) => $entry->update(['status' => self::STATUS_BOOKED]));

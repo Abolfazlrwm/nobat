@@ -3,12 +3,16 @@
 namespace App\Models;
 
 use App\Rules\IranianPhoneNumber;
+use App\Services\Booking\BookingClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * @property BookingClock $booking_timezone
+ */
 class Business extends Model
 {
     public const CATEGORY_MEDICAL = 'medical';
@@ -38,6 +42,11 @@ class Business extends Model
     /** Cache key of the sitemap's business list (SeoController). */
     public const SITEMAP_CACHE_KEY = 'nobat.sitemap';
 
+    // Not mass assignable: a profile edit must never reinterpret a schedule.
+    protected $attributes = [
+        'booking_timezone' => 'UTC',
+    ];
+
     protected $fillable = [
         'owner_id',
         'name',
@@ -54,6 +63,7 @@ class Business extends Model
     protected function casts(): array
     {
         return [
+            'booking_timezone' => BookingClock::class,
             'is_active' => 'boolean',
             'payment_required' => 'boolean',
         ];

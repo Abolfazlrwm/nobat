@@ -113,6 +113,7 @@ class Appointment extends Model
         }
 
         return static::query()
+            ->where('business_id', $this->business_id)
             ->where('series_token', $this->series_token)
             ->whereKeyNot($this->id)
             ->orderBy('starts_at')

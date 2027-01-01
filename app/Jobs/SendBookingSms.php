@@ -37,7 +37,7 @@ class SendBookingSms implements ShouldQueue
         App::setLocale($this->locale);
 
         $business = $this->appointment->business;
-        $startsAt = $this->appointment->starts_at;
+        $startsAt = $business->booking_timezone->local($this->appointment->starts_at);
 
         if ($this->appointment->status === Appointment::STATUS_PENDING_PAYMENT) {
             $expiresAt = $this->appointment->payment_expires_at;
@@ -47,7 +47,7 @@ class SendBookingSms implements ShouldQueue
                 'business' => $business->name,
                 'service' => $this->appointment->service->name,
                 'time' => $startsAt->format('H:i'),
-                'deadline' => $expiresAt?->format('H:i') ?? __('sms.payment_deadline_default'),
+                'deadline' => $expiresAt === null ? __('sms.payment_deadline_default') : $business->booking_timezone->local($expiresAt)->format('H:i'),
                 'code' => $this->appointment->code,
             ]);
         } else {

@@ -54,6 +54,8 @@ class BusinessController extends Controller
                 'id' => $business->id,
                 'name' => $business->name,
                 'slug' => $business->slug,
+                'timezone' => $business->booking_timezone->value,
+                'booking_today' => $business->booking_timezone->today()->toDateString(),
                 'description' => $business->description,
                 'phone' => $business->phone,
                 'address' => $business->address,                'photos' => $business->photos->sortByDesc('is_cover')->values()->map(fn (BusinessPhoto $photo) => [

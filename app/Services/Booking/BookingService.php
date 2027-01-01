@@ -50,6 +50,7 @@ class BookingService
         bool $ignoreAdvanceWindow = false,
     ): Appointment {
         return DB::transaction(function () use ($business, $service, $staff, $customerName, $customerPhone, $startsAt, $customer, $notes, $discount, $ignoreAdvanceWindow) {
+            $startsAt = $business->booking_timezone->local($startsAt);
             $endsAt = $startsAt->addMinutes($service->duration_minutes);
 
             if ($staff !== null) {
@@ -77,8 +78,8 @@ class BookingService
                 'customer_name' => $customerName,
                 'customer_phone' => $customerPhone,
                 'locale' => app()->getLocale(),
-                'starts_at' => $startsAt,
-                'ends_at' => $endsAt,
+                'starts_at' => $startsAt->utc(),
+                'ends_at' => $endsAt->utc(),
                 'status' => $paymentRequired
                     ? Appointment::STATUS_PENDING_PAYMENT
                     : Appointment::STATUS_PENDING,
@@ -87,6 +88,8 @@ class BookingService
                     : null,
                 'notes' => $notes,
             ]);
+
+            $appointment->setRelation('business', $business);
 
             if ($discount !== null) {
                 $this->discounts->apply($appointment, $discount);
@@ -130,6 +133,7 @@ class BookingService
         ?string $notes = null,
         ?DiscountCode $discount = null,
     ): Collection {
+        $firstStartsAt = $business->booking_timezone->local($firstStartsAt);
         $weeks = min(8, max(1, $weeks));
         $seriesToken = (string) Str::uuid();
 
@@ -201,17 +205,19 @@ class BookingService
         return DB::transaction(function () use ($appointment, $newStartsAt) {
             $staff = $this->lockStaff($appointment->staff);
 
+            $newStartsAt = $appointment->business->booking_timezone->local($newStartsAt);
             $newEndsAt = $newStartsAt->addMinutes($appointment->service->duration_minutes);
 
             // Overlap check first, so the error can name the real reason:
             // a taken window says "unavailable", an off-grid or past time
             // says "invalid".
             $taken = Appointment::query()
+                ->where('business_id', $appointment->business_id)
                 ->where('staff_id', $staff->id)
                 ->blocking()
                 ->whereKeyNot($appointment->id)
-                ->where('starts_at', '<', $newEndsAt)
-                ->where('ends_at', '>', $newStartsAt)
+                ->where('starts_at', '<', $newEndsAt->utc())
+                ->where('ends_at', '>', $newStartsAt->utc())
                 ->exists();
 
             if ($taken) {
@@ -225,8 +231,8 @@ class BookingService
             $oldStartsAt = $appointment->starts_at;
 
             $appointment->update([
-                'starts_at' => $newStartsAt,
-                'ends_at' => $newEndsAt,
+                'starts_at' => $newStartsAt->utc(),
+                'ends_at' => $newEndsAt->utc(),
             ]);
 
             SendRescheduleSms::dispatch($appointment, $oldStartsAt, $appointment->locale ?: app()->getLocale())->afterCommit();

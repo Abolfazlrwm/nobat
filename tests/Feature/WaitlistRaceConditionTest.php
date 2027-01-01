@@ -19,7 +19,8 @@ it('serializes concurrent waitlist joins so only one row is created', function (
     // test will find it held and take the duplicate-response path — the
     // same path the loser of a real race would take. After releasing,
     // a fresh request succeeds.
-    $lock = Cache::lock("waitlist:join:{$payload['customer_phone']}:{$payload['desired_date']}", 10);
+    $phoneKey = hash('sha256', $payload['customer_phone']);
+    $lock = Cache::lock("waitlist:join:{$business->id}:{$service->id}:{$phoneKey}:{$payload['desired_date']}", 10);
     $lock->get();
 
     $this->post(route('waitlist.store', $business->slug), $payload)
@@ -28,13 +29,18 @@ it('serializes concurrent waitlist joins so only one row is created', function (
 
     expect(WaitlistEntry::count())->toBe(0);
 
+    $other = $this->makeBusiness();
+    $this->postJson(route('waitlist.store', $other->slug), ['service_id' => $this->serviceOf($other)->id] + $payload)
+        ->assertCreated();
+    expect($other->waitlistEntries()->count())->toBe(1);
+
     $lock->release();
 
     $this->post(route('waitlist.store', $business->slug), $payload)
         ->assertRedirect()
         ->assertSessionHas('success');
 
-    expect(WaitlistEntry::count())->toBe(1);
+    expect($business->waitlistEntries()->count())->toBe(1);
 });
 
 it('still detects a duplicate after a previous join completed', function () {
@@ -77,7 +83,7 @@ it('lets the same phone waitlist again on a different date', function () {
         ->assertSessionHas('success');
 
     // A different desired_date is a separate waitlist entry — the lock is
-    // keyed on phone+date, not just phone, so this must not collide.
+    // scoped by local day as well as tenant, service and phone.
     $this->post(route('waitlist.store', $business->slug), $payload + ['desired_date' => $secondDate])
         ->assertSessionHas('success');
 

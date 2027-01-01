@@ -25,7 +25,7 @@ class WaitlistController extends Controller
 
         $data = $request->validate([
             'service_id' => ['required', 'integer'],
-            'desired_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'desired_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$business->booking_timezone->today()->toDateString()],
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_phone' => ['required', 'string', 'regex:/^09\d{9}$/'],
             'note' => ['nullable', 'string', 'max:300'],
@@ -40,12 +40,10 @@ class WaitlistController extends Controller
 
         $service = $business->services()->active()->findOrFail($data['service_id']);
 
-        // Two requests from the same phone for the same day used to both
-        // pass the exists() check and create duplicate waitlist rows. Hold
-        // a per-phone-per-date lock for ten seconds — long enough to
-        // serialize the check-and-insert, short enough to release on a
-        // crash. Losers of the race get the duplicate response.
-        $lock = Cache::lock("waitlist:join:{$data['customer_phone']}:{$data['desired_date']}", 10);
+        // Match the duplicate query, including its tenant and local date.
+        // An unrelated clinic must not block this visitor's request.
+        $phoneKey = hash('sha256', $data['customer_phone']);
+        $lock = Cache::lock("waitlist:join:{$business->id}:{$service->id}:{$phoneKey}:{$data['desired_date']}", 10);
 
         if (! $lock->get()) {
             return $this->duplicateResponse($request);

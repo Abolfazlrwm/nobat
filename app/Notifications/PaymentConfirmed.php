@@ -45,7 +45,7 @@ class PaymentConfirmed extends Notification
             ->greeting(__('mails.payment_greeting', ['name' => $this->appointment->customer_name]))
             ->line(__('mails.payment_business', ['business' => $this->appointment->business->name]))
             ->line(__('mails.payment_service', ['service' => $this->appointment->service->name]))
-            ->line(__('mails.payment_time', ['time' => $this->appointment->starts_at->format('Y-m-d H:i')]))
+            ->line(__('mails.payment_time', ['time' => $this->appointment->business->booking_timezone->local($this->appointment->starts_at)->format('Y-m-d H:i')]))
             ->line(__('mails.payment_amount', ['amount' => number_format($payment?->amount ?? $this->appointment->service->price)]))
             ->line(__('mails.payment_code', ['code' => $this->appointment->code]))
             ->line(__('mails.payment_ref', ['ref' => $payment?->ref_id ?? '-']))

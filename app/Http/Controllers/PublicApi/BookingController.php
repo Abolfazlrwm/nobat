@@ -17,7 +17,6 @@ use App\Services\Booking\WaitlistPromotion;
 use App\Services\Discount\DiscountService;
 use App\Services\Payment\PaymentService;
 use App\Support\Phone;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -59,6 +58,8 @@ class BookingController extends Controller
                 ->withInput();
         }
 
+        $startsAt = $business->booking_timezone->parse($request->string('starts_at')->toString());
+
         try {
             if ((int) $request->input('repeat_weeks', 1) > 1) {
                 // A standing series: occurrence one is the slot the visitor
@@ -71,7 +72,7 @@ class BookingController extends Controller
                     staff: $staff,
                     customerName: $request->string('customer_name')->toString(),
                     customerPhone: $request->string('customer_phone')->toString(),
-                    firstStartsAt: CarbonImmutable::parse($request->input('starts_at')),
+                    firstStartsAt: $startsAt,
                     weeks: (int) $request->input('repeat_weeks'),
                     customer: $request->user(),
                     notes: $request->input('notes'),
@@ -86,7 +87,7 @@ class BookingController extends Controller
                     staff: $staff,
                     customerName: $request->string('customer_name')->toString(),
                     customerPhone: $request->string('customer_phone')->toString(),
-                    startsAt: CarbonImmutable::parse($request->input('starts_at')),
+                    startsAt: $startsAt,
                     customer: $request->user(),
                     notes: $request->input('notes'),
                     discount: $discount,
@@ -117,7 +118,7 @@ class BookingController extends Controller
         $appointment = Appointment::query()
             ->where('code', $code)
             ->with([
-                'business:id,name,slug,phone,address',
+                'business:id,name,slug,phone,address,booking_timezone',
                 'service:id,name,duration_minutes,price',
                 'staff:id,name,specialty',
                 'invoice',
@@ -133,15 +134,19 @@ class BookingController extends Controller
             ->firstOrFail();
 
         $payment = $appointment->payments->first();
+        $clock = $appointment->business->booking_timezone;
 
         return Inertia::render('public/BookingConfirmed', [
             'appointment' => [
                 'code' => $appointment->code,
+                'timezone' => $clock->value,
                 'status' => $appointment->status,
                 'status_label' => $appointment->localizedStatusLabel(),
                 'customer_name' => $appointment->customer_name,
-                'starts_at' => $appointment->starts_at->format('Y-m-d\TH:i:s'),
-                'payment_expires_at' => $appointment->payment_expires_at?->format('Y-m-d\TH:i:s'),
+                'starts_at' => $clock->local($appointment->starts_at)->format('Y-m-d\TH:i:s'),
+                'payment_expires_at' => $appointment->payment_expires_at === null
+                    ? null
+                    : $clock->local($appointment->payment_expires_at)->format('Y-m-d\TH:i:s'),
                 'business' => $appointment->business->only('name', 'slug', 'phone', 'address'),
                 'service_id' => $appointment->service_id,
                 'service' => $appointment->service->only('name', 'duration_minutes', 'price'),
@@ -173,7 +178,7 @@ class BookingController extends Controller
             // visitor sees the whole series without hunting through SMS.
             'series' => $appointment->seriesSiblings()->map(fn (Appointment $sibling): array => [
                 'code' => $sibling->code,
-                'starts_at' => $sibling->starts_at->format('Y-m-d\TH:i:s'),
+                'starts_at' => $clock->local($sibling->starts_at)->format('Y-m-d\TH:i:s'),
                 'status' => $sibling->status,
                 'status_label' => $sibling->localizedStatusLabel(),
             ]),
@@ -277,7 +282,7 @@ class BookingController extends Controller
         $oldStartsAt = $appointment->starts_at->copy();
 
         try {
-            $this->bookings->reschedule($appointment, CarbonImmutable::parse($validated['starts_at']));
+            $this->bookings->reschedule($appointment, $appointment->business->booking_timezone->parse($validated['starts_at']));
         } catch (SlotUnavailableException) {
             return back()->withErrors(['starts_at' => __('bookings.slot_unavailable')]);
         } catch (InvalidSlotException) {

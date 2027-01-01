@@ -40,7 +40,7 @@ class AppointmentStatusChanged extends Notification implements ShouldQueue
             'appointment_code' => $this->appointment->code,
             'status' => $this->appointment->status,
             'status_label' => $this->appointment->localizedStatusLabel(),
-            'starts_at' => $this->appointment->starts_at->format('Y-m-d\TH:i:s'),
+            'starts_at' => $this->appointment->business->booking_timezone->local($this->appointment->starts_at)->format('Y-m-d\TH:i:s'),
             'business_name' => $this->appointment->business->name,
             'service_name' => $this->appointment->service->name,
             'title' => __('notifications.appointment_status'),

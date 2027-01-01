@@ -337,12 +337,6 @@ parameters:
 			path: app/Http/Controllers/PublicApi/BookingController.php
 
 		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: app/Http/Controllers/PublicApi/BookingController.php
-
-		-
 			message: '#^Cannot call method isFuture\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -352,18 +346,6 @@ parameters:
 			message: '#^Cannot call method utc\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 4
-			path: app/Http/Controllers/PublicApi/BookingController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,App\\Models\\Appointment\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/PublicApi/BookingController.php
-
-		-
-			message: '#^Return type of call to method Illuminate\\Support\\Collection\<int,App\\Models\\Appointment\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: method.unresolvableReturnType
-			count: 1
 			path: app/Http/Controllers/PublicApi/BookingController.php
 
 		-
@@ -385,28 +367,10 @@ parameters:
 			path: app/Http/Controllers/PublicApi/HomeController.php
 
 		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 3
-			path: app/Jobs/SendBookingSms.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>amount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Jobs/SendPaymentSms.php
-
-		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: app/Jobs/SendReminderSms.php
-
-		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 2
-			path: app/Jobs/SendRescheduleSms.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -439,24 +403,6 @@ parameters:
 			path: app/Models/Appointment.php
 
 		-
-			message: '#^Cannot call method toDateString\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Models/WaitlistEntry.php
-
-		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Notifications/AppointmentStatusChanged.php
-
-		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Notifications/PaymentConfirmed.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>amount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
@@ -485,12 +431,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Services/Booking/WaitlistPromotion.php
-
-		-
-			message: '#^Cannot call method format\(\) on string\.$#'
-			identifier: method.nonObject
-			count: 1
-			path: app/Services/Payment/PaymentService.php
 
 		-
 			message: '#^Strict comparison using \=\=\= between 0 and 0 will always evaluate to true\.$#'

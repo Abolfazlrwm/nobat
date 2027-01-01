@@ -42,7 +42,7 @@ class WaitlistPromotion
         $entries = WaitlistEntry::query()
             ->where('business_id', $business->id)
             ->where('service_id', $service->id)
-            ->whereDate('desired_date', $when->toDateString())
+            ->whereDate('desired_date', $business->booking_timezone->local($when)->toDateString())
             ->waiting()
             // An entry that asked for a specific staff member only cares
             // about that person's freed slots; a day-agnostic entry takes

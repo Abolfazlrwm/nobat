@@ -43,6 +43,7 @@ class SlotController extends Controller
 
         return response()->json([
             'date' => $nextAvailable ? $slots->first()?->startsAt->toDateString() : $data['date'],
+            'timezone' => $business->booking_timezone->value,
             'duration_minutes' => $service->duration_minutes,
             'slots' => $slots->map(fn (Slot $slot) => [
                 'starts_at' => $slot->startsAt->format('Y-m-d\TH:i:s'),

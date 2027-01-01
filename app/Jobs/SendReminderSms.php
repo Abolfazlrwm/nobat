@@ -60,7 +60,7 @@ class SendReminderSms implements ShouldBeUnique, ShouldQueue
         }
 
         $business = $this->appointment->business;
-        $startsAt = $this->appointment->starts_at;
+        $startsAt = $business->booking_timezone->local($this->appointment->starts_at);
 
         $message = __('sms.reminder', [
             'name' => $this->appointment->greetingName(),

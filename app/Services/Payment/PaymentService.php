@@ -68,7 +68,8 @@ class PaymentService
                 'customer_name' => $appointment->customer_name,
                 'customer_phone' => $appointment->customer_phone,
                 'appointment_code' => $appointment->code,
-                'starts_at' => $appointment->starts_at->format('Y-m-d\TH:i:s'),
+                'starts_at' => $business->booking_timezone->local($appointment->starts_at)->format('Y-m-d\TH:i:s'),
+                'timezone' => $business->booking_timezone->value,
                 'discount' => $discountAmount > 0 ? [
                     'code' => $appointment->discountCode?->code,
                     'amount' => $discountAmount,
