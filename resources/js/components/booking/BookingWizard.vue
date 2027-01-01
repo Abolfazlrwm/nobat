@@ -2,7 +2,6 @@
 import DatePicker from '@/components/DatePicker.vue';
 import GuidedDemo from '@/components/GuidedDemo.vue';
 import SelectedMark from '@/components/booking/SelectedMark.vue';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -11,7 +10,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/composables/useLocale';
 import { bookingMobile } from '@/lib/bookingMobile';
 import { toDateString } from '@/lib/persian';
-import { cn } from '@/lib/utils';
 import { BusinessWithServices, ServiceItem, SlotItem } from '@/types';
 import { router } from '@inertiajs/vue3';
 import { Calendar, Check, CheckCircle2, Clock, CalendarSearch, Hourglass, Loader2, Tag, UserRound, X } from 'lucide-vue-next';
@@ -56,6 +54,32 @@ const form = ref({
 });
 
 const slots = ref<SlotItem[]>([]);
+// Labels are local business times, not UTC timestamps.
+const slotGroups = computed(() => {
+    const groups = [
+        { key: 'morning', times: [] as SlotItem[] },
+        { key: 'afternoon', times: [] as SlotItem[] },
+        { key: 'evening', times: [] as SlotItem[] },
+    ];
+    for (const slot of slots.value) {
+        const hour = Number(slot.label.split(':')[0]);
+        groups[hour < 12 ? 0 : hour < 18 ? 1 : 2].times.push(slot);
+    }
+    return groups.filter((group) => group.times.length > 0);
+});
+
+const previousStart = ref<string | null>(null);
+const slotChanged = ref(false);
+
+function clearTime(): void {
+    selectedSlot.value = null;
+    previousStart.value = null;
+    slotChanged.value = false;
+    delete formErrors.value.starts_at;
+}
+
+watch([() => selectedService.value?.id, selectedStaffId], clearTime);
+
 type LookupMode = 'day' | 'next';
 const lookupMode = ref<LookupMode>('day');
 const lookupState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
@@ -130,7 +154,10 @@ watch(step, (value) => {
     cancelLookup();
     if (value !== 3 && activeDiscount) resetQuote(true);
     resetWaitlist();
-    if (value === 2) void loadSlots('day');
+    if (value === 2) {
+        previousStart.value = selectedSlot.value?.starts_at ?? previousStart.value;
+        void loadSlots('day');
+    }
 });
 
 onBeforeUnmount(() => {
@@ -139,7 +166,14 @@ onBeforeUnmount(() => {
     waitlistContext++;
 });
 
+function chooseSlot(slot: SlotItem): void {
+    clearTime();
+    selectedSlot.value = slot;
+}
+
 function chooseDay(date: string): void {
+    if (date !== selectedDate.value) clearTime();
+    else if (selectedSlot.value) previousStart.value = selectedSlot.value.starts_at;
     selectedDate.value = date;
     void loadSlots('day');
 }
@@ -150,7 +184,10 @@ async function loadSlots(mode: LookupMode): Promise<void> {
     lookupMode.value = mode;
     slots.value = [];
     selectedSlot.value = null;
-    if (mode === 'next') selectedDate.value = null;
+    if (mode === 'next') {
+        clearTime();
+        selectedDate.value = null;
+    }
     if (!selectedService.value || (mode === 'day' && !selectedDate.value)) {
         lookupState.value = 'idle';
         return;
@@ -179,6 +216,10 @@ async function loadSlots(mode: LookupMode): Promise<void> {
         if (mode === 'next') {
             selectedDate.value = data.date;
             selectedSlot.value = slots.value[0] ?? null;
+        } else if (previousStart.value) {
+            selectedSlot.value = slots.value.find((slot) => slot.starts_at === previousStart.value) ?? null;
+            slotChanged.value = !selectedSlot.value;
+            previousStart.value = null;
         }
         lookupState.value = 'ready';
     } catch {
@@ -321,6 +362,8 @@ function submit(): void {
                 }
 
                 if (errors.starts_at) {
+                    selectedSlot.value = null;
+                    previousStart.value = null;
                     step.value = 2;
                 }
             },
@@ -332,7 +375,7 @@ function submit(): void {
 <template>
     <Card>
         <GuidedDemo :booking-step="step" />
-        <CardContent class="pt-6">
+        <CardContent class="booking-content px-4 pt-5 sm:px-6">
             <!-- Step indicator -->
             <ol class="mb-6 flex items-start justify-between gap-2 text-sm">
                 <li v-for="index in stepCount" :key="index" class="flex flex-1 flex-col items-center gap-1">
@@ -433,11 +476,11 @@ function submit(): void {
 
                 <!-- Step 3: date + slots -->
                 <section v-else-if="step === 2" key="time" :aria-label="t('wizard.steps.2')" class="flex flex-col gap-6 lg:flex-row">
-                    <div class="mx-auto">
+                    <div class="mx-auto w-full max-w-sm lg:w-72">
                         <Button
                             type="button"
                             variant="outline"
-                            class="mb-3 w-full gap-2"
+                            class="mb-3 min-h-11 w-full gap-2 px-2"
                             @click="loadSlots('next')"
                             :disabled="lookupState === 'loading' && lookupMode === 'next'"
                         >
@@ -448,7 +491,10 @@ function submit(): void {
                         <p v-if="lookupState === 'idle'" class="mt-2 text-center text-xs text-muted-foreground">{{ t('wizard.pickDayFirst') }}</p>
                     </div>
 
-                    <div class="flex-1">
+                    <div class="min-w-0 flex-1">
+                        <p v-if="slotChanged || formErrors.starts_at" role="alert" class="mb-3 text-sm font-medium text-destructive">
+                            {{ formErrors.starts_at || t('wizard.slotChanged') }}
+                        </p>
                         <div
                             v-if="lookupState === 'idle'"
                             class="flex h-full min-h-48 items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground"
@@ -457,13 +503,9 @@ function submit(): void {
                         </div>
 
                         <!-- skeleton in the shape of the slot grid, so nothing jumps when it lands -->
-                        <div
-                            v-else-if="lookupState === 'loading'"
-                            class="grid grid-cols-3 gap-2 sm:grid-cols-4"
-                            role="status"
-                            :aria-label="t('wizard.loadingSlots')"
-                        >
-                            <span v-for="n in 8" :key="n" class="h-9.5 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+                        <div v-else-if="lookupState === 'loading'" class="grid grid-cols-3 gap-2 sm:grid-cols-4" role="status">
+                            <p class="col-span-full text-sm text-muted-foreground">{{ t('wizard.loadingSlots') }}</p>
+                            <span v-for="n in 8" :key="n" class="h-11 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
                         </div>
 
                         <div
@@ -536,21 +578,30 @@ function submit(): void {
                                 </template>
                             </div>
 
-                            <div v-else class="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                                <button
-                                    v-for="slot in slots"
-                                    :key="slot.starts_at"
-                                    type="button"
-                                    :class="[
-                                        cn('press rounded-lg border py-2 text-sm tabular-nums transition-colors hover:bg-accent'),
-                                        selectedSlot?.starts_at === slot.starts_at &&
-                                            'border-primary bg-primary text-primary-foreground hover:bg-primary',
-                                    ]"
-                                    :aria-pressed="selectedSlot?.starts_at === slot.starts_at"
-                                    @click="selectedSlot = slot"
-                                >
-                                    {{ num(slot.label) }}
-                                </button>
+                            <div v-else class="space-y-5">
+                                <div v-for="group in slotGroups" :key="group.key" role="group" :aria-label="t(`wizard.${group.key}`)">
+                                    <h3 class="mb-2 flex items-center gap-2 text-sm font-semibold">
+                                        {{ t(`wizard.${group.key}`) }}
+                                        <span class="text-xs font-normal text-muted-foreground">{{ num(group.times.length) }}</span>
+                                    </h3>
+                                    <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-3">
+                                        <button
+                                            v-for="slot in group.times"
+                                            :key="slot.starts_at"
+                                            type="button"
+                                            class="press min-h-11 rounded-lg border text-sm font-medium tabular-nums transition-colors"
+                                            :class="
+                                                selectedSlot?.starts_at === slot.starts_at
+                                                    ? 'border-primary bg-primary text-primary-foreground'
+                                                    : 'bg-background hover:border-primary hover:bg-accent'
+                                            "
+                                            :aria-pressed="selectedSlot?.starts_at === slot.starts_at"
+                                            @click="chooseSlot(slot)"
+                                        >
+                                            {{ num(slot.label) }}
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- standing appointment: the picked slot repeats weekly -->
@@ -560,7 +611,7 @@ function submit(): void {
                                     v-for="option in [1, 2, 4, 8]"
                                     :key="option"
                                     type="button"
-                                    class="press rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+                                    class="press min-h-10 rounded-full border px-3 text-xs font-medium transition-colors"
                                     :aria-pressed="repeatWeeks === option"
                                     :class="
                                         repeatWeeks === option
@@ -686,27 +737,51 @@ function submit(): void {
                         <Textarea id="notes" v-model="form.notes" rows="3" />
                         <p v-if="formErrors.notes" class="text-sm text-destructive">{{ formErrors.notes }}</p>
                     </div>
-
-                    <p v-if="formErrors.starts_at" class="text-sm text-destructive">{{ formErrors.starts_at }}</p>
                 </div>
             </Transition>
 
-            <!-- Navigation -->
-            <div class="mt-6 flex items-center justify-between">
-                <Button variant="outline" class="press" :disabled="step === 0 || submitting" @click="back">{{ t('wizard.prev') }}</Button>
-
-                <!-- The service name may be in another script than the interface: isolate it,
-                     and on a narrow phone move the price under it instead of widening the card. -->
-                <Badge v-if="selectedService" variant="secondary" class="mx-2 min-w-0 flex-wrap justify-center gap-x-1 text-center">
-                    <bdi>{{ selectedService.name }}</bdi>
-                    <span class="whitespace-nowrap">— {{ price(seriesTotal) }}</span>
-                </Badge>
-
-                <Button class="press" :disabled="!canContinue || submitting" @click="next">
-                    <Loader2 v-if="submitting" class="me-2 size-4 animate-spin" />
-                    {{ step === 3 ? t('wizard.finalSubmit') : t('wizard.next') }}
-                </Button>
+            <div class="booking-actions mt-6 border-t bg-card pt-3">
+                <div v-if="selectedService" class="mb-3 flex items-center justify-between gap-3 text-sm">
+                    <div class="min-w-0">
+                        <bdi class="block truncate font-semibold">{{ selectedService.name }}</bdi>
+                        <p v-if="selectedSlot" class="mt-1 text-xs text-muted-foreground tabular-nums">
+                            <bdi>{{ dateTime(selectedSlot.starts_at) }}</bdi>
+                        </p>
+                    </div>
+                    <div class="shrink-0 text-end">
+                        <p v-if="repeatWeeks > 1" class="text-xs text-muted-foreground">{{ t('wizard.seriesFinal') }}</p>
+                        <bdi class="font-semibold text-primary">{{ price(seriesTotal) }}</bdi>
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <Button variant="outline" class="press h-12 px-6" :disabled="step === 0 || submitting" @click="back">
+                        {{ t('wizard.prev') }}
+                    </Button>
+                    <Button class="press h-12 flex-1" :disabled="!canContinue || submitting" @click="next">
+                        <Loader2 v-if="submitting" class="me-2 size-4 animate-spin" />
+                        {{ step === 3 ? t('wizard.finalSubmit') : t('wizard.next') }}
+                    </Button>
+                </div>
             </div>
         </CardContent>
     </Card>
 </template>
+
+<style scoped>
+/* Keep the controls inside the card. Short viewports need room for the keyboard. */
+@media (width < 40rem) and (height >= 32rem) {
+    .booking-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        margin-inline: -1rem;
+        margin-bottom: -1.5rem;
+        padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+        border-radius: 0 0 0.5rem 0.5rem;
+    }
+
+    .booking-content :deep(:is(button, input, textarea)) {
+        scroll-margin-block: 5rem 9rem;
+    }
+}
+</style>

@@ -317,12 +317,12 @@ function onGridKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-    <div :dir="isEn ? 'ltr' : 'rtl'" class="w-72 rounded-xl border bg-card p-3 text-card-foreground shadow-xs">
+    <div :dir="isEn ? 'ltr' : 'rtl'" class="w-full rounded-xl border bg-card p-2 text-card-foreground shadow-xs">
         <div class="mb-2 flex items-center justify-between">
             <Button variant="ghost" size="icon" type="button" :aria-label="t('calendar.prevMonth')" @click="go(-1)">
                 <component :is="prevIcon" class="size-4" />
             </Button>
-            <div class="text-sm font-medium">{{ monthLabel }}</div>
+            <div aria-live="polite" class="font-semibold">{{ monthLabel }}</div>
             <Button variant="ghost" size="icon" type="button" :aria-label="t('calendar.nextMonth')" @click="go(1)">
                 <component :is="nextIcon" class="size-4" />
             </Button>
@@ -345,12 +345,12 @@ function onGridKeydown(event: KeyboardEvent): void {
                 :aria-current="cell.isToday ? 'date' : undefined"
                 :class="
                     cn(
-                        'flex h-9 items-center justify-center rounded-md text-sm transition-colors',
+                        'flex h-10 items-center justify-center rounded-lg text-sm tabular-nums transition-colors focus-visible:ring-2 focus-visible:ring-ring',
                         cell.day === 0 && 'invisible',
                         !cell.disabled && 'hover:bg-accent',
                         cell.isSelected && 'bg-primary font-medium text-primary-foreground hover:bg-primary',
-                        cell.isToday && !cell.isSelected && 'font-semibold text-primary',
-                        cell.disabled && 'cursor-not-allowed text-muted-foreground/40',
+                        cell.isToday && !cell.isSelected && 'bg-primary/10 font-bold text-primary',
+                        cell.disabled && 'cursor-not-allowed text-muted-foreground/60',
                     )
                 "
                 @click="select(cell)"

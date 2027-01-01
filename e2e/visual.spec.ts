@@ -163,6 +163,8 @@ async function pickFirstAvailable(page: Page, labels: WizardLabels): Promise<voi
  */
 async function capturePhone(page: Page, name: string, step: string): Promise<void> {
     const card = page.getByRole('region', { name: step, exact: true }).locator('xpath=ancestor::div[contains(@class, "bg-card")][1]');
+    // Keep sticky actions at their natural end when taking a full-card screenshot.
+    await card.evaluate((element) => element.scrollIntoView({ block: 'end', behavior: 'instant' }));
     const box = await card.boundingBox();
     expect(box).not.toBeNull();
     const scrollY = await page.evaluate(() => window.scrollY);
@@ -189,6 +191,9 @@ test.describe('readme screenshots @readme', () => {
             await page.goto('/b/pars-clinic');
             await pickFirstAvailable(page, persian);
             await capturePhone(page, 'readme-booking-fa', persian.step);
+            const chosen = page.getByRole('button', { pressed: true, name: persian.slot });
+            await chosen.evaluate((item) => item.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await captureViewport(page, 'mobile-slots-fa');
         });
 
         test('booking in English', async ({ page }) => {
