@@ -24,6 +24,44 @@ test.describe('public pages', () => {
         await expect(page.getByText('نوبت', { exact: false }).first()).toBeVisible();
     });
 
+    test('mobile visitors can reach booking and management by keyboard', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/');
+        const booking = page.getByRole('link', { name: 'رزرو نوبت', exact: true });
+        await booking.focus();
+        await booking.press('Enter');
+        await expect(page.locator('#businesses')).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(page.locator('#businesses input[type=search]')).toBeFocused();
+
+        const owner = page.getByRole('link', { name: 'صاحب کسب‌وکارم' });
+        await owner.focus();
+        await owner.press('Enter');
+        await expect(page.locator('#owners')).toBeFocused();
+        await expect(page.locator('#owners img')).toHaveJSProperty('naturalWidth', 1016);
+        await page.getByRole('link', { name: 'راه‌های تماس' }).click();
+        await expect(page.locator('#contact')).toBeInViewport();
+    });
+
+    test('the mobile landing fits Persian, English and Arabic', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto('/');
+        const root = page.locator('html');
+        const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+        await expect(page.getByRole('link', { name: 'صاحب کسب‌وکارم' })).toBeVisible();
+        expect(await fits()).toBe(true);
+        await page.getByRole('button', { name: 'تغییر زبان' }).click();
+        await page.getByRole('menuitem', { name: 'English' }).click();
+        await expect(page.getByRole('link', { name: 'I run a business' })).toBeVisible();
+        await expect(root).toHaveAttribute('dir', 'ltr');
+        expect(await fits()).toBe(true);
+        await page.getByRole('button', { name: 'Change language' }).click();
+        await page.getByRole('menuitem', { name: 'العربية' }).click();
+        await expect(page.getByRole('link', { name: 'لديّ نشاط تجاري' })).toBeVisible();
+        await expect(root).toHaveAttribute('dir', 'rtl');
+        expect(await fits()).toBe(true);
+    });
+
     test('the landing gives business owners a way to get in touch', async ({ page }) => {
         await page.goto('/');
 
@@ -57,7 +95,7 @@ test.describe('public pages', () => {
         await expect(page.locator('html')).toHaveAttribute('lang', 'en', { timeout: 10_000 });
         // The English catalog is a lazy chunk: real English copy proves it loaded
         // instead of the Persian fallback rendering under an English lang attribute.
-        await expect(page.getByText('Everything an appointment-driven business needs').first()).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'See your day at a glance' })).toBeVisible();
     });
 
     test('a chosen palette and dark mode survive a reload without a flash', async ({ page }) => {

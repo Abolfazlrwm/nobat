@@ -28,45 +28,33 @@
         "legalColumn": "Legal"
     },
     "landing": {
-        "badge": "Open source under MIT · v{version}",
-        "heroTitleA": "Online booking,",
-        "heroTitleB": "no calls, no waiting",
-        "heroSubtitle": "Nobat makes online appointment booking effortless for clinics, salons and any appointment-driven business: customers pick their own day and time, staff manage their shifts, and SMS reminders go out automatically.",
+        "eyebrow": "Online appointments",
+        "heroTitleA": "Find a time.",
+        "heroTitleB": "Book online.",
+        "heroSubtitle": "Choose a clinic or salon, check available times and book without calling.",
         "ctaBook": "Book an appointment",
-        "ctaDashboard": "Open the demo dashboard",
+        "ctaOwner": "I run a business",
+        "ctaDashboard": "Explore the demo",
         "ctaSignIn": "Sign in to the dashboard",
-        "ctaGithub": "GitHub",
-        "statBusinesses": "Active businesses",
-        "statServices": "Bookable services",
-        "statStaff": "Staff online",
-        "previewTitle": "New booking",
-        "previewNote": "Right now — without a single phone call",
-        "featuresTitle": "Everything an appointment-driven business needs",
-        "featuresSubtitle": "From the public booking page to the management dashboard — fully bilingual, RTL-native and Jalali-ready from day one.",
+        "previewTitle": "Booking preview",
+        "previewNote": "Choose a service to see available times.",
+        "featuresEyebrow": "For business owners",
+        "featuresTitle": "See your day at a glance",
+        "setup": "Contact options",
+        "calendarAlt": "A monthly calendar showing booking status and the waiting list for each day",
+        "calendarCaption": "Clinic manager’s calendar with sample data (Persian)",
         "features": {
             "0": {
-                "title": "Multi-business",
-                "description": "Every business gets its own world: services, staff, working hours and a dedicated booking page at its own address."
+                "title": "Share your booking link",
+                "description": "List services and prices on your own page and send customers the link."
             },
             "1": {
-                "title": "Real-time booking",
-                "description": "Available slots are computed live from real staff shifts — two customers can never fight over the same slot."
+                "title": "Set hours for each team member",
+                "description": "Customers see only the times their selected staff member is available."
             },
             "2": {
-                "title": "Staff & shift management",
-                "description": "Define each teammate's working hours separately and manage shift changes without phone calls and spreadsheets."
-            },
-            "3": {
-                "title": "SMS reminders",
-                "description": "The Kavenegar driver sits behind a simple SMS contract — need another provider? Just write a new driver."
-            },
-            "4": {
-                "title": "Management dashboard",
-                "description": "Every booking's status, today's appointments and the daily workflow at a glance; status changes apply with one click."
-            },
-            "5": {
-                "title": "Bilingual & Jalali",
-                "description": "A fully RTL Persian interface with the Vazirmatn font, plus a polished English experience — switch anytime from the navbar."
+                "title": "Review the day’s appointments",
+                "description": "Pick a day on the calendar to see confirmed appointments and pending requests."
             }
         },
         "dirTitle": "Active businesses",
@@ -89,8 +77,8 @@
         "empty": "No businesses listed yet.",
         "demoBadge": "Live demo",
         "demoTitle": "See the platform live before anything else",
-        "demoText1": "Sign in with the ready-made demo accounts: from the super admin to clinic staff. The password for every account is",
-        "demoText2": "and signing in takes a single click.",
+        "demoText1": "Demo data is temporary. Do not use real names or phone numbers. The demo password is",
+        "demoText2": ".",
         "demoCta": "One-click sign in",
         "demoSuperAdmin": "Super admin",
         "demoClinicManager": "Clinic manager — Pars Clinic",
@@ -102,14 +90,12 @@
         "ownerEmail": "Send email",
         "ownerCta": "Get in touch",
         "pageTitle": "Nobat — Online Appointment Booking",
-        "whatsNew": "What's new",
-        "featuresEyebrow": "Features",
         "copyEmail": "Copy {email}",
         "copied": "Copied",
         "demoPassword": "Password",
         "flow": {
             "caption": "A preview of the booking form: pick a service, a free day and time, and get a tracking code.",
-            "month": "December 2026",
+            "month": "Example",
             "stepLabels": {
                 "0": "Service",
                 "1": "Time",

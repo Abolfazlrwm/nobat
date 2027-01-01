@@ -244,6 +244,10 @@ test.describe('landing page end @landing', () => {
             const demoPanel = page.getByRole('heading', { level: 2, name: 'قبل از هر چیز، سامانه را زنده ببین' });
             await expect(demoPanel).toHaveCount(landingVariant ? 0 : 1);
 
+            const calendar = page.locator('#owners img');
+            await calendar.scrollIntoViewIfNeeded();
+            await expect(calendar).toHaveJSProperty('naturalWidth', 1016);
+            await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
             const box = await page.locator('#businesses').boundingBox();
             expect(box).not.toBeNull();
             const scrollY = await page.evaluate(() => window.scrollY);
@@ -252,6 +256,12 @@ test.describe('landing page end @landing', () => {
 
             mkdirSync(dir!, { recursive: true });
             await page.evaluate(() => document.fonts.ready);
+            await page.screenshot({
+                path: join(dir!, `landing-full-${device}${landingVariant}.png`),
+                fullPage: true,
+                animations: 'disabled',
+                caret: 'hide',
+            });
             await page.screenshot({
                 path: join(dir!, `landing-end-${device}${landingVariant}.png`),
                 fullPage: true,
