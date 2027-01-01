@@ -15,6 +15,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Management\BusinessAdminController;
+use App\Http\Controllers\Management\BusinessProfileController;
 use App\Http\Controllers\Management\DiscountController as ManagementDiscountController;
 use App\Http\Controllers\Management\GalleryController;
 use App\Http\Controllers\Management\ServiceController;
@@ -193,6 +194,9 @@ Route::middleware('auth')->group(function () {
     Route::put('discounts/{discountCode}', [ManagementDiscountController::class, 'update'])->name('discounts.update');
     Route::patch('discounts/{discountCode}/toggle', [ManagementDiscountController::class, 'toggle'])->name('discounts.toggle');
     Route::delete('discounts/{discountCode}', [ManagementDiscountController::class, 'destroy'])->name('discounts.destroy');
+
+    Route::get('business-profile', [BusinessProfileController::class, 'edit'])->name('business-profile.edit');
+    Route::patch('business-profile', [BusinessProfileController::class, 'update'])->name('business-profile.update');
 
     Route::get('services', [ServiceController::class, 'index'])->name('services.index');
     Route::post('services', [ServiceController::class, 'store'])->name('services.store');

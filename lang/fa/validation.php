@@ -58,5 +58,7 @@ return [
         'weekday' => 'روز هفته',
         'is_active' => 'وضعیت فعال',
         'sort_order' => 'ترتیب نمایش',
+        'address' => 'نشانی',
+        'description' => 'معرفی کوتاه',
     ],
 ];

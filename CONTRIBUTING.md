@@ -95,9 +95,9 @@ without `test`. New migrations must roll back cleanly on both engines.
 ### Visual checks for styling changes
 
 Styling migrations (Tailwind upgrades, theme or layout refactors) are checked
-pixel by pixel. `e2e/visual.spec.ts` captures 24 full-page screenshots (fa/en,
-dark, mobile, every dashboard page, super-admin) and only runs when
-`NOBAT_VISUAL_DIR` is set:
+pixel by pixel. `e2e/visual.spec.ts` captures full-page screenshots of the
+public pages (fa/en, dark, mobile), every dashboard page and the super-admin
+view, and only runs when `NOBAT_VISUAL_DIR` is set:
 
 ```bash
 NOBAT_VISUAL_DIR=/tmp/before npm run test:e2e -- e2e/visual.spec.ts   # on main

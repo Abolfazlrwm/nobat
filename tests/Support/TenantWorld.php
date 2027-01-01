@@ -115,6 +115,7 @@ final class TenantWorld
         'staff.index' => 'read',
         'gallery.index' => 'read',
         'working-hours.index' => 'read',
+        'business-profile.edit' => 'read',
         'webhooks.index' => 'read',
         'api-tokens.index' => 'read',
         'profile.edit' => 'read',
@@ -151,7 +152,8 @@ final class TenantWorld
         'api.tokens.destroy' => 'write',
         'businesses.toggle' => 'write',
         'businesses.category' => 'write',
-        // Forms that create records and could carry another business's ids.
+        // Forms that save records of the manager's business and could carry another business's ids.
+        'business-profile.update' => 'create',
         'services.store' => 'create',
         'staff.store' => 'create',
         'discounts.store' => 'create',
@@ -182,6 +184,7 @@ final class TenantWorld
         'staff' => ['staff.index', 'manager', [], true],
         'gallery' => ['gallery.index', 'manager', [], true],
         'working hours' => ['working-hours.index', 'manager', [], false],
+        'business profile' => ['business-profile.edit', 'manager', [], true],
         'webhooks' => ['webhooks.index', 'manager', [], true],
         'api tokens' => ['api-tokens.index', 'manager', [], true],
         'profile' => ['profile.edit', 'manager', [], false],
@@ -232,6 +235,7 @@ final class TenantWorld
 
     /** Every create form, sent by WriteIsolationTest with the id of business B forged in. */
     public const CREATES = [
+        'business-profile.update',
         'services.store',
         'staff.store',
         'discounts.store',

@@ -72,6 +72,7 @@
     "business_categories.services": "Services",
     "business_categories.other": "Other",
     "business.category_set": "Business category updated.",
+    "validation.iranian_phone": "Enter an 11-digit Iranian landline or mobile number, such as 02188776655.",
     "review.code_not_found": "No appointment with this tracking code exists in this business.",
     "review.not_completed": "You can rate an appointment only after it has been completed.",
     "review.duplicate": "This appointment has already been rated.",

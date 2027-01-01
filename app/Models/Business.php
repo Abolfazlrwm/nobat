@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Rules\IranianPhoneNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class Business extends Model
 {
@@ -30,6 +32,12 @@ class Business extends Model
         self::CATEGORY_OTHER,
     ];
 
+    /** Cache key of the public directory (HomeController). */
+    public const DIRECTORY_CACHE_KEY = 'nobat.directory';
+
+    /** Cache key of the sitemap's business list (SeoController). */
+    public const SITEMAP_CACHE_KEY = 'nobat.sitemap';
+
     protected $fillable = [
         'owner_id',
         'name',
@@ -48,6 +56,39 @@ class Business extends Model
         return [
             'is_active' => 'boolean',
             'payment_required' => 'boolean',
+        ];
+    }
+
+    /**
+     * The directory and the sitemap are cached copies of business rows, so
+     * whatever saves or deletes a business makes them stale: the operator's
+     * command, the super admin's toggles and the owner's own profile form.
+     */
+    protected static function booted(): void
+    {
+        $forgetPublicLists = function (): void {
+            Cache::forget(self::DIRECTORY_CACHE_KEY);
+            Cache::forget(self::SITEMAP_CACHE_KEY);
+        };
+
+        static::saved($forgetPublicLists);
+        static::deleted($forgetPublicLists);
+    }
+
+    /**
+     * Rules for the details customers see on the booking page and in the
+     * directory. The owner edits them in the panel and the operator enters
+     * them when creating a business, so both validate them the same way.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function detailRules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', new IranianPhoneNumber],
+            'address' => ['nullable', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
         ];
     }
 

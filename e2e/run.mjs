@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 
 // Never bootstrap Laravel against the developer's .env or cached configuration.
 // Only runtime/browser settings cross the boundary, not application credentials.
+// NOBAT_DEMO=false may cross too, so CI can also render a fresh installation.
 if (!existsSync('.env.e2e')) throw new Error('Missing committed .env.e2e; refusing to start.');
 const parent = resolve('storage/framework/testing');
 mkdirSync(parent, { recursive: true });
@@ -13,7 +14,7 @@ const run = mkdtempSync(join(parent, 'browser-'));
 try {
     const env = Object.fromEntries(
         Object.entries(process.env).filter(([key]) =>
-            /^(PATH|HOME|USERPROFILE|LOCALAPPDATA|APPDATA|SYSTEMROOT|WINDIR|COMSPEC|PATHEXT|TEMP|TMP|TMPDIR|LANG|DISPLAY|XAUTHORITY|CI|PHP_BIN|PHPRC|PHP_INI_SCAN_DIR|PLAYWRIGHT_BROWSERS_PATH|NOBAT_E2E_CHANNEL|NOBAT_E2E_PORT|NOBAT_VISUAL_DIR)$/i.test(
+            /^(PATH|HOME|USERPROFILE|LOCALAPPDATA|APPDATA|SYSTEMROOT|WINDIR|COMSPEC|PATHEXT|TEMP|TMP|TMPDIR|LANG|DISPLAY|XAUTHORITY|CI|PHP_BIN|PHPRC|PHP_INI_SCAN_DIR|PLAYWRIGHT_BROWSERS_PATH|NOBAT_E2E_CHANNEL|NOBAT_E2E_PORT|NOBAT_VISUAL_DIR|NOBAT_DEMO)$/i.test(
                 key,
             ),
         ),

@@ -50,8 +50,6 @@ class BusinessAdminController extends Controller
 
         $business->update(['is_active' => ! $business->is_active]);
 
-        cache()->forget('nobat.directory');
-
         return back()->with('success', $business->is_active
             ? __('business.activated')
             : __('business.deactivated'));
@@ -71,8 +69,6 @@ class BusinessAdminController extends Controller
         ]);
 
         $business->update(['category' => $validated['category']]);
-
-        cache()->forget('nobat.directory');
 
         return back()->with('success', __('business.category_set'));
     }

@@ -51,6 +51,12 @@ it('saves a create form for business A even when it names business B', function 
     $before = TenantWorld::footprint($other->business);
 
     $replay = match ($route) {
+        'business-profile.update' => function () use ($mine, $forged) {
+            $this->patch(route('business-profile.update'), $forged + ['name' => 'alphamark renamed', 'phone' => '02188776655'])
+                ->assertSessionHasNoErrors();
+
+            expect($mine->business->fresh()->name)->toBe('alphamark renamed');
+        },
         'services.store' => function () use ($mine, $forged) {
             $this->post(route('services.store'), $forged + [
                 'name' => 'alphamark new service',

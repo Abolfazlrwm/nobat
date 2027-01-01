@@ -217,42 +217,71 @@ test.describe('readme screenshots @readme', () => {
 });
 
 /**
- * The end of the landing page, from the live-demo panel to the footer, on a desktop
+ * The end of the landing page, from the business directory to the footer, on a desktop
  * and a phone. CI uploads it with the README screenshots, so a change to that part
- * of the page gets a before and an after without a local browser.
+ * of the page gets a before and an after without a local browser. With NOBAT_DEMO=false
+ * the database holds no demo data, as on a fresh installation, and the files get a
+ * "-fresh" suffix.
  *
  *   NOBAT_VISUAL_DIR=/tmp/shots npm run test:e2e -- e2e/visual.spec.ts --grep @landing
  */
-const landingViewports = [
+const viewports = [
     { device: 'desktop', width: 1280, height: 800 },
     { device: 'phone', width: 390, height: 844 },
 ];
+const landingVariant = process.env.NOBAT_DEMO === 'false' ? '-fresh' : '';
 
 test.describe('landing page end @landing', () => {
     test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
 
-    for (const { device, width, height } of landingViewports) {
+    for (const { device, width, height } of viewports) {
         test(`on a ${device}`, async ({ page }) => {
             await page.setViewportSize({ width, height });
             await page.goto('/');
             await page.waitForLoadState('networkidle');
 
-            const demo = page.getByRole('heading', { level: 2, name: 'قبل از هر چیز، سامانه را زنده ببین' }).locator('xpath=ancestor::section[1]');
-            const box = await demo.boundingBox();
+            // Demo accounts exist only in a demo; a fresh installation must not advertise them.
+            const demoPanel = page.getByRole('heading', { level: 2, name: 'قبل از هر چیز، سامانه را زنده ببین' });
+            await expect(demoPanel).toHaveCount(landingVariant ? 0 : 1);
+
+            const box = await page.locator('#businesses').boundingBox();
             expect(box).not.toBeNull();
             const scrollY = await page.evaluate(() => window.scrollY);
             const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
-            const top = box!.y + scrollY - 16;
+            const top = box!.y + scrollY;
 
             mkdirSync(dir!, { recursive: true });
             await page.evaluate(() => document.fonts.ready);
             await page.screenshot({
-                path: join(dir!, `landing-end-${device}.png`),
+                path: join(dir!, `landing-end-${device}${landingVariant}.png`),
                 fullPage: true,
                 clip: { x: 0, y: top, width, height: pageHeight - top },
                 animations: 'disabled',
                 caret: 'hide',
             });
+        });
+    }
+});
+
+/**
+ * The business details page of the panel, on a desktop and a phone, for the
+ * before and after of changes to it.
+ *
+ *   NOBAT_VISUAL_DIR=/tmp/shots npm run test:e2e -- e2e/visual.spec.ts --grep @panel
+ */
+test.describe('business details @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+
+    for (const { device, width, height } of viewports) {
+        test(`on a ${device}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto('/login');
+            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+            await page.waitForURL(/\/dashboard/);
+
+            await page.goto('/business-profile');
+            await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
+            await capture(page, `business-profile-${device}`);
         });
     }
 });

@@ -46,7 +46,7 @@ class SeoController extends Controller
 
     public function sitemap(): Response
     {
-        $businesses = Cache::remember('nobat.sitemap', now()->addMinutes(30), function () {
+        $businesses = Cache::remember(Business::SITEMAP_CACHE_KEY, now()->addMinutes(30), function () {
             return Business::query()
                 ->active()
                 ->orderBy('id')

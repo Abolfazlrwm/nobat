@@ -58,5 +58,7 @@ return [
         'weekday' => 'يوم الأسبوع',
         'is_active' => 'الحالة النشطة',
         'sort_order' => 'ترتيب العرض',
+        'address' => 'العنوان',
+        'description' => 'النبذة',
     ],
 ];

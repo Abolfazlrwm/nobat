@@ -72,6 +72,7 @@
     "business_categories.services": "خدمات",
     "business_categories.other": "دیگر",
     "business.category_set": "دستهٔ کسب‌وکار به‌روز شد.",
+    "validation.iranian_phone": "شماره‌ی تماس باید یک شماره‌ی ثابت یا موبایل ۱۱ رقمی باشد، مثل ۰۲۱۸۸۷۷۶۶۵۵.",
     "review.code_not_found": "نوبتی با این کد پیگیری در این کسب‌وکار پیدا نشد.",
     "review.not_completed": "فقط پس از انجام‌شدن نوبت می‌توانید امتیاز ثبت کنید.",
     "review.duplicate": "برای این نوبت قبلاً امتیاز ثبت شده است.",
