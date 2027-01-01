@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\User;
 use App\Models\WebhookEndpoint;
 use App\Services\Payment\PaymentManager;
 use App\Services\Sms\SmsManager;
@@ -114,6 +115,18 @@ class Doctor extends Command
         $rows[] = ['webhooks', $blocked === [] ? 'ok' : 'WARN', $blocked === []
             ? 'every active endpoint passes the destination policy'
             : 'blocked by destination policy: '.implode(', ', $blocked)];
+
+        // Only a super admin activates hidden businesses and sets directory
+        // categories, and a production install starts without one. A WARN:
+        // customers can still book.
+        $admins = $database
+            ? User::query()->whereHas('roles', fn ($query) => $query->where('name', User::ROLE_SUPER_ADMIN))->count()
+            : 0;
+        $rows[] = ['super admin', $admins > 0 ? 'ok' : 'WARN', match (true) {
+            ! $database => 'skipped, no database',
+            $admins > 0 => "{$admins} account(s)",
+            default => 'none yet; run php artisan nobat:admin:create',
+        }];
 
         $keyOk = filled((string) config('app.key'));
         $rows[] = ['APP_KEY', $keyOk ? 'ok' : 'FAIL', $keyOk ? 'set' : 'missing — sessions and signed URLs cannot work'];

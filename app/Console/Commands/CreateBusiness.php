@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\InteractsWithOperator;
 use App\Models\Business;
 use App\Models\User;
 use App\Models\WorkingHour;
@@ -13,8 +14,6 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
-use function Laravel\Prompts\text;
-
 /**
  * Onboards a business in one step: the business, its manager's account and
  * a default week of working hours. Businesses cannot sign up by themselves
@@ -22,6 +21,8 @@ use function Laravel\Prompts\text;
  */
 class CreateBusiness extends Command
 {
+    use InteractsWithOperator;
+
     protected $signature = 'nobat:business:create
         {name? : Business name, as customers will see it}
         {--slug= : Booking address /b/<slug>: lowercase Latin letters, digits and hyphens}
@@ -53,15 +54,7 @@ class CreateBusiness extends Command
 
     public function handle(): int
     {
-        // Prompts, validation messages and the report all speak English.
-        $locale = app()->getLocale();
-        app()->setLocale('en');
-
-        try {
-            return $this->onboard();
-        } finally {
-            app()->setLocale($locale);
-        }
+        return $this->inEnglish(fn (): int => $this->onboard());
     }
 
     private function onboard(): int
@@ -92,7 +85,7 @@ class CreateBusiness extends Command
             return self::FAILURE;
         }
 
-        $password = $owner === null ? Str::password(16, symbols: false) : null;
+        $password = $owner === null ? $this->oneTimePassword() : null;
         $withHours = ! (bool) $this->option('without-hours');
 
         /** @var Business $business */
@@ -177,25 +170,6 @@ class CreateBusiness extends Command
             'owner_name' => ['required', 'string', 'max:255'],
             'owner_email' => ['required', 'string', 'email', 'max:255'],
         ];
-    }
-
-    /**
-     * The trimmed value of an option, or null when it was not given.
-     */
-    private function filled(string $option): ?string
-    {
-        $value = $this->option($option);
-
-        return is_string($value) && trim($value) !== '' ? trim($value) : null;
-    }
-
-    private function orAsk(?string $value, string $label, string $default = '', string $hint = ''): string
-    {
-        if ($value !== null || ! $this->input->isInteractive()) {
-            return $value ?? '';
-        }
-
-        return trim(text(label: $label, default: $default, required: true, hint: $hint));
     }
 
     private function report(Business $business, ?string $password, bool $withHours): void
