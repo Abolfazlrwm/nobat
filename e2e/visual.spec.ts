@@ -253,6 +253,12 @@ test.describe('landing page end @landing', () => {
             mkdirSync(dir!, { recursive: true });
             await page.evaluate(() => document.fonts.ready);
             await page.screenshot({
+                path: join(dir!, `landing-full-${device}${landingVariant}.png`),
+                fullPage: true,
+                animations: 'disabled',
+                caret: 'hide',
+            });
+            await page.screenshot({
                 path: join(dir!, `landing-end-${device}${landingVariant}.png`),
                 fullPage: true,
                 clip: { x: 0, y: top, width, height: pageHeight - top },
