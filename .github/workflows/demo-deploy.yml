@@ -4,6 +4,11 @@ on:
     push:
         tags: ['v*']
     workflow_dispatch:
+        inputs:
+            sync_contacts:
+                description: Apply both public contact variables to Render before deploying main
+                type: boolean
+                default: false
 
 permissions:
     contents: read
@@ -15,6 +20,25 @@ jobs:
         outputs:
             live: ${{ steps.render.outputs.live }}
         steps:
+            - name: Apply public contacts to the Render demo
+              if: inputs.sync_contacts
+              env:
+                  RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+                  SVC: srv-dbm9l05g1s2s73ch4n10
+                  NOBAT_CONTACT_URL: ${{ vars.NOBAT_CONTACT_URL }}
+                  NOBAT_CONTACT_EMAIL: ${{ vars.NOBAT_CONTACT_EMAIL }}
+              run: |
+                  set -euo pipefail
+                  [[ "$GITHUB_REF" == refs/heads/main && -n "$RENDER_API_KEY" ]]
+                  [[ "$NOBAT_CONTACT_URL" =~ ^https://t\.me/[A-Za-z0-9_]+$ ]]
+                  [[ "$NOBAT_CONTACT_EMAIL" =~ ^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+$ ]]
+                  for key in NOBAT_CONTACT_URL NOBAT_CONTACT_EMAIL; do
+                      jq -nc --arg value "${!key}" '{value: $value}' | \
+                          curl -fsS -o /dev/null -X PUT \
+                              -H "Authorization: Bearer $RENDER_API_KEY" \
+                              -H 'Content-Type: application/json' --data-binary @- \
+                              "https://api.render.com/v1/services/$SVC/env-vars/$key"
+                  done
             - name: Trigger deploy and wait until it goes live
               id: render
               env:
@@ -36,7 +60,7 @@ jobs:
                   HTTP=$(curl -s -o /tmp/dep.json -w "%{http_code}" -X POST \
                       -H "Authorization: Bearer $RENDER_API_KEY" \
                       "https://api.render.com/v1/services/$SVC/deploys" -d '{}')
-                  [ "$HTTP" = "201" ] || { cat /tmp/dep.json; exit 1; }
+                  [ "$HTTP" = "201" ] || { echo "Render deploy returned HTTP $HTTP"; exit 1; }
                   DEPID=$(python3 -c "import json;print(json.load(open('/tmp/dep.json'))['id'])")
                   echo "Deploy $DEPID triggered"
                   # Free-tier builds queue behind other jobs — give the deploy
@@ -71,3 +95,7 @@ jobs:
             - run: npm ci --no-audit --no-fund
             - run: npx playwright install --with-deps chromium
             - run: node scripts/verify-demo.mjs
+              env:
+                  EXPECT_CONTACTS: ${{ inputs.sync_contacts }}
+                  NOBAT_CONTACT_URL: ${{ vars.NOBAT_CONTACT_URL }}
+                  NOBAT_CONTACT_EMAIL: ${{ vars.NOBAT_CONTACT_EMAIL }}

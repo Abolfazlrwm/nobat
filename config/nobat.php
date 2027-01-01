@@ -169,5 +169,6 @@ return [
     */
 
     'contact_url' => env('NOBAT_CONTACT_URL'),
+    'contact_email' => env('NOBAT_CONTACT_EMAIL'),
 
 ];

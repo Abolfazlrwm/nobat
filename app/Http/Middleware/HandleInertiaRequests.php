@@ -41,6 +41,7 @@ class HandleInertiaRequests extends Middleware
             'version' => config('app.version'),
             'demo' => (bool) config('nobat.demo'),
             'contactUrl' => fn () => ContactLink::fromConfig(),
+            'contactEmail' => fn () => ContactLink::emailFromConfig(),
             'locale' => fn () => app()->getLocale(),
             'auth' => [
                 'user' => $request->user() ? array_merge($request->user()->only('id', 'name', 'email'), [

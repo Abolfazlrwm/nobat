@@ -60,3 +60,29 @@ it('never hands an unsafe or malformed link to the landing page', function (stri
 it('trims the whitespace around a valid link', function () {
     expect(ContactLink::normalize("  https://example.com/contact \n"))->toBe('https://example.com/contact');
 });
+
+it('shares a public email with or without a primary link', function (?string $url) {
+    config(['nobat.contact_url' => $url, 'nobat.contact_email' => '  demo+owner@example.com  ']);
+
+    $this->get(route('home'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('contactUrl', $url)
+            ->where('contactEmail', 'demo+owner@example.com'));
+})->with([null, 'https://t.me/nobat_example']);
+
+it('ignores invalid mailboxes without disabling the primary link', function (?string $email) {
+    config(['nobat.contact_url' => 'https://example.com', 'nobat.contact_email' => $email]);
+
+    $this->get(route('home'))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('contactUrl', 'https://example.com')
+            ->where('contactEmail', null));
+})->with([
+    null,
+    '',
+    'not-an-address',
+    'mailto:hello@example.com',
+    'user?bcc=other@example.com',
+    'user%0D%0A@example.com',
+    "user@example.com\r\nBcc:other@example.com",
+]);

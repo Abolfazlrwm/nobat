@@ -27,6 +27,7 @@ export interface SharedData {
     version: string;
     demo: boolean;
     contactUrl: string | null;
+    contactEmail: string | null;
     locale: 'fa' | 'en' | 'ar';
     auth: Auth;
     flash: FlashData;
