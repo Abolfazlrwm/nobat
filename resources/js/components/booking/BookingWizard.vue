@@ -10,7 +10,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useLocale } from '@/composables/useLocale';
 import { bookingMobile } from '@/lib/bookingMobile';
 import { toDateString } from '@/lib/persian';
-import { cn } from '@/lib/utils';
 import { BusinessWithServices, ServiceItem, SlotItem } from '@/types';
 import { router } from '@inertiajs/vue3';
 import { Calendar, Check, CheckCircle2, Clock, CalendarSearch, Hourglass, Loader2, Tag, UserRound, X } from 'lucide-vue-next';
@@ -738,14 +737,13 @@ function submit(): void {
                         <Textarea id="notes" v-model="form.notes" rows="3" />
                         <p v-if="formErrors.notes" class="text-sm text-destructive">{{ formErrors.notes }}</p>
                     </div>
-
                 </div>
             </Transition>
 
             <div class="booking-actions mt-6 border-t bg-card pt-3">
                 <div v-if="selectedService" class="mb-3 flex items-center justify-between gap-3 text-sm">
                     <div class="min-w-0">
-                        <p class="truncate font-semibold"><bdi>{{ selectedService.name }}</bdi></p>
+                        <bdi class="block truncate font-semibold">{{ selectedService.name }}</bdi>
                         <p v-if="selectedSlot" class="mt-1 text-xs text-muted-foreground tabular-nums">
                             <bdi>{{ dateTime(selectedSlot.starts_at) }}</bdi>
                         </p>

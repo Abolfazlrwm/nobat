@@ -69,12 +69,16 @@ jobs:
 
       - name: Code style (Prettier)
         run: |
-          npm run format:check || {
-            for file in resources/js/components/booking/BookingWizard.vue resources/js/components/DatePicker.vue resources/js/components/booking/__tests__/BookingWizard.test.ts; do
-              node_modules/.bin/prettier "$file" | diff -u "$file" - || true
-            done
-            exit 1
-          }
+          node_modules/.bin/prettier --write resources/js/components/booking/BookingWizard.vue resources/js/components/DatePicker.vue resources/js/components/booking/__tests__/BookingWizard.test.ts
+          npm run format:check
+          git diff -- resources/js > "$RUNNER_TEMP/mobile-format.patch"
+
+      - name: Collect formatting suggestions for this PR
+        uses: actions/upload-artifact@v7
+        with:
+          name: mobile-format
+          path: ${{ runner.temp }}/mobile-format.patch
+          retention-days: 1
 
       - name: Type check (vue-tsc)
         run: npm run typecheck
@@ -100,6 +104,9 @@ jobs:
           path: public/build/
           retention-days: 14
           if-no-files-found: error
+
+      - name: Require checked-in formatting
+        run: git diff --exit-code -- resources/js
 
       - name: Unit tests (Vitest)
         run: npm run test:unit

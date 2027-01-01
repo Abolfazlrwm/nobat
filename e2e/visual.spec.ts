@@ -163,6 +163,8 @@ async function pickFirstAvailable(page: Page, labels: WizardLabels): Promise<voi
  */
 async function capturePhone(page: Page, name: string, step: string): Promise<void> {
     const card = page.getByRole('region', { name: step, exact: true }).locator('xpath=ancestor::div[contains(@class, "bg-card")][1]');
+    // Keep sticky actions at their natural end when taking a full-card screenshot.
+    await card.evaluate((element) => element.scrollIntoView({ block: 'end', behavior: 'instant' }));
     const box = await card.boundingBox();
     expect(box).not.toBeNull();
     const scrollY = await page.evaluate(() => window.scrollY);
