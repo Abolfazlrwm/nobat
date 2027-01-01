@@ -112,3 +112,22 @@ test('a late response from a previous day does not replace the selected day’s 
     await expect(page.getByRole('button', { name: '۰۹:۰۰' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: '۱۳:۰۰' })).toBeVisible();
 });
+
+test('mobile actions stay visible while browsing slots and restore a valid choice', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openTimeStep(page);
+    await page.getByRole('button', { name: 'پیدا کردن اولین وقت آزاد' }).click();
+    const selected = page.getByRole('button', { pressed: true, name: /^[۰-۹]{2}:[۰-۹]{2}$/ });
+    await expect(selected).toBeVisible();
+    const time = await selected.innerText();
+    const next = page.getByRole('button', { name: 'بعدی', exact: true });
+    await selected.evaluate((item) => item.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(next).toBeInViewport({ ratio: 1 });
+    await next.click();
+    await page.getByRole('button', { name: 'قبلی', exact: true }).click();
+    await expect(selected).toHaveText(time);
+    await expect(next).toBeEnabled();
+    await page.setViewportSize({ width: 320, height: 640 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

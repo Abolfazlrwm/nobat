@@ -189,6 +189,9 @@ test.describe('readme screenshots @readme', () => {
             await page.goto('/b/pars-clinic');
             await pickFirstAvailable(page, persian);
             await capturePhone(page, 'readme-booking-fa', persian.step);
+            const chosen = page.getByRole('button', { pressed: true, name: persian.slot });
+            await chosen.evaluate((item) => item.scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await captureViewport(page, 'mobile-slots-fa');
         });
 
         test('booking in English', async ({ page }) => {

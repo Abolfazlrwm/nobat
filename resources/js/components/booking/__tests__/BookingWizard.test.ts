@@ -78,6 +78,50 @@ async function startQuote() {
     await flushPromises();
 }
 
+describe('mobile time selection', () => {
+    it('revalidates the chosen time before restoring it and keeps the typed details', async () => {
+        await openDetails();
+        request.mockResolvedValueOnce(Response.json(available));
+        await button('wizard.prev').trigger('click');
+        await flushPromises();
+        expect(button('09:15').attributes('aria-pressed')).toBe('true');
+        await button('wizard.next').trigger('click');
+        expect(wrapper.get<HTMLInputElement>('#customer_name').element.value).toBe('Guest');
+    });
+
+    it('never substitutes another time when the old slot disappears', async () => {
+        await openDetails();
+        const other = { ...available.slots[0], label: '10:00', starts_at: '2030-07-05T10:00:00' };
+        request.mockResolvedValueOnce(Response.json({ ...available, slots: [other] }));
+        await button('wizard.prev').trigger('click');
+        await flushPromises();
+        expect(wrapper.text()).toContain('wizard.slotChanged');
+        expect(button('wizard.next').attributes('disabled')).toBeDefined();
+        await button('10:00').trigger('click');
+        expect(wrapper.text()).not.toContain('wizard.slotChanged');
+        expect(button('wizard.next').attributes('disabled')).toBeUndefined();
+    });
+
+    it('groups local times at noon and 18:00 without dropping any slots', async () => {
+        const slots = ['11:45', '12:00', '17:45', '18:00'].map((label) => ({
+            ...available.slots[0],
+            label,
+            starts_at: `${available.date}T${label}:00`,
+        }));
+        await chooseService();
+        request.mockResolvedValueOnce(Response.json({ ...available, slots }));
+        await wrapper.get('#day').trigger('click');
+        await flushPromises();
+        const group = (name: string) => {
+            const buttons = wrapper.get(`[aria-label="wizard.${name}"]`).findAll('button');
+            return buttons.map((el) => el.text());
+        };
+        expect(group('morning')).toEqual(['11:45']);
+        expect(group('afternoon')).toEqual(['12:00', '17:45']);
+        expect(group('evening')).toEqual(['18:00']);
+    });
+});
+
 describe('booking details', () => {
     it('ignores the tour query outside demo mode', () => {
         expect(wrapper.find('#tour').exists()).toBe(false);
