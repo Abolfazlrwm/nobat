@@ -76,6 +76,25 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
+      # The Render demo image has no Node: it serves the committed public/build.
+      # Warn when that bundle is stale, and hand over the fresh one so a release
+      # can commit it without building locally.
+      - name: Compare the committed demo bundle with this build
+        run: |
+          if git diff --quiet HEAD -- public/build && [ -z "$(git ls-files --others --exclude-standard public/build)" ]; then
+            echo "The committed demo bundle matches this build."
+          else
+            echo "::warning title=Stale demo bundle::public/build differs from a fresh build. Before a release, commit the demo-build artifact of this run."
+          fi
+
+      - name: Upload the demo bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: demo-build
+          path: public/build/
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Unit tests (Vitest)
         run: npm run test:unit
 

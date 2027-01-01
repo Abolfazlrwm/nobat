@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.50.0] - 2027-01-01
+
+Nobat is ready for its first real business. The operator can set one up in minutes, the owner keeps its details current, and payments and SMS behave correctly with real accounts.
+
+### Added
+
+- Setting up a business takes one command on the server: `php artisan nobat:business:create` creates the business, its manager's account with a one-time password and a default week of opening hours. `php artisan nobat:admin:create` creates the platform's super admin.
+- Business owners edit their business name, phone, address and description themselves on the new Business details page, where they can also copy the booking link and print its QR code.
+- The front page can invite business owners to get in touch: set `NOBAT_CONTACT_URL` to a web page, an e-mail address or a phone number. The footer's business sign-up link then goes there too.
+- A short guide for business owners (`docs/OWNER-GUIDE.md`, in Persian).
+- The demo can run on Vercel's container runtime (`Dockerfile.vercel`).
+
+### Changed
+
+- Booking in English or Arabic uses the Gregorian calendar everywhere, and the booking summary keeps the service name and the price apart.
+- A real installation no longer shows the demo accounts on its front page.
+- `php artisan nobat:doctor` also warns when no super admin exists and when several businesses take live payments into one ZarinPal account.
+- Real online payments need one installation per business, because ZarinPal accepts a merchant only on its own registered domain. `docs/OPERATIONS.md` explains the setup.
+
+### Fixed
+
+- A customer who paid after the payment window closed is no longer told the money was returned when the gateway could not return it. They are told the business will return it.
+- Customers' phone numbers no longer appear in full in the logs, and SMS gateway keys and message texts can no longer leak through gateway error messages.
+- Dependencies were updated, including security fixes in mpdf, Guzzle, minimatch, glob and ws.
+
+### Verification
+
+- New tests prove, route by route, that one business can never read or change another business's data.
+- No database changes: upgrading needs no migration.
+
 ## [1.49.1] - 2026-12-16
 
 ### Fixed
