@@ -3,7 +3,9 @@
 namespace App\Services\Sms;
 
 use App\Services\Sms\Contracts\SmsDriver;
+use App\Support\Phone;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -20,6 +22,11 @@ use RuntimeException;
  * Activate with NOBAT_SMS_DRIVER=kavenegar. Transient HTTP failures are
  * retried twice; a rejected or unconfigured gateway fails loudly so the
  * queued job can retry with its own backoff schedule.
+ *
+ * Kavenegar puts the API key in the URL path. The recipient and the text
+ * therefore travel in a POST body, never in the URL, and no error leaves
+ * this class without going through GatewayError: not the key, not the full
+ * number, not a URL.
  */
 class KavenegarSmsDriver implements SmsDriver
 {
@@ -40,31 +47,35 @@ class KavenegarSmsDriver implements SmsDriver
         ]);
 
         try {
-            $response = Http::timeout(10)
+            $response = Http::asForm()
+                ->timeout(10)
                 ->retry(2, 500, throw: false)
-                ->get(sprintf(self::ENDPOINT, $key), $payload)
-                ->throw()
-                ->json();
+                ->post(sprintf(self::ENDPOINT, $key), $payload);
         } catch (ConnectionException $exception) {
-            throw new RuntimeException(
-                'Kavenegar gateway is unreachable: '.$exception->getMessage(),
-                previous: $exception,
-            );
+            // Not chained as the previous exception: its message holds the URL.
+            throw new RuntimeException('Kavenegar gateway is unreachable: '.GatewayError::clean($exception->getMessage(), [$key], [$phone]));
         }
 
-        $status = (int) ($response['return']['status'] ?? 0);
+        $status = (int) $response->json('return.status', 0);
 
-        if ($status !== 200) {
+        if ($response->failed() || $status !== 200) {
             throw new RuntimeException(sprintf(
                 'Kavenegar rejected the message (status %s): %s',
-                $status !== 0 ? (string) $status : 'unknown',
-                $response['return']['message'] ?? 'no details returned',
+                $status !== 0 ? (string) $status : 'HTTP '.$response->status(),
+                GatewayError::clean($this->reason($response), [$key], [$phone]),
             ));
         }
 
         Log::info('SMS dispatched via Kavenegar', [
-            'to' => $phone,
-            'message_id' => $response['entries'][0]['messageid'] ?? null,
+            'to' => Phone::mask($phone),
+            'message_id' => $response->json('entries.0.messageid'),
         ]);
+    }
+
+    private function reason(Response $response): string
+    {
+        $reason = $response->json('return.message');
+
+        return is_string($reason) && $reason !== '' ? $reason : 'no details returned';
     }
 }

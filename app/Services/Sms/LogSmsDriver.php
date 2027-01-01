@@ -3,6 +3,7 @@
 namespace App\Services\Sms;
 
 use App\Services\Sms\Contracts\SmsDriver;
+use App\Support\Phone;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -15,10 +16,6 @@ class LogSmsDriver implements SmsDriver
     {
         // Keep the number usable for debugging without shipping the full
         // address into log aggregators: 0912****345.
-        $masked = strlen($phone) > 7
-            ? substr($phone, 0, 4).'****'.substr($phone, -3)
-            : $phone;
-
-        Log::info('SMS sent', ['to' => $masked, 'message' => $message]);
+        Log::info('SMS sent', ['to' => Phone::mask($phone), 'message' => $message]);
     }
 }

@@ -35,6 +35,16 @@ class Phone
     }
 
     /**
+     * Enough of a number to tell log lines apart, never the whole number:
+     * 0912****567. Anything too short to keep a head and a tail is masked
+     * completely.
+     */
+    public static function mask(string $phone): string
+    {
+        return strlen($phone) > 7 ? substr($phone, 0, 4).'****'.substr($phone, -3) : '****';
+    }
+
+    /**
      * An Iranian mobile number in canonical local form: 09XXXXXXXXX.
      */
     public static function isMobile(string $phone): bool

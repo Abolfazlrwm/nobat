@@ -3,6 +3,7 @@
 namespace App\Services\Sms;
 
 use App\Services\Sms\Contracts\SmsDriver;
+use App\Support\Phone;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
@@ -22,6 +23,8 @@ use Throwable;
  * domestic (+98/09…) rides Kavenegar, everything else rides Twilio.
  * Transient HTTP failures are retried twice; a rejected or unconfigured
  * gateway fails loudly so the queued job can retry with its own backoff.
+ * Logs and errors carry the recipient masked (GatewayError), because Twilio
+ * repeats the number in its own error messages.
  */
 class TwilioSmsDriver implements SmsDriver
 {
@@ -52,29 +55,31 @@ class TwilioSmsDriver implements SmsDriver
                     'Body' => $message,
                 ]);
         } catch (Throwable $exception) {
+            $reason = GatewayError::clean($exception->getMessage(), [$token], [$to, $phone]);
+
             Log::error('Twilio sms transport failed', [
-                'to' => $to,
-                'message' => $exception->getMessage(),
+                'to' => Phone::mask($to),
+                'message' => $reason,
             ]);
 
-            throw new RuntimeException('Twilio send failed: '.$exception->getMessage(), previous: $exception);
+            // Not chained as the previous exception: its message holds the raw text.
+            throw new RuntimeException('Twilio send failed: '.$reason);
         }
 
         if (! $response->successful()) {
+            $reason = GatewayError::clean((string) ($response->json('message') ?? 'no details returned'), [$token], [$to, $phone]);
+
             Log::error('Twilio sms rejected', [
-                'to' => $to,
+                'to' => Phone::mask($to),
                 'status' => $response->status(),
-                'message' => $response->json('message') ?? $response->body(),
+                'message' => $reason,
             ]);
 
-            throw new RuntimeException(
-                'Twilio rejected the message (HTTP '.$response->status().'): '
-                .($response->json('message') ?? 'no details returned')
-            );
+            throw new RuntimeException('Twilio rejected the message (HTTP '.$response->status().'): '.$reason);
         }
 
         Log::info('SMS dispatched via Twilio', [
-            'to' => $to,
+            'to' => Phone::mask($to),
             'message_id' => $response->json('sid'),
         ]);
     }

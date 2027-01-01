@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use App\Models\WebhookEndpoint;
 use App\Support\Network\HostResolver;
 use Illuminate\Support\Facades\Cache;
@@ -37,5 +38,20 @@ it('warns about active webhook endpoints the destination policy would block', fu
 
     $this->artisan('nobat:doctor')
         ->expectsOutputToContain("#{$legacy[0]->id} (not_https), #{$legacy[1]->id} (blocked_address)")
+        ->assertSuccessful();
+});
+
+it('warns while no super admin exists to activate businesses', function () {
+    $this->artisan('nobat:doctor')
+        ->expectsOutputToContain('none yet; run php artisan nobat:admin:create')
+        ->assertSuccessful();
+});
+
+it('reports the super admins once there is one', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole(User::ROLE_SUPER_ADMIN);
+
+    $this->artisan('nobat:doctor')
+        ->expectsOutputToContain('1 account(s)')
         ->assertSuccessful();
 });
