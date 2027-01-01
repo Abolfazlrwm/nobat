@@ -316,12 +316,15 @@ test.describe('optional tour @landing', () => {
                 await expect(service).toBeVisible();
                 await expect(page.locator('#tour')).toHaveCount(guided ? 1 : 0);
                 await page.evaluate(() => document.fonts.ready);
-                await service.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+                await page.waitForLoadState('networkidle');
+                await service.evaluate((button) => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
                 await captureViewport(page, `tour-customer-${device}-${variant}`);
             }
             await page.goto('/');
             await page.getByRole('button', { name: 'شروع راهنمای مدیر' }).click();
             await expect(page.locator('#tour')).toBeVisible();
+            await page.waitForLoadState('networkidle');
+            await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
             await captureViewport(page, `tour-manager-${device}-after`);
             await page.goto('/calendar');
             await expect(page.getByRole('heading', { level: 1, name: 'تقویم نوبت‌ها' })).toBeVisible();
