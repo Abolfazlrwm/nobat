@@ -4,7 +4,10 @@ import { router } from '@inertiajs/vue3';
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@inertiajs/vue3', () => ({ router: { post: vi.fn() } }));
+vi.mock('@inertiajs/vue3', () => ({
+    router: { post: vi.fn() },
+    usePage: () => ({ url: '/b/pars-clinic?tour=customer', props: { demo: false } }),
+}));
 vi.mock('@/composables/useLocale', () => ({
     useLocale: () => ({ t: (key: string) => key, num: String, price: String, dateTime: String }),
 }));
@@ -76,6 +79,10 @@ async function startQuote() {
 }
 
 describe('booking details', () => {
+    it('ignores the tour query outside demo mode', () => {
+        expect(wrapper.find('#tour').exists()).toBe(false);
+    });
+
     it('uses one canonical number for a quote and the booking, without rewriting the input', async () => {
         await openDetails();
         request.mockResolvedValueOnce(Response.json(quote));
