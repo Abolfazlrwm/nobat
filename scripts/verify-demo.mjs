@@ -25,6 +25,15 @@ try {
     if (expected) assert.equal(`v${version}`, expected);
 
     const page = await context.newPage();
+    if (process.env.EXPECT_CONTACTS === 'true') {
+        await page.goto('/', { waitUntil: 'commit', timeout: 60_000 });
+        const telegram = page.getByRole('link', { name: 'پیام در تلگرام' });
+        const email = page.getByRole('link', { name: 'ارسال ایمیل' });
+        await expect(telegram).toBeVisible({ timeout: 60_000 });
+        await expect(email).toBeVisible();
+        await expect(telegram).toHaveAttribute('href', process.env.NOBAT_CONTACT_URL);
+        await expect(email).toHaveAttribute('href', `mailto:${process.env.NOBAT_CONTACT_EMAIL}`);
+    }
     await page.goto('/b/pars-clinic', { waitUntil: 'commit', timeout: 60_000 });
     await expect(page.getByRole('heading', { name: 'کلینیک سلامت پارس' })).toBeVisible({ timeout: 60_000 });
     const entry = manifest['resources/js/app.ts'];

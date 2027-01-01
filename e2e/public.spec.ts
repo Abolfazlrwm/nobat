@@ -27,16 +27,18 @@ test.describe('public pages', () => {
     test('the landing gives business owners a way to get in touch', async ({ page }) => {
         await page.goto('/');
 
-        // .env.e2e sets NOBAT_CONTACT_URL to an example address.
-        const contact = page.getByRole('link', { name: 'تماس برای راه‌اندازی' });
-        await expect(contact).toHaveAttribute('href', 'mailto:hello@example.com');
-        await expect(contact).not.toHaveAttribute('target', '_blank');
+        const owner = page.getByRole('region', { name: 'برای کسب‌وکارت صفحه‌ی رزرو بساز' });
+        const telegram = owner.getByRole('link', { name: 'پیام در تلگرام' });
+        await expect(telegram).toHaveAttribute('href', 'https://t.me/nobat_example');
+        await expect(telegram).toHaveAttribute('target', '_blank');
+        await expect(telegram).toHaveAttribute('rel', 'noopener');
 
-        // The footer's business sign-up link leads to the same place, not to a plain account.
-        await expect(page.getByRole('contentinfo').getByRole('link', { name: 'ثبت‌نام کسب‌وکار' })).toHaveAttribute(
-            'href',
-            'mailto:hello@example.com',
-        );
+        const email = owner.getByRole('link', { name: 'ارسال ایمیل' });
+        await expect(email).toHaveAttribute('href', 'mailto:hello@example.com');
+        await expect(email).not.toHaveAttribute('target', '_blank');
+
+        const footer = page.getByRole('contentinfo');
+        await expect(footer.getByRole('link', { name: 'ثبت‌نام کسب‌وکار' })).toHaveAttribute('href', 'https://t.me/nobat_example');
     });
 
     test('a seeded business page shows the clinic and its staff', async ({ page }) => {

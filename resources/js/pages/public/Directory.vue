@@ -21,10 +21,12 @@ import {
     Copy,
     Github,
     Languages,
+    Mail,
     MapPin,
     MessageSquareText,
     Phone,
     Search,
+    Send,
     Star,
     Users,
     X,
@@ -161,6 +163,8 @@ const forwardIcon = computed(() => (isEn.value ? ArrowRight : ArrowLeft));
 const dashboardCta = computed(() => (page.props.demo ? t('landing.ctaDashboard') : t('landing.ctaSignIn')));
 
 const contactLink = useContactLink();
+const isTelegram = computed(() => /^https:\/\/t\.me\//i.test(contactLink.value?.href ?? ''));
+const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
 </script>
 
 <template>
@@ -424,19 +428,36 @@ const contactLink = useContactLink();
             </div>
         </section>
 
-        <!-- for business owners: shown only when the operator set NOBAT_CONTACT_URL -->
-        <section v-if="contactLink" class="mx-auto max-w-6xl px-4 pb-20">
-            <div v-reveal class="flex flex-col gap-6 rounded-2xl border bg-primary/5 p-6 md:flex-row md:items-center md:justify-between md:p-10">
+        <section v-if="contactLink" aria-labelledby="owner-title" class="mx-auto max-w-6xl px-4 pb-20">
+            <div v-reveal class="flex flex-col gap-6 rounded-2xl border bg-primary/5 p-6 lg:flex-row lg:items-center lg:justify-between lg:p-10">
                 <div class="max-w-xl">
-                    <h2 class="text-2xl font-bold tracking-tight text-balance md:text-3xl">{{ t('landing.ownerTitle') }}</h2>
+                    <h2 id="owner-title" class="text-2xl font-bold tracking-tight text-balance md:text-3xl">{{ t('landing.ownerTitle') }}</h2>
                     <p class="mt-3 leading-8 text-muted-foreground">{{ t('landing.ownerText') }}</p>
                 </div>
-                <Button as-child size="lg" class="press w-full shrink-0 gap-2 md:w-auto">
-                    <a v-bind="contactLink">
-                        {{ t('landing.ownerCta') }}
-                        <component :is="forwardIcon" class="h-4 w-4" />
-                    </a>
-                </Button>
+                <div class="flex shrink-0 flex-col gap-3 sm:flex-row">
+                    <Button as-child class="press h-12 px-5">
+                        <a v-bind="contactLink">
+                            <template v-if="isTelegram">
+                                <Send aria-hidden="true" />
+                                {{ t('landing.ownerTelegram') }}
+                            </template>
+                            <template v-else-if="isEmail">
+                                <Mail aria-hidden="true" />
+                                {{ t('landing.ownerEmail') }}
+                            </template>
+                            <template v-else>
+                                {{ t('landing.ownerCta') }}
+                                <component :is="forwardIcon" aria-hidden="true" />
+                            </template>
+                        </a>
+                    </Button>
+                    <Button v-if="page.props.contactEmail && !isEmail" as-child variant="outline" class="press h-12 px-5">
+                        <a :href="`mailto:${page.props.contactEmail}`">
+                            <Mail aria-hidden="true" />
+                            {{ t('landing.ownerEmail') }}
+                        </a>
+                    </Button>
+                </div>
             </div>
         </section>
     </PublicLayout>

@@ -17,6 +17,19 @@ class ContactLink
         return is_string($value) ? self::normalize($value) : null;
     }
 
+    /** A single public mailbox, never a mailto URI with headers. */
+    public static function emailFromConfig(): ?string
+    {
+        $value = config('nobat.contact_email');
+        $email = is_string($value) ? trim($value) : '';
+
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strpbrk($email, '%?#"') !== false) {
+            return null;
+        }
+
+        return $email;
+    }
+
     /**
      * Accepts an https:// page, a mailto: address or a tel: number and
      * returns it trimmed. The value ends up in an href on a public page,
