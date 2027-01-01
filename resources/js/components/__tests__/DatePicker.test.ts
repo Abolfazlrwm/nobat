@@ -1,16 +1,24 @@
 // @vitest-environment happy-dom
-import JalaliDatePicker from '@/components/JalaliDatePicker.vue';
+import DatePicker from '@/components/DatePicker.vue';
 import { parseLocal, toDateString, toGregorian, toJalaali } from '@/lib/persian';
 import type { VueWrapper } from '@vue/test-utils';
 import { mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The component pulls the locale from vue-i18n; stub it so the grid renders
-// deterministically in RTL (fa) mode.
+// deterministically. Persian (RTL, Jalali) unless a test switches it.
+const language = vi.hoisted(() => ({
+    isFa: { value: true },
+    isEn: { value: false },
+    isAr: { value: false },
+}));
+
 vi.mock('@/composables/useLocale', () => ({
     useLocale: () => ({
         t: (key: string) => key,
-        isEn: { value: false },
+        isFa: language.isFa,
+        isEn: language.isEn,
+        isAr: language.isAr,
         num: (value: string | number) => String(value),
     }),
 }));
@@ -28,7 +36,7 @@ const DAY = iso(1400, 10, 15); // Dey 1400 — a fixed 30-day month
 // and is torn down again after the test.
 let wrapper: VueWrapper<any> | null = null;
 const mountPicker = (props: Record<string, unknown> = {}) => {
-    wrapper = mount(JalaliDatePicker, { props: { modelValue: DAY, ...props }, attachTo: document.body });
+    wrapper = mount(DatePicker, { props: { modelValue: DAY, ...props }, attachTo: document.body });
 
     return wrapper;
 };
@@ -60,7 +68,7 @@ async function press(wrapper: VueWrapper<any>, fromIso: string, key: string, opt
     await new Promise((resolve) => setTimeout(resolve, 0)); // let nextTick focus run
 }
 
-describe('JalaliDatePicker keyboard grid', () => {
+describe('DatePicker keyboard grid (Persian, Jalali)', () => {
     it('renders one button per day of the Jalali month with the selection marked', () => {
         const wrapper = mountPicker();
 
@@ -221,5 +229,75 @@ describe('JalaliDatePicker keyboard grid', () => {
         const titled = wrapper.findAll('span[title^="calendar.weekdaysLong."]');
         expect(titled).toHaveLength(7);
         expect(titled[5].attributes('title')).toBe('calendar.weekdaysLong.5'); // پنجشنبه
+    });
+});
+
+describe('DatePicker in English and Arabic (Gregorian)', () => {
+    beforeEach(() => {
+        language.isFa.value = false;
+        language.isEn.value = true;
+    });
+
+    afterEach(() => {
+        language.isFa.value = true;
+        language.isEn.value = false;
+        language.isAr.value = false;
+    });
+
+    const gregorianLabel = (wrapper: VueWrapper<any>) =>
+        wrapper
+            .findAll('div')
+            .find((d) => /^[^\d]+ \d{4}$/.test(d.text().trim()))
+            ?.text() ?? '';
+
+    it('lays out the Gregorian month of the selected date, the calendar its dates are written in', () => {
+        const wrapper = mountPicker({ modelValue: '2027-01-02' });
+
+        expect(dayButtons(wrapper)).toHaveLength(31);
+        expect(gregorianLabel(wrapper)).toBe('January 2027');
+        expect(wrapper.get('button[data-iso="2027-01-02"]').classes()).toContain('bg-primary');
+    });
+
+    it('still starts the week on Saturday, like the business hours', () => {
+        // 1 January 2027 is a Friday: six empty cells precede it.
+        const wrapper = mountPicker({ modelValue: '2027-01-02' });
+        const cells = wrapper.findAll('button[data-iso]');
+
+        expect(cells.slice(0, 6).every((cell) => cell.attributes('data-iso') === '')).toBe(true);
+        expect(cells[6].attributes('data-iso')).toBe('2027-01-01');
+    });
+
+    it('announces the Gregorian date on each day', () => {
+        const wrapper = mountPicker({ modelValue: '2027-01-02' });
+
+        // 2 January 2027 is a Saturday, index 0.
+        expect(wrapper.get('button[data-iso="2027-01-02"]').attributes('aria-label')).toBe('calendar.weekdaysLong.0 2 January 2027');
+    });
+
+    it('moves right to the next day and pages months, clamping onto February', async () => {
+        const wrapper = mountPicker({ modelValue: '2027-01-30' });
+
+        await press(wrapper, '2027-01-30', 'ArrowRight');
+        expect(focusedIso()).toBe('2027-01-31');
+
+        await press(wrapper, '2027-01-31', 'PageDown');
+        expect(focusedIso()).toBe('2027-02-28');
+        expect(gregorianLabel(wrapper)).toBe('February 2027');
+    });
+
+    it('rolls over the year with the arrows', async () => {
+        const wrapper = mountPicker({ modelValue: '2026-12-31' });
+
+        await press(wrapper, '2026-12-31', 'ArrowRight');
+        expect(focusedIso()).toBe('2027-01-01');
+        expect(gregorianLabel(wrapper)).toBe('January 2027');
+    });
+
+    it('names the months in Arabic for Arabic', () => {
+        language.isEn.value = false;
+        language.isAr.value = true;
+        const wrapper = mountPicker({ modelValue: '2027-01-02' });
+
+        expect(wrapper.text()).toContain('يناير 2027');
     });
 });

@@ -23,14 +23,62 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void;
 }>();
 
-const { t, isEn, num } = useLocale();
+const { t, isFa, isEn, isAr, num } = useLocale();
+
+/**
+ * The calendar the grid is laid out in: Jalali in Persian, Gregorian in
+ * English and Arabic, the same calendars their dates are written in
+ * (useLocale().dateShort). The value is a Gregorian ISO date either way,
+ * and the week starts on Saturday in both, like the business hours.
+ */
+interface CalendarSystem {
+    /** Year, month (1-12) and day of a local date. */
+    parts(date: Date): { year: number; month: number; day: number };
+    /** The local date of a year, month (1-12) and day. */
+    date(year: number, month: number, day: number): Date;
+    monthLength(year: number, month: number): number;
+    monthName(month: number): string;
+}
+
+const ENGLISH_MONTH = new Intl.DateTimeFormat('en-GB', { month: 'long' });
+const ARABIC_MONTH = new Intl.DateTimeFormat('ar-u-nu-latn', { month: 'long' });
+
+const jalali: CalendarSystem = {
+    parts: (date) => {
+        const { jy, jm, jd } = toJalaali(date);
+
+        return { year: jy, month: jm, day: jd };
+    },
+    date: (year, month, day) => {
+        const { gy, gm, gd } = toGregorian(year, month, day);
+
+        return new Date(gy, gm - 1, gd);
+    },
+    monthLength: jalaliMonthLength,
+    monthName: (month) => t(`calendar.months.${month - 1}`),
+};
+
+const gregorian: CalendarSystem = {
+    parts: (date) => ({ year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() }),
+    date: (year, month, day) => new Date(year, month - 1, day),
+    monthLength: (year, month) => new Date(year, month, 0).getDate(),
+    monthName: (month) => (isAr.value ? ARABIC_MONTH : ENGLISH_MONTH).format(new Date(2000, month - 1, 1)),
+};
+
+const calendar = computed<CalendarSystem>(() => (isFa.value ? jalali : gregorian));
 
 const today = new Date();
-const todayJ = toJalaali(today);
+const todayParts = computed(() => calendar.value.parts(today));
 
-const viewYear = ref(todayJ.jy);
-const viewMonth = ref(todayJ.jm);
+const viewYear = ref(todayParts.value.year);
+const viewMonth = ref(todayParts.value.month);
 const cursorIso = ref<string | null>(null);
+
+function showMonthOf(date: Date): void {
+    const { year, month } = calendar.value.parts(date);
+    viewYear.value = year;
+    viewMonth.value = month;
+}
 
 // When the selected value moves outside the visible month, follow it.
 watch(
@@ -38,9 +86,7 @@ watch(
     (value) => {
         if (!value) return;
 
-        const { jy, jm } = toJalaali(parseLocal(value));
-        viewYear.value = jy;
-        viewMonth.value = jm;
+        showMonthOf(parseLocal(value));
         // A suggestion can change the date without going through a grid key.
         // Update the Tab stop without stealing focus from the shortcut.
         cursorIso.value = value;
@@ -48,17 +94,15 @@ watch(
     { immediate: true },
 );
 
-const monthLength = computed(() => jalaliMonthLength(viewYear.value, viewMonth.value));
+// Switching the language switches the calendar; keep the same days in view.
+watch(calendar, () => showMonthOf(cursorIso.value ? parseLocal(cursorIso.value) : today));
+
+const monthLength = computed(() => calendar.value.monthLength(viewYear.value, viewMonth.value));
 
 /** Index (0-6) of the weekday the month starts on, 0 = Saturday. */
-const firstWeekdayIndex = computed(() => {
-    const g = toGregorian(viewYear.value, viewMonth.value, 1);
-    const jsDay = new Date(g.gy, g.gm - 1, g.gd).getDay();
+const firstWeekdayIndex = computed(() => (calendar.value.date(viewYear.value, viewMonth.value, 1).getDay() + 1) % 7);
 
-    return (jsDay + 1) % 7;
-});
-
-const monthLabel = computed(() => `${t(`calendar.months.${viewMonth.value - 1}`)} ${num(viewYear.value)}`);
+const monthLabel = computed(() => `${calendar.value.monthName(viewMonth.value)} ${num(viewYear.value)}`);
 
 /** Start-of-month chevron: points "back" in each reading direction. */
 const prevIcon = computed(() => (isEn.value ? ChevronLeft : ChevronRight));
@@ -82,9 +126,8 @@ const days = computed<DayCell[]>(() => {
     }
 
     for (let day = 1; day <= monthLength.value; day++) {
-        const g = toGregorian(viewYear.value, viewMonth.value, day);
-        const iso = toDateString(new Date(g.gy, g.gm - 1, g.gd));
-        const isToday = todayJ.jy === viewYear.value && todayJ.jm === viewMonth.value && todayJ.jd === day;
+        const iso = isoOf(viewYear.value, viewMonth.value, day);
+        const isToday = todayParts.value.year === viewYear.value && todayParts.value.month === viewMonth.value && todayParts.value.day === day;
 
         cells.push({
             day,
@@ -102,15 +145,13 @@ const days = computed<DayCell[]>(() => {
 const weekdayHeaders = computed(() => [0, 1, 2, 3, 4, 5, 6].map((i) => t(`calendar.weekdays.${i}`)));
 
 /**
- * What a screen reader announces for a day: full weekday + Jalali date,
- * e.g. "پنجشنبه ۱۵ دی ۱۴۰۰" — a bare "15" would be meaningless.
+ * What a screen reader announces for a day: full weekday + date in the
+ * grid's calendar, e.g. "پنجشنبه ۱۵ دی ۱۴۰۰" — a bare "15" would be meaningless.
  */
 function cellAriaLabel(cell: DayCell): string {
     if (cell.day === 0) return '';
 
-    return [t(`calendar.weekdaysLong.${cell.weekdayIndex}`), num(cell.day), t(`calendar.months.${viewMonth.value - 1}`), num(viewYear.value)].join(
-        ' ',
-    );
+    return [t(`calendar.weekdaysLong.${cell.weekdayIndex}`), num(cell.day), calendar.value.monthName(viewMonth.value), num(viewYear.value)].join(' ');
 }
 
 function isOutOfSelectionRange(iso: string): boolean {
@@ -149,10 +190,8 @@ function select(cell: DayCell): void {
 // day — it stops at the min/max edge instead.
 const gridRef = ref<HTMLElement | null>(null);
 
-function isoOf(jy: number, jm: number, jd: number): string {
-    const g = toGregorian(jy, jm, jd);
-
-    return toDateString(new Date(g.gy, g.gm - 1, g.gd));
+function isoOf(year: number, month: number, day: number): string {
+    return toDateString(calendar.value.date(year, month, day));
 }
 
 // A header click can leave both the selection and today outside this view.
@@ -171,14 +210,15 @@ watch(
 
 const cursorIndex = computed(() => days.value.findIndex((cell) => cell.iso === cursorIso.value));
 
-/** Jalali-safe day arithmetic that rolls over month and year boundaries. */
-function addJalaliDays(jy: number, jm: number, jd: number, delta: number): [number, number, number] {
-    let day = jd + delta;
-    let month = jm;
-    let year = jy;
+/** Day arithmetic in the grid's calendar that rolls over month and year boundaries. */
+function addDays(startYear: number, startMonth: number, startDay: number, delta: number): [number, number, number] {
+    const { monthLength: lengthOf } = calendar.value;
+    let day = startDay + delta;
+    let month = startMonth;
+    let year = startYear;
 
-    while (day > jalaliMonthLength(year, month)) {
-        day -= jalaliMonthLength(year, month);
+    while (day > lengthOf(year, month)) {
+        day -= lengthOf(year, month);
         month++;
         if (month > 12) {
             month = 1;
@@ -192,7 +232,7 @@ function addJalaliDays(jy: number, jm: number, jd: number, delta: number): [numb
             month = 12;
             year--;
         }
-        day += jalaliMonthLength(year, month);
+        day += lengthOf(year, month);
     }
 
     return [year, month, day];
@@ -207,7 +247,7 @@ function focusCursor(): void {
 function onGridKeydown(event: KeyboardEvent): void {
     if (!cursorIso.value) return;
 
-    const { jy: cy, jm: cm, jd: cd } = toJalaali(parseLocal(cursorIso.value));
+    const { year: cy, month: cm, day: cd } = calendar.value.parts(parseLocal(cursorIso.value));
     let ty = cy;
     let tm = cm;
     let td = cd;
@@ -217,16 +257,16 @@ function onGridKeydown(event: KeyboardEvent): void {
 
     switch (event.key) {
         case 'ArrowRight':
-            [ty, tm, td] = addJalaliDays(cy, cm, cd, rtlStep);
+            [ty, tm, td] = addDays(cy, cm, cd, rtlStep);
             break;
         case 'ArrowLeft':
-            [ty, tm, td] = addJalaliDays(cy, cm, cd, -rtlStep);
+            [ty, tm, td] = addDays(cy, cm, cd, -rtlStep);
             break;
         case 'ArrowUp':
-            [ty, tm, td] = addJalaliDays(cy, cm, cd, -7);
+            [ty, tm, td] = addDays(cy, cm, cd, -7);
             break;
         case 'ArrowDown':
-            [ty, tm, td] = addJalaliDays(cy, cm, cd, 7);
+            [ty, tm, td] = addDays(cy, cm, cd, 7);
             break;
         case 'Home': {
             const rowStart = Math.max(1, cd - ((monthStart + cd - 1) % 7));
@@ -264,7 +304,7 @@ function onGridKeydown(event: KeyboardEvent): void {
 
     event.preventDefault();
     // Clamp onto short months (e.g. a 30th moving into a 29-day month).
-    td = Math.min(td, jalaliMonthLength(ty, tm));
+    td = Math.min(td, calendar.value.monthLength(ty, tm));
 
     const target = isoOf(ty, tm, td);
     if (isOutOfSelectionRange(target)) return; // stop at the min/max edge

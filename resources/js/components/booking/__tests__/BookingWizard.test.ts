@@ -27,7 +27,7 @@ const request = vi.fn<typeof fetch>();
 function mountWizard() {
     return mount(BookingWizard, {
         props: { business },
-        global: { stubs: { JalaliDatePicker: { template: `<button id="day" @click="$emit('update:modelValue', '2030-07-05')">Day</button>` } } },
+        global: { stubs: { DatePicker: { template: `<button id="day" @click="$emit('update:modelValue', '2030-07-05')">Day</button>` } } },
     });
 }
 let wrapper: ReturnType<typeof mountWizard>;
