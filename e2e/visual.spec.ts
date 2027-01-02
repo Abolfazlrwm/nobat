@@ -131,6 +131,25 @@ const persian: WizardLabels = {
     slot: /^\s*[۰-۹]{2}:[۰-۹]{2}\s*$/,
 };
 
+test.describe('commission-summary @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+    for (const width of [390, 1280]) {
+        test(`commission-summary at ${width}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.goto('/login');
+            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+            await page.waitForURL(/\/dashboard/);
+            await page.goto('/staff');
+            await page.locator('tbody button').first().click();
+            await expect(page.locator('#commission')).toBeVisible();
+            await capture(page, `commission-rate-${width}`);
+            await page.goto('/analytics');
+            await expect(page.locator('#commission-report')).toBeVisible();
+            await capture(page, `commission-summary-${width}`);
+        });
+    }
+});
+
 const english: WizardLabels = {
     next: 'Next',
     anyStaff: 'Any available',

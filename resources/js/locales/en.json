@@ -869,5 +869,12 @@
     "my.confirmCancel": "Cancel this appointment?",
     "my.cancelTitle": "Cancel appointment",
     "booking.invoicePdf": "Invoice (PDF)",
+    "commission": {
+        "title": "Staff commission",
+        "field": "Commission percent",
+        "help": "Whole percent from 0 to 100 for future bookings. Leave blank to disable.",
+        "basis": "Completed visits only, using the booked rate and price less discounts. Not a payout record.",
+        "visits": "Included: {n} · No rate: {skipped}"
+    },
     "my.invoicePdf": "Invoice (PDF)"
 }

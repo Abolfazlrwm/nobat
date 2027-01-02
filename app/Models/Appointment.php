@@ -80,7 +80,11 @@ class Appointment extends Model
         return $this->customer?->name ?? $this->customer_name;
     }
 
+    protected $hidden = ['commission_percent', 'commission_price'];
+
     protected $fillable = [
+        'commission_percent',
+        'commission_price',
         'code',
         'business_id',
         'service_id',

@@ -31,6 +31,7 @@ const props = defineProps<{
     series: AnalyticsPoint[];
     by_status: StatusRow[];
     top_services: ServiceRow[];
+    commission: { id: number; name: string; amount: number; rated: number; missing: number }[];
     peak_hours: AnalyticsHourPeak[];
     heatmap: AnalyticsHeatCell[];
 }>();
@@ -354,6 +355,25 @@ const statCards = computed(() => [
                             </table>
                         </div>
                         <p v-else class="text-sm text-muted-foreground">{{ t('panel.analytics.emptyData') }}</p>
+                    </CardContent>
+                </Card>
+
+                <Card id="commission-report">
+                    <CardHeader>
+                        <CardTitle class="text-base">{{ t('commission.title') }} · {{ rangeLabel }}</CardTitle>
+                        <CardDescription>{{ t('commission.basis') }}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <p v-if="!commission.length" class="text-sm text-muted-foreground">{{ t('panel.analytics.emptyStats') }}</p>
+                        <ul class="divide-y text-sm">
+                            <li v-for="person in commission" :key="person.id" class="space-y-1 py-3">
+                                <div class="flex flex-wrap justify-between gap-2 font-medium">
+                                    <bdi>{{ person.name }}</bdi>
+                                    <bdi>{{ person.rated ? price(person.amount) : '—' }}</bdi>
+                                </div>
+                                <p class="text-muted-foreground">{{ t('commission.visits', { n: num(person.rated), skipped: num(person.missing) }) }}</p>
+                            </li>
+                        </ul>
                     </CardContent>
                 </Card>
 

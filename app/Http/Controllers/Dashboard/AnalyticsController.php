@@ -53,6 +53,7 @@ class AnalyticsController extends Controller
             'series' => $this->dailySeries($business->id, $from, $to),
             'by_status' => $this->statusBreakdown($business->id, $from, $to),
             'top_services' => $this->topServices($business->id, $from, $to),
+            'commission' => $this->commissionSummary($business->id, $from, $to),
             'peak_hours' => $this->peakHours($business->id, $from, $to),
             'heatmap' => $this->heatMap($business->id, $from, $to),
         ]);
@@ -103,6 +104,33 @@ class AnalyticsController extends Controller
             'revenue' => (int) $row->revenue,
             'unique_customers' => (int) $row->unique_customers,
         ];
+    }
+
+    /**
+     * Snapshot rates and prices are immutable after booking. Round per visit in
+     * whole tomans and keep unpriced historical visits separate from zero rates.
+     *
+     * @return list<array{id: int, name: string, amount: int, rated: int, missing: int}>
+     */
+    private function commissionSummary(int $businessId, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $net = 'cast(appointments.commission_price as decimal(20, 0)) - coalesce(appointments.discount_amount, 0)';
+
+        return $this->windowQuery($businessId, $from, $to)
+            ->join('staff', 'staff.id', '=', 'appointments.staff_id')
+            ->where('staff.business_id', $businessId)->where('services.business_id', $businessId)
+            ->where('appointments.status', Appointment::STATUS_COMPLETED)
+            ->select(['staff.id', 'staff.name'])
+            ->selectRaw('count(*) as total, count(appointments.commission_percent) as rated')
+            ->selectRaw("sum(case when {$net} > 0 then round(({$net}) * appointments.commission_percent / 100.0, 0) else 0 end) as amount")
+            ->groupBy('staff.id', 'staff.name')->orderBy('staff.id')->get()
+            ->map(fn (object $row): array => [
+                'id' => (int) $row->id,
+                'name' => $row->name,
+                'amount' => (int) $row->amount,
+                'rated' => (int) $row->rated,
+                'missing' => (int) $row->total - (int) $row->rated,
+            ])->values()->all();
     }
 
     /**

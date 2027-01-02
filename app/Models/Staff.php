@@ -11,7 +11,10 @@ class Staff extends Model
 {
     protected $table = 'staff';
 
+    protected $hidden = ['commission_percent'];
+
     protected $fillable = [
+        'commission_percent',
         'business_id',
         'user_id',
         'name',

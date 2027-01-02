@@ -34,6 +34,7 @@ const confirmTarget = ref<StaffItem | null>(null);
 const form = useForm({
     name: '',
     specialty: '',
+    commission_percent: '',
     is_active: true as boolean,
 });
 
@@ -49,6 +50,7 @@ function openEdit(member: StaffItem): void {
     form.clearErrors();
     form.name = member.name;
     form.specialty = member.specialty ?? '';
+    form.commission_percent = String(member.commission_percent ?? '');
     form.is_active = member.is_active ?? true;
     showDialog.value = true;
 }
@@ -163,6 +165,12 @@ function confirmDestroy(): void {
                             <InputError :message="form.errors.specialty" />
                         </div>
 
+                        <div class="space-y-2">
+                            <Label for="commission">{{ t('commission.field') }}</Label>
+                            <Input id="commission" v-model="form.commission_percent" type="number" min="0" max="100" step="1" dir="ltr" />
+                            <p class="text-xs leading-5 text-muted-foreground">{{ t('commission.help') }}</p>
+                            <InputError :message="form.errors.commission_percent" />
+                        </div>
                         <div class="flex items-center justify-between">
                             <Label for="active">{{ t('panel.staff.isActive') }}</Label>
                             <Checkbox

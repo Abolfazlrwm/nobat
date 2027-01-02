@@ -53,7 +53,7 @@ class BookingService
             $endsAt = $startsAt->addMinutes($service->duration_minutes);
 
             if ($staff !== null) {
-                $this->lockStaff($staff);
+                $staff = $this->lockStaff($staff);
 
                 if (! $this->slotExists($business, $service, $staff, $startsAt, ignoreAdvanceWindow: $ignoreAdvanceWindow)) {
                     throw new InvalidSlotException;
@@ -77,6 +77,8 @@ class BookingService
                 'customer_name' => $customerName,
                 'customer_phone' => $customerPhone,
                 'locale' => app()->getLocale(),
+                'commission_percent' => $staff->commission_percent,
+                'commission_price' => $staff->commission_percent === null ? null : $service->price,
                 'starts_at' => $startsAt,
                 'ends_at' => $endsAt,
                 'status' => $paymentRequired
@@ -247,7 +249,7 @@ class BookingService
         $candidates = $business->activeStaff()->orderBy('id')->get();
 
         foreach ($candidates as $candidate) {
-            $this->lockStaff($candidate);
+            $candidate = $this->lockStaff($candidate);
 
             if ($this->slotExists($business, $service, $candidate, $startsAt, ignoreAdvanceWindow: $ignoreAdvanceWindow)) {
                 return $candidate;

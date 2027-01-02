@@ -28,6 +28,7 @@ class StaffController extends Controller
                 'id' => $member->id,
                 'name' => $member->name,
                 'specialty' => $member->specialty,
+                'commission_percent' => $member->commission_percent,
                 'is_active' => $member->is_active,
                 'has_account' => $member->user_id !== null,
                 'email' => $member->user?->email,

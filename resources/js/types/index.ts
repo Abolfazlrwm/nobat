@@ -94,6 +94,7 @@ export interface ServiceItem {
 }
 
 export interface StaffItem {
+    commission_percent?: number | null;
     id: number;
     name: string;
     specialty?: string | null;

@@ -55,6 +55,32 @@ it('shows analytics kpis with discount-aware revenue for the manager', function 
         );
 });
 
+it('keeps commission rates and prices at booking time and excludes visits from other businesses', function () {
+    $shop = $this->makeBusiness();
+    $team = $this->addStaff($shop);
+    $other = $this->makeBusiness();
+    $service = $this->serviceOf($shop);
+    $rate = $team->only('name', 'is_active') + ['commission_percent' => 25];
+    $url = route('staff.update', $team);
+    $this->actingAs($other->owner)->put($url, $rate)->assertForbidden();
+    $this->actingAs($shop->owner)->put($url, ['commission_percent' => 101] + $rate)->assertSessionHasErrors('commission_percent');
+    $this->put($url, $rate)->assertSessionHasNoErrors();
+    $date = $this->nextOpenDate();
+    $data = $this->validBookingPayload($shop, $service, $date->setTime(9, 0), $team->id);
+    $this->post(route('bookings.store', $shop->slug), $data)->assertSessionHasNoErrors();
+    $visit = $shop->appointments()->sole();
+    $team->update(['commission_percent' => 40]);
+    $service->update(['price' => 800000]);
+    $visit->forceFill(['status' => 'completed', 'discount_amount' => 100000])->save();
+    $this->createAppointment($team, $service, $date->setTime(10, 0), 'no_show');
+    $this->createAppointment($team, $service, $date->setTime(11, 0), 'completed');
+    $this->createAppointment($this->addStaff($other), $this->serviceOf($other), $date, 'completed');
+    $this->travelTo($date->setTime(13, 0));
+    $this->get(route('analytics.index'))->assertInertia(fn ($page) => $page->has('commission', 1)
+        ->where('commission.0.amount', 100000)->where('commission.0.rated', 1)->where('commission.0.missing', 1));
+    expect($team->refresh()->toArray())->not->toHaveKey('commission_percent');
+});
+
 it('compares the range against the previous period', function () {
     $business = $this->makeBusiness();
     $staff = $this->addStaff($business);

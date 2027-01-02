@@ -18,6 +18,7 @@ class SaveStaffRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:120'],
+            'commission_percent' => ['sometimes', 'nullable', 'integer', 'between:0,100'],
             'specialty' => ['nullable', 'string', 'max:120'],
             'is_active' => ['required', 'boolean'],
         ];
