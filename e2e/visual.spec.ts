@@ -332,3 +332,25 @@ test.describe('optional tour @landing', () => {
         });
     }
 });
+
+test.describe('appointment receipt @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+
+    test('captures the same test booking on phone, desktop and paper', async ({ page }) => {
+        await page.goto('/b/pars-clinic');
+        await pickFirstAvailable(page, persian);
+        await page.getByRole('button', { name: persian.next, exact: true }).click();
+        await page.getByLabel('نام و نام خانوادگی').fill('مشتری آزمایشی');
+        await page.getByLabel('شماره موبایل').fill('09120000000');
+        await page.getByRole('button', { name: 'ثبت نهایی نوبت' }).click();
+        await page.waitForURL(/\/bookings\/[A-Z0-9]+/i);
+        await expect(page.getByRole('heading', { name: /فقط پرداخت مانده/ })).toBeVisible();
+        await expect(page.locator('main img[src^="data:image/png"]')).toBeVisible();
+        for (const { device, width, height } of viewports) {
+            await page.setViewportSize({ width, height });
+            await capture(page, `receipt-${device}`);
+        }
+        await page.emulateMedia({ media: 'print' });
+        await capture(page, 'receipt-print');
+    });
+});
