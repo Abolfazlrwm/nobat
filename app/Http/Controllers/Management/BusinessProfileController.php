@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Management;
 use App\Http\Controllers\Concerns\ResolvesManagedBusiness;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Management\UpdateBusinessProfileRequest;
+use App\Services\Booking\SlotGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,12 +21,28 @@ class BusinessProfileController extends Controller
 {
     use ResolvesManagedBusiness;
 
-    public function edit(Request $request): Response
+    public function edit(Request $request, SlotGenerator $slots): Response
     {
         $business = $this->managedBusiness($request, $request->integer('business_id') ?: null);
         $this->authorize('manage', $business);
 
+        // Probe one named service, not an optimistic count of weekly shifts.
+        $sample = $business->activeServices()->where('duration_minutes', '>', 0)
+            ->reorder('duration_minutes')->orderBy('id')->first();
+        $hasStaff = $business->activeStaff()->exists();
+        $opening = $sample && $hasStaff && $business->is_active
+            ? $slots->firstAvailableDay($business, $sample, null)->first()
+            : null;
+
         return Inertia::render('dashboard/BusinessProfile', [
+            'readiness' => [
+                'contact' => filled($business->name) && filled($business->phone),
+                'service' => $sample !== null,
+                'team' => $hasStaff,
+                'hours' => $business->workingHours()->whereNull('staff_id')->whereColumn('ends_at', '>', 'starts_at')->exists(),
+                'sample' => $sample?->name,
+                'opening' => $opening?->startsAt->format('Y-m-d\TH:i:s'),
+            ],
             'business' => [
                 'id' => $business->id,
                 'name' => $business->name,

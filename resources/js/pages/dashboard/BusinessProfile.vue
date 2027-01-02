@@ -14,6 +14,7 @@ import { Check, Copy, ExternalLink, QrCode } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, ref } from 'vue';
 
 const props = defineProps<{
+    readiness: { contact: boolean; service: boolean; team: boolean; hours: boolean; sample: string | null; opening: string | null };
     business: {
         id: number;
         name: string;
@@ -28,7 +29,17 @@ const props = defineProps<{
     };
 }>();
 
-const { t, num } = useLocale();
+const { t, num, dateTime } = useLocale();
+const steps = computed(() => {
+    const params = { business_id: props.business.id };
+    return [
+        { key: 'contact', done: props.readiness.contact, href: '#business-name' },
+        { key: 'service', done: props.readiness.service, href: route('services.index', params) },
+        { key: 'team', done: props.readiness.team, href: route('staff.index', params) },
+        { key: 'hours', done: props.readiness.hours, href: route('working-hours.index', params) },
+    ];
+});
+const completed = computed(() => steps.value.filter((step) => step.done).length);
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: t('panel.dashboard.title'), href: '/dashboard' },
@@ -102,6 +113,28 @@ const paymentLabel = computed(() => {
                 <h1 class="text-xl font-bold">{{ t('panel.businessProfile.title') }}</h1>
                 <p class="text-sm text-muted-foreground">{{ t('panel.businessProfile.subtitle') }}</p>
             </div>
+
+            <details :open="completed < steps.length || !readiness.opening" class="rounded-xl border bg-background p-4">
+                <summary class="cursor-pointer font-semibold">
+                    {{ t('checklist.progress', { done: num(completed), total: num(steps.length) }) }}
+                </summary>
+                <ol class="my-3 grid gap-2 sm:grid-cols-2">
+                    <li v-for="step in steps" :key="step.key">
+                        <a :href="step.href" class="flex min-h-12 items-center justify-between gap-3 rounded-lg border p-3 text-sm hover:bg-muted">
+                            <span class="font-medium">{{ t(`checklist.${step.key}`) }}</span>
+                            <span class="text-primary underline">{{ t(step.done ? 'checklist.done' : 'checklist.fix') }}</span>
+                        </a>
+                    </li>
+                </ol>
+                <p v-if="!business.is_active" class="text-sm">{{ t('panel.businessProfile.inactiveNote') }}</p>
+                <p v-else-if="readiness.opening" class="text-sm">
+                    {{ t('checklist.opening', { name: readiness.sample, time: dateTime(readiness.opening) }) }}
+                </p>
+                <p v-else class="text-sm">{{ t('checklist.empty') }}</p>
+                <a v-if="business.is_active" :href="bookingUrl" target="_blank" rel="noopener" class="inline-block py-3 text-sm text-primary underline">
+                    {{ t('checklist.inspect') }}
+                </a>
+            </details>
 
             <div class="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
                 <form class="space-y-5 rounded-xl border bg-background p-4 md:p-6" @submit.prevent="save">

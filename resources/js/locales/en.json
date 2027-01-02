@@ -832,6 +832,18 @@
             "close": "Close"
         }
     },
+    "checklist": {
+        "progress": "Booking setup · {done} of {total}",
+        "contact": "Business name and phone",
+        "service": "Active service with duration",
+        "team": "At least one active team member",
+        "hours": "Public weekly hours",
+        "done": "Done",
+        "fix": "Set up",
+        "opening": "First opening for {name}: {time}. No booking was made.",
+        "empty": "No opening found for the sample service. Check duration and working hours.",
+        "inspect": "Review the customer page"
+    },
     "legal": {
         "footerNote": "This document is part of the product; the authoritative copy is always this page.",
         "termsLink": "Read the Terms of Service",

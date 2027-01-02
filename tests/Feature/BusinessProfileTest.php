@@ -166,3 +166,19 @@ it('shows the new details in the directory and the sitemap at once', function ()
     $this->get(route('home'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('businesses.0.name', 'کلینیک تازه'));
 });
+
+it('checks setup and a real opening for the owner only without making a booking', function () {
+    $business = $this->makeBusiness();
+    $other = $this->makeBusiness();
+    $this->addStaff($other);
+    $url = route('business-profile.edit', ['business_id' => $other->id]);
+    $this->actingAs($business->owner)->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('business.id', $business->id)->where('readiness.team', false)->where('readiness.opening', null));
+    $this->addStaff($business);
+    $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('readiness.team', true)->where('readiness.hours', true)->where('readiness.opening', fn ($start) => filled($start)));
+    $business->workingHours()->delete();
+    $this->get($url)->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('readiness.hours', false)->where('readiness.opening', null));
+    expect($business->appointments()->count())->toBe(0);
+});
