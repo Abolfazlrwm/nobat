@@ -7,8 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -89,7 +92,14 @@ class CustomerController extends Controller
 
         abort_if($appointments->isEmpty(), 404, __('customers.not_found'));
 
+        $note = DB::table('customer_notes')->where('business_id', $business->id)->where('customer_phone', $phone)->value('body');
+        $frequent = $appointments->where('status', Appointment::STATUS_COMPLETED)->groupBy('service_id')
+            ->map(fn ($visits) => ['name' => $visits->first()->service_name, 'count' => $visits->count()])
+            ->sortByDesc('count')->take(3)->values();
+
         return Inertia::render('dashboard/CustomerProfile', [
+            'private_note' => $note === null ? '' : Crypt::decryptString($note),
+            'frequent' => $frequent,
             'business' => ['id' => $business->id, 'name' => $business->name],
             'customer' => $this->aggregate($appointments)->first(),
             'history' => $appointments->map(fn (Appointment $appointment): array => [
@@ -103,6 +113,25 @@ class CustomerController extends Controller
                 'price' => (int) $appointment->service_price,
             ]),
         ]);
+    }
+
+    public function note(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $business = $this->managedBusiness($request);
+        abort_unless($business->id === $appointment->business_id, 404);
+        $this->authorize('manage', $business);
+        $data = $request->validate(['note' => ['present', 'nullable', 'string', 'max:1000']]);
+        $body = trim((string) $data['note']);
+        $key = ['business_id' => $business->id, 'customer_phone' => $appointment->customer_phone];
+        if ($body === '') {
+            DB::table('customer_notes')->where($key)->delete();
+        } else {
+            DB::table('customer_notes')->upsert([
+                $key + ['body' => Crypt::encryptString($body), 'created_at' => now(), 'updated_at' => now()],
+            ], ['business_id', 'customer_phone'], ['body', 'updated_at']);
+        }
+
+        return back();
     }
 
     /**
@@ -147,6 +176,7 @@ class CustomerController extends Controller
             ->where('appointments.business_id', $businessId)
             ->when($phone !== null, fn ($query) => $query->where('appointments.customer_phone', $phone))
             ->join('services', 'services.id', '=', 'appointments.service_id')
+            ->where('services.business_id', $businessId)
             ->with('staff:id,name')
             ->select('appointments.*', 'services.name as service_name', 'services.price as service_price')
             ->orderByDesc('appointments.starts_at')

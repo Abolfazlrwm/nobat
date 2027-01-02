@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useLocale } from '@/composables/useLocale';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { BreadcrumbItem, CustomerHistoryItem, CustomerSummary } from '@/types';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { ArrowRight, CalendarCheck2, Hourglass, Wallet } from 'lucide-vue-next';
 import { computed } from 'vue';
 
@@ -13,6 +13,8 @@ const props = defineProps<{
     business: { id: number; name: string };
     customer: CustomerSummary;
     history: CustomerHistoryItem[];
+    private_note: string;
+    frequent: { name: string; count: number }[];
 }>();
 
 const { t, num, price, dateTime, statusLabel } = useLocale();
@@ -22,6 +24,20 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: t('panel.customers.title'), href: '/customers' },
     { title: props.customer.name, href: `/customers/${props.customer.phone}` },
 ]);
+
+const note = useForm({ note: props.private_note });
+
+function saveNote(): void {
+    const visit = props.history[0];
+    if (!visit || note.processing) return;
+    note.put(route('customers.note', visit.id), {
+        preserveScroll: true,
+        onSuccess: () => {
+            note.note = props.private_note;
+            note.defaults();
+        },
+    });
+}
 
 const statCards = computed(() => [
     { key: 'appointments', label: t('panel.customers.statAppointments'), icon: CalendarCheck2, value: () => num(props.customer.appointments_count) },
@@ -61,6 +77,33 @@ const statCards = computed(() => [
                     </CardContent>
                 </Card>
             </div>
+
+            <section v-if="frequent.length" class="space-y-3">
+                <h2 class="font-semibold">{{ t('clientFile.frequent') }}</h2>
+                <ul class="flex flex-wrap gap-2">
+                    <li v-for="(service, index) in frequent" :key="index" class="rounded-lg border bg-background px-3 py-2 text-sm">
+                        <bdi>{{ service.name }}</bdi> · {{ num(service.count) }}
+                    </li>
+                </ul>
+            </section>
+            <form class="space-y-3 rounded-xl border bg-background p-4" @submit.prevent="saveNote">
+                <label for="private-note" class="font-semibold">{{ t('clientFile.title') }}</label>
+                <p id="note-help" class="text-sm leading-6 text-muted-foreground">{{ t('clientFile.help') }}</p>
+                <textarea
+                    id="private-note"
+                    v-model="note.note"
+                    autocomplete="off"
+                    aria-describedby="note-help"
+                    maxlength="1000"
+                    rows="3"
+                    class="w-full rounded-lg border bg-background p-3 focus-visible:ring-2 focus-visible:ring-primary"
+                />
+                <p v-if="note.errors.note" role="alert" class="text-sm text-destructive">{{ note.errors.note }}</p>
+                <div class="flex flex-wrap items-center gap-3">
+                    <Button class="min-h-11" :disabled="!note.isDirty || note.processing">{{ t('panel.common.save') }}</Button>
+                    <span v-if="note.recentlySuccessful && !note.isDirty" role="status" class="text-sm">{{ t('clientFile.saved') }}</span>
+                </div>
+            </form>
 
             <div class="rounded-xl border bg-background">
                 <div class="border-b px-4 py-3">

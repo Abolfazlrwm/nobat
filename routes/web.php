@@ -160,6 +160,7 @@ Route::middleware('auth')->group(function () {
     Route::get('customers/{phone}', [CustomerController::class, 'show'])
         ->where('phone', '[0-9]{10,15}')
         ->name('customers.show');
+    Route::put('customers/notes/{appointment}', [CustomerController::class, 'note'])->name('customers.note');
 
     Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 

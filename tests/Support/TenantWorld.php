@@ -127,6 +127,7 @@ final class TenantWorld
         'api.appointments.index' => 'read',
         // Changes to the record named in the URL.
         'appointments.status' => 'write',
+        'customers.note' => 'write',
         'reviews.approve' => 'write',
         'reviews.reply' => 'write',
         'reviews.destroy' => 'write',
@@ -206,6 +207,7 @@ final class TenantWorld
      */
     public const WRITES = [
         'appointments.status' => ['patch', 'appointment', ['status' => Appointment::STATUS_CONFIRMED]],
+        'customers.note' => ['put', 'appointment', ['note' => 'Prefers mornings']],
         'reviews.approve' => ['patch', 'review', []],
         'reviews.reply' => ['patch', 'review', ['reply' => 'alphamark reply']],
         'reviews.destroy' => ['delete', 'review', []],

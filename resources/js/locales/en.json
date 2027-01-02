@@ -853,6 +853,12 @@
     "auth.otpLink": "Sign in with an SMS code — no password",
     "nav.myAppointments": "My appointments",
     "my.pageTitle": "My appointments | Nobat",
+    "clientFile": {
+        "title": "Private manager note",
+        "help": "Keep service preferences only. No medical, identity or payment details. Save an empty note to delete it.",
+        "saved": "Saved",
+        "frequent": "Most frequent completed services"
+    },
     "my.title": "My appointments",
     "my.desc": "Your booking history — upcoming and past, all in one place.",
     "my.upcoming": "Upcoming appointments",

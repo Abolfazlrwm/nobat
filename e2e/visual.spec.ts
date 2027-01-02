@@ -22,6 +22,22 @@ async function capture(page: Page, name: string): Promise<void> {
     await page.screenshot({ path: join(dir!, `${name}.png`), fullPage: true, animations: 'disabled', caret: 'hide' });
 }
 
+test.describe('client-preferences @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+    for (const width of [390, 1280]) {
+        test(`client-preferences at ${width}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.goto('/login');
+            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+            await page.waitForURL(/\/dashboard/);
+            await page.goto('/customers');
+            await page.locator('main a[href*="/customers/"]').first().click();
+            await expect(page.locator('#private-note')).toBeVisible();
+            await capture(page, `client-preferences-${width}`);
+        });
+    }
+});
+
 test.describe('visual capture', () => {
     test.use({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce', colorScheme: 'light' });
 

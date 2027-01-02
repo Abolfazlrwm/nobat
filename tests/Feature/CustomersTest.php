@@ -21,6 +21,25 @@ function customerBooking(Staff $staff, Service $service, CarbonImmutable $starts
     ]);
 }
 
+it('isolates encrypted preferences even for a shared number and deletes a cleared note', function () {
+    $a = $this->makeBusiness();
+    $b = $this->makeBusiness();
+    $day = $this->nextOpenDate();
+    $visit = $this->createAppointment($this->addStaff($a), $this->serviceOf($a), $day, 'completed');
+    $other = $this->createAppointment($this->addStaff($b), $this->serviceOf($b), $day, 'cancelled');
+    $show = route('customers.show', $visit->customer_phone);
+    $url = route('customers.note', $visit);
+    $this->actingAs($a->owner)->put($url, ['note' => 'Morning slots'])->assertSessionHasNoErrors();
+    $this->assertDatabaseMissing('customer_notes', ['body' => 'Morning slots']);
+    $this->get($show)->assertInertia(fn ($page) => $page->where('private_note', 'Morning slots')->where('frequent.0.count', 1));
+    $this->actingAs($b->owner)->get($show)->assertInertia(fn ($page) => $page->where('private_note', '')->has('frequent', 0));
+    $this->put($url, ['note' => 'Other'])->assertNotFound();
+    $this->put(route('customers.note', $other), ['note' => 'Evening slots'])->assertSessionHasNoErrors();
+    $this->actingAs($a->owner)->put($url, ['note' => ''])->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('customer_notes', 1);
+    $this->actingAs($b->owner)->get($show)->assertInertia(fn ($page) => $page->where('private_note', 'Evening slots'));
+});
+
 it('aggregates per-customer spend and no-show stats for the manager', function () {
     $business = $this->makeBusiness();
     $service = $this->serviceOf($business);
