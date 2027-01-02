@@ -91,6 +91,7 @@ class Appointment extends Model
         'locale',
         'starts_at',
         'ends_at',
+        'reserved_until',
         'status',
         'payment_expires_at',
         'reminder_sent_at',
@@ -123,6 +124,7 @@ class Appointment extends Model
     {
         return [
             'starts_at' => 'datetime',
+            'reserved_until' => 'datetime',
             'ends_at' => 'datetime',
             'payment_expires_at' => 'datetime',
             'reminder_sent_at' => 'datetime',

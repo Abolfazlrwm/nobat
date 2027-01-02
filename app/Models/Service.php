@@ -13,6 +13,7 @@ class Service extends Model
         'business_id',
         'name',
         'duration_minutes',
+        'turnaround_minutes',
         'price',
         'is_active',
         'sort_order',

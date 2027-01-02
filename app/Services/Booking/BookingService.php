@@ -79,6 +79,7 @@ class BookingService
                 'locale' => app()->getLocale(),
                 'starts_at' => $startsAt,
                 'ends_at' => $endsAt,
+                'reserved_until' => $endsAt->addMinutes((int) $service->turnaround_minutes),
                 'status' => $paymentRequired
                     ? Appointment::STATUS_PENDING_PAYMENT
                     : Appointment::STATUS_PENDING,
@@ -227,6 +228,7 @@ class BookingService
             $appointment->update([
                 'starts_at' => $newStartsAt,
                 'ends_at' => $newEndsAt,
+                'reserved_until' => $newEndsAt->addMinutes((int) $appointment->service->turnaround_minutes),
             ]);
 
             SendRescheduleSms::dispatch($appointment, $oldStartsAt, $appointment->locale ?: app()->getLocale())->afterCommit();

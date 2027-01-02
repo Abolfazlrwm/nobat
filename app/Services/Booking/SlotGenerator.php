@@ -19,8 +19,8 @@ use Illuminate\Support\Collection;
  *  3. Only working-hour windows of that weekday are considered.
  *     Staff-specific hours override the business defaults; when a
  *     staff member has no hours of their own, the business hours apply.
- *  4. Slots start every `service.duration_minutes` and must fit
- *     entirely inside the window.
+ *  4. Service plus turnaround must fit in the window. Only the service
+ *     duration appears on the customer-facing receipt.
  *  5. Slots in the past or within the lead time are dropped.
  *  6. Overlaps with blocking appointments (pending/confirmed/completed)
  *     are removed per staff member.
@@ -118,13 +118,14 @@ class SlotGenerator
     private function daySlots(CarbonImmutable $date, Service $service, Collection $staffCandidates, array $hours, array $busy, CarbonImmutable $earliestStart): Collection
     {
         $starts = $staffByStart = [];
+        $occupiedMinutes = $service->duration_minutes + (int) $service->turnaround_minutes;
 
         foreach ($staffCandidates as $candidate) {
             foreach ($hours[$candidate->id] ?? $hours[0] ?? [] as $window) {
                 $cursor = $date->setTimeFrom($window->starts_at);
                 $end = $date->setTimeFrom($window->ends_at);
 
-                while (($slotEnd = $cursor->addMinutes($service->duration_minutes))->lte($end)) {
+                while (($slotEnd = $cursor->addMinutes($occupiedMinutes))->lte($end)) {
                     if ($cursor->gte($earliestStart) && ! $this->overlaps($busy[$candidate->id] ?? [], $cursor, $slotEnd)) {
                         $starts[$cursor->timestamp] = $cursor;
                         $staffByStart[$cursor->timestamp][$candidate->id] = $candidate->id;
@@ -170,18 +171,19 @@ class SlotGenerator
     private function busyIntervals(Collection $staffCandidates, CarbonImmutable $from, CarbonImmutable $until, ?Appointment $except = null): array
     {
         $appointments = Appointment::query()
+            ->where('business_id', $staffCandidates->first()?->business_id)
             ->whereIn('staff_id', $staffCandidates->pluck('id'))
             ->blocking()
             ->when($except !== null, fn ($query) => $query->whereKeyNot($except->id))
             ->where('starts_at', '<', $until->addDay())
-            ->where('ends_at', '>', $from)
-            ->get(['staff_id', 'starts_at', 'ends_at']);
+            ->where(fn ($query) => $query->where('ends_at', '>', $from)->orWhere('reserved_until', '>', $from))
+            ->get(['staff_id', 'starts_at', 'ends_at', 'reserved_until']);
 
         $busy = [];
 
         foreach ($appointments as $appointment) {
             $start = CarbonImmutable::parse($appointment->starts_at);
-            $end = CarbonImmutable::parse($appointment->ends_at);
+            $end = CarbonImmutable::parse($appointment->reserved_until ?? $appointment->ends_at);
             // Include an interval on every affected day, but never outside the lookup window.
             for ($day = $start->startOfDay()->max($from); $day->lt($end) && $day->lte($until); $day = $day->addDay()) {
                 $busy[$day->toDateString()][$appointment->staff_id][] = [$start, $end];

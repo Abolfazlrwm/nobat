@@ -121,6 +121,22 @@ test.describe('visual capture', () => {
  *
  *   NOBAT_VISUAL_DIR=/tmp/shots npm run test:e2e -- e2e/visual.spec.ts --grep @readme
  */
+test.describe('turnaround @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+    for (const width of [390, 1280]) {
+        test(`turnaround at ${width}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.goto('/login');
+            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+            await page.waitForURL(/\/dashboard/);
+            await page.goto('/services');
+            await page.locator('tbody button').first().click();
+            await page.locator('#turnaround').fill('15');
+            await capture(page, `turnaround-${width}`);
+        });
+    }
+});
+
 type WizardLabels = { next: string; anyStaff: string; firstAvailable: string; step: string; slot: RegExp };
 
 const persian: WizardLabels = {

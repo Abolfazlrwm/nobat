@@ -18,6 +18,7 @@ class SaveServiceRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:120'],
+            'turnaround_minutes' => ['sometimes', 'required', 'integer', 'between:0,180'],
             'duration_minutes' => ['required', 'integer', 'min:5', 'max:480'],
             'price' => ['required', 'integer', 'min:0', 'max:2000000000'],
             'is_active' => ['required', 'boolean'],

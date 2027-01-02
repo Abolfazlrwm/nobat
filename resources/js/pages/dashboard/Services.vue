@@ -34,6 +34,7 @@ const confirmTarget = ref<ServiceItem | null>(null);
 const form = useForm({
     name: '',
     duration_minutes: '30',
+    turnaround_minutes: '0',
     price: '0',
     is_active: true as boolean,
     sort_order: '0',
@@ -51,6 +52,7 @@ function openEdit(service: ServiceItem): void {
     form.clearErrors();
     form.name = service.name;
     form.duration_minutes = String(service.duration_minutes);
+    form.turnaround_minutes = String(service.turnaround_minutes ?? 0);
     form.price = String(service.price);
     form.is_active = service.is_active ?? true;
     form.sort_order = String(service.sort_order ?? 0);
@@ -158,6 +160,13 @@ function confirmDestroy(): void {
                             <Label for="name">{{ t('panel.services.name') }}</Label>
                             <Input id="name" v-model="form.name" :placeholder="t('panel.services.namePlaceholder')" />
                             <InputError :message="form.errors.name" />
+                        </div>
+
+                        <div class="space-y-2">
+                            <Label for="turnaround">{{ t('cleanup.label') }}</Label>
+                            <Input id="turnaround" v-model="form.turnaround_minutes" type="number" min="0" max="180" dir="ltr" />
+                            <p class="text-xs leading-5 text-muted-foreground">{{ t('cleanup.help') }}</p>
+                            <InputError :message="form.errors.turnaround_minutes" />
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">

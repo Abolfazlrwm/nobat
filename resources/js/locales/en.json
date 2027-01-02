@@ -856,6 +856,10 @@
     "my.title": "My appointments",
     "my.desc": "Your booking history — upcoming and past, all in one place.",
     "my.upcoming": "Upcoming appointments",
+    "cleanup": {
+        "label": "Cleanup after service (minutes)",
+        "help": "This time stays blocked for the specialist. It does not extend the client visit. Set zero for no gap."
+    },
     "my.past": "Past appointments",
     "my.empty": "No appointments yet.",
     "my.emptyLink": "Start from the directory",

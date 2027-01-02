@@ -27,6 +27,7 @@ class ServiceController extends Controller
                 'id' => $service->id,
                 'name' => $service->name,
                 'duration_minutes' => $service->duration_minutes,
+                'turnaround_minutes' => (int) $service->turnaround_minutes,
                 'price' => $service->price,
                 'is_active' => $service->is_active,
                 'sort_order' => $service->sort_order,

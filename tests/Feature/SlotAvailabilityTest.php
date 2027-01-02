@@ -46,6 +46,27 @@ it('removes slots that overlap an existing appointment', function () {
         ->toBe(['09:00', '11:00', '12:00']);
 });
 
+it('holds turnaround after the visit, even if the service default later changes', function () {
+    $shop = $this->makeBusiness();
+    $staff = $this->addStaff($shop);
+    $service = $this->serviceOf($shop);
+    $day = $this->nextOpenDate();
+    $service->update(['turnaround_minutes' => 15]);
+    $slots = generator()->generate($shop, $service, $staff, $day);
+    expect($slots->map(fn ($slot) => $slot->startsAt->format('H:i'))->all())->toBe(['09:00', '10:15', '11:30']);
+    $data = $this->validBookingPayload($shop, $service, $day->setTime(9, 0), $staff->id);
+    $this->post(route('bookings.store', $shop->slug), $data)->assertSessionHasNoErrors();
+    $visit = $shop->appointments()->sole();
+    expect($visit->ends_at->format('H:i'))->toBe('10:00')->and($visit->reserved_until->format('H:i'))->toBe('10:15');
+    $service->update(['turnaround_minutes' => 0]);
+    $remaining = generator()->generate($shop, $service, $staff, $day);
+    expect($remaining->first()->startsAt->format('H:i'))->toBe('11:00');
+    $this->post(route('bookings.store', $shop->slug), ['starts_at' => $day->setTime(10, 0)->format('Y-m-d\TH:i:s')] + $data)
+        ->assertSessionHasErrors('starts_at');
+    $foreign = $this->addStaff($this->makeBusiness());
+    expect(generator()->generate($shop, $service, $foreign, $day))->toBeEmpty();
+});
+
 it('keeps a slot free for other staff while one member is busy', function () {
     $business = $this->makeBusiness();
     $service = $this->serviceOf($business);
