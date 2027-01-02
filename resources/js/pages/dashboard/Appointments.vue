@@ -20,9 +20,9 @@ import { computed, reactive, ref, watch } from 'vue';
 
 const props = defineProps<{
     appointments: Paginated<AppointmentItem>;
-    desk: { name: string; slug: string; staff: { id: number; name: string }[]; services: { id: number; name: string }[] } | null;
     filters: { status: string | null; date: string | null; staff_id: number | null };
     statuses: { value: string; label: string }[];
+    desk: { name: string; slug: string; staff: { id: number; name: string }[]; services: { id: number; name: string }[] } | null;
     staff_options: { id: number; name: string }[];
 }>();
 

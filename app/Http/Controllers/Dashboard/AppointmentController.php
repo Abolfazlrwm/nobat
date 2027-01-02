@@ -48,12 +48,14 @@ class AppointmentController extends Controller
                 'business_name' => $appointment->business?->name,
             ]);
 
-        $owned = $user->ownedBusinesses()->orderBy('id')->first();
-        $desk = $owned ?? $user->staffProfiles()->active()->orderBy('id')->first()?->business;
         $staffOptions = Staff::query()
-            ->where('business_id', $owned?->id)
+            ->where('business_id', $user->ownedBusinesses()->first()?->id)
             ->orderBy('name')
             ->get(['id', 'name']);
+
+        // The operator's desk is independent of any administrator list filter.
+        $owned = $user->ownedBusinesses()->orderBy('id')->first();
+        $desk = $owned ?? $user->staffProfiles()->active()->orderBy('id')->first()?->business;
 
         return Inertia::render('dashboard/Appointments', [
             'appointments' => $appointments,
