@@ -368,6 +368,15 @@
         "en": "English",
         "ar": "العربية"
     },
+    "repeat": {
+        "title": "Returning customers",
+        "definition": "Numbers with at least two completed visits, out of all numbers with completed visits.",
+        "rate": "{count} of {total} · {rate}%",
+        "none": "No completed visits yet.",
+        "all": "All customers",
+        "only": "Returning only",
+        "empty": "No returning customers found."
+    },
     "theme": {
         "light": "Light",
         "dark": "Dark",

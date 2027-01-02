@@ -213,6 +213,8 @@ test.describe('readme screenshots @readme', () => {
         await expect(page.getByRole('heading', { level: 1, name: 'تقویم نوبت‌ها' })).toBeVisible();
         await page.waitForLoadState('networkidle');
         await captureViewport(page, 'readme-calendar');
+        await page.goto('/customers');
+        await captureViewport(page, 'returning-customers');
     });
 });
 

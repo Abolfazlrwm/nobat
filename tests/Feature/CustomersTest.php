@@ -177,3 +177,22 @@ it('filters the customer book with a server-side search', function () {
             ->where('stats.total', 2)
         );
 });
+
+it('counts only completed returns within this business and intersects the list with search', function () {
+    $shop = $this->makeBusiness();
+    $staff = $this->addStaff($shop);
+    $service = $this->serviceOf($shop);
+    $date = $this->nextOpenDate();
+    foreach ([9, 10] as $hour) {
+        customerBooking($staff, $service, $date->setTime($hour, 0), Appointment::STATUS_COMPLETED, 'Repeat', '09120000001');
+    }
+    customerBooking($staff, $service, $date->setTime(11, 0), Appointment::STATUS_COMPLETED, 'Once', '09120000002');
+    customerBooking($staff, $service, $date->setTime(12, 0), Appointment::STATUS_CANCELLED, 'Once', '09120000002');
+    $other = $this->makeBusiness();
+    customerBooking($this->addStaff($other), $this->serviceOf($other), $date->setTime(11, 0), Appointment::STATUS_COMPLETED, 'Other', '09120000002');
+    $this->actingAs($shop->owner)->get(route('customers.index', ['returning' => 1]))
+        ->assertInertia(fn ($page) => $page->where('stats.returning', 1)->where('stats.active', 2)
+            ->has('customers.data', 1)->where('customers.data.0.phone', '09120000001'));
+    $this->get(route('customers.index', ['returning' => 1, 'q' => 'Once']))
+        ->assertInertia(fn ($page) => $page->has('customers.data', 0)->where('stats.returning', 1));
+});

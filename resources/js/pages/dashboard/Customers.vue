@@ -14,7 +14,8 @@ const props = defineProps<{
     business: { id: number; name: string };
     customers: Paginated<CustomerSummary>;
     search?: string;
-    stats: { total: number; active: number; revenue: number };
+    returning_only: boolean;
+    stats: { total: number; active: number; returning: number; revenue: number };
 }>();
 
 const { t, num, price, dateShort } = useLocale();
@@ -28,9 +29,11 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
 const query = ref(props.search ?? '');
 
 // Named submitSearch so it never shadows the `search` prop in template scope.
-function submitSearch(): void {
-    router.get(route('customers.index'), { q: query.value.trim() }, { preserveState: true });
+function submitSearch(only = props.returning_only): void {
+    router.get(route('customers.index'), { q: query.value.trim(), returning: only ? 1 : undefined }, { preserveState: true });
 }
+
+const returnRate = computed(() => (props.stats.active ? Math.round((100 * props.stats.returning) / props.stats.active) : 0));
 
 const statCards = computed(() => [
     { key: 'total', label: t('panel.customers.statTotal'), icon: UsersRound, value: () => num(props.stats.total) },
@@ -68,9 +71,22 @@ const noShowVariant = (rate: number): 'destructive' | 'secondary' | 'outline' =>
                 </Card>
             </div>
 
-            <form class="relative max-w-sm" @submit.prevent="submitSearch">
+            <section class="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-background p-4">
+                <div>
+                    <h2 class="font-semibold">{{ t('repeat.title') }}</h2>
+                    <p class="mt-1 text-sm text-muted-foreground">{{ t('repeat.definition') }}</p>
+                    <p v-if="stats.active" class="mt-2 text-xl font-bold">
+                        {{ t('repeat.rate', { count: num(stats.returning), total: num(stats.active), rate: num(returnRate) }) }}
+                    </p>
+                    <p v-else>{{ t('repeat.none') }}</p>
+                </div>
+                <Button variant="outline" :aria-pressed="returning_only" class="min-h-11" @click="submitSearch(!returning_only)">
+                    {{ returning_only ? t('repeat.all') : t('repeat.only') }}
+                </Button>
+            </section>
+            <form class="relative max-w-sm" @submit.prevent="submitSearch()">
                 <Search class="absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input v-model="query" :placeholder="t('panel.customers.search')" class="pr-9" @keydown.enter.prevent="submitSearch" />
+                <Input v-model="query" :placeholder="t('panel.customers.search')" class="pr-9" @keydown.enter.prevent="submitSearch()" />
             </form>
 
             <div class="space-y-3">
@@ -103,7 +119,8 @@ const noShowVariant = (rate: number): 'destructive' | 'secondary' | 'outline' =>
                     </Button>
                 </div>
 
-                <div v-if="customers.data.length === 0" class="rounded-xl border border-dashed px-4 py-10 text-center text-muted-foreground">
+                <p v-if="returning_only && !customers.data.length" role="status">{{ t('repeat.empty') }}</p>
+                <div v-else-if="customers.data.length === 0" class="rounded-xl border border-dashed px-4 py-10 text-center text-muted-foreground">
                     {{ search ? t('panel.customers.emptySearch') : t('panel.customers.empty') }}
                 </div>
 

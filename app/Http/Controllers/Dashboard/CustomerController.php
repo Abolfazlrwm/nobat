@@ -9,6 +9,7 @@ use Carbon\Carbon;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,7 +31,13 @@ class CustomerController extends Controller
 
         $base = Appointment::query()->where('appointments.business_id', $business->id);
 
+        $returningOnly = $request->boolean('returning');
+        $repeatPhones = (clone $base)->select('appointments.customer_phone')
+            ->where('appointments.status', Appointment::STATUS_COMPLETED)
+            ->groupBy('appointments.customer_phone')->havingRaw('count(*) >= 2');
+
         $stats = [
+            'returning' => DB::query()->fromSub($repeatPhones, 'repeat_visitors')->count(),
             'total' => (clone $base)->distinct()->count('appointments.customer_phone'),
             'active' => (clone $base)
                 ->where('appointments.status', Appointment::STATUS_COMPLETED)
@@ -43,6 +50,7 @@ class CustomerController extends Controller
         ];
 
         $customers = $this->customerQuery($business->id)
+            ->when($returningOnly, fn (Builder $query) => $query->whereIn('appointments.customer_phone', $repeatPhones))
             ->when($search !== '', function (Builder $query) use ($search, $business) {
                 $like = '%'.$search.'%';
                 // Name matching rides the same newest-visit subquery as the
@@ -72,6 +80,7 @@ class CustomerController extends Controller
         return Inertia::render('dashboard/Customers', [
             'business' => ['id' => $business->id, 'name' => $business->name],
             'customers' => $customers,
+            'returning_only' => $returningOnly,
             'search' => $search,
             'stats' => $stats,
         ]);
