@@ -55,7 +55,9 @@ const steps = [
                 <article v-if="example" id="sample" tabindex="-1" class="scroll-mt-20 overflow-hidden rounded-2xl border bg-background shadow-sm">
                     <img v-if="example.cover && !coverFailed" :src="example.cover" alt="" class="h-36 w-full object-cover" @error="coverFailed = true" />
                     <div class="p-5">
-                        <h2 class="text-xl font-bold"><bdi>{{ example.name }}</bdi></h2>
+                        <h2 class="text-xl font-bold">
+                            <bdi>{{ example.name }}</bdi>
+                        </h2>
                         <p class="mt-2 text-sm text-muted-foreground">{{ t('salons.choose') }}</p>
                         <ul class="my-4 divide-y rounded-xl border">
                             <li v-for="service in example.services" :key="service.id">

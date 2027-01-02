@@ -57,26 +57,6 @@
             "3": "Check the start and end of each shift. These hours determine which times customers can book."
         }
     },
-    "salons": {
-        "link": "For beauty salons",
-        "title": "Online booking for beauty salons",
-        "lead": "While you work,",
-        "headline": "clients book their own visits.",
-        "body": "Add one booking link to your Instagram bio. Clients see service prices and durations, choose a stylist and book an open time.",
-        "contact": "Ask about setup",
-        "preview": "Try a sample booking",
-        "choose": "Choose a service to see available times.",
-        "demo": "This is a demo. Do not enter real names or phone numbers.",
-        "setup": "Start with one service",
-        "catalog": "Set a price and duration",
-        "catalogBody": "Try a haircut first. Include preparation time in the duration.",
-        "hours": "Set team hours",
-        "hoursBody": "Enter each stylist’s shifts so clients can choose an available time.",
-        "publish": "Try your link",
-        "publishBody": "Open the page on a phone, check prices and times as a client, then share it.",
-        "ask": "Send one service name and its duration to get started. No client details needed.",
-        "back": "Back to Nobat"
-    },
     "landing": {
         "eyebrow": "Online appointments",
         "heroTitleA": "Find a time.",
@@ -172,6 +152,26 @@
             "pause": "Pause preview",
             "play": "Play preview"
         }
+    },
+    "salons": {
+        "link": "For beauty salons",
+        "title": "Online booking for beauty salons",
+        "lead": "While you work,",
+        "headline": "clients book their own visits.",
+        "body": "Add one booking link to your Instagram bio. Clients see service prices and durations, choose a stylist and book an open time.",
+        "contact": "Ask about setup",
+        "preview": "Try a sample booking",
+        "choose": "Choose a service to see available times.",
+        "demo": "This is a demo. Do not enter real names or phone numbers.",
+        "setup": "Start with one service",
+        "catalog": "Set a price and duration",
+        "catalogBody": "Try a haircut first. Include preparation time in the duration.",
+        "hours": "Set team hours",
+        "hoursBody": "Enter each stylist’s shifts so clients can choose an available time.",
+        "publish": "Try your link",
+        "publishBody": "Open the page on a phone, check prices and times as a client, then share it.",
+        "ask": "Send one service name and its duration to get started. No client details needed.",
+        "back": "Back to Nobat"
     },
     "business": {
         "team": "Our team",
