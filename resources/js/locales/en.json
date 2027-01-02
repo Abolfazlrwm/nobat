@@ -854,6 +854,18 @@
     "nav.myAppointments": "My appointments",
     "my.pageTitle": "My appointments | Nobat",
     "my.title": "My appointments",
+    "fullWeeks": {
+        "title": "Two complete weeks",
+        "last": "Last week",
+        "previous": "Previous week",
+        "help": "Saturday to Friday, independent of the range above. Estimates use current prices less discounts and current shifts. Returning clients completed a visit before that week.",
+        "value": "Service value",
+        "return": "Returning clients",
+        "missed": "No-shows",
+        "use": "Capacity used",
+        "done": "Completed",
+        "minutes": "{used} of {total} shift minutes"
+    },
     "my.desc": "Your booking history — upcoming and past, all in one place.",
     "my.upcoming": "Upcoming appointments",
     "my.past": "Past appointments",

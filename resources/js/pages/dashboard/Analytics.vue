@@ -13,6 +13,18 @@ import { Head, router } from '@inertiajs/vue3';
 import { ArrowDownRight, ArrowUpRight, CalendarCheck2, Hourglass, Star, Ticket, TrendingUp, Users, Wallet } from 'lucide-vue-next';
 import { computed } from 'vue';
 
+interface FullWeek {
+    start: string;
+    end: string;
+    value: number;
+    returning: number;
+    completed: number;
+    missed: number;
+    use_percent: number | null;
+    capacity_minutes: number;
+    used_minutes: number;
+}
+
 interface StatusRow {
     status: string;
     label: string;
@@ -29,13 +41,14 @@ const props = defineProps<{
     days: number;
     stats: AnalyticsStats;
     series: AnalyticsPoint[];
+    weeks: FullWeek[];
     by_status: StatusRow[];
     top_services: ServiceRow[];
     peak_hours: AnalyticsHourPeak[];
     heatmap: AnalyticsHeatCell[];
 }>();
 
-const { t, num, price, weekdayShort, isFa, isAr, isEn } = useLocale();
+const { t, num, price, dateShort, weekdayShort, isFa, isAr, isEn } = useLocale();
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: t('panel.dashboard.title'), href: '/dashboard' },
@@ -262,6 +275,34 @@ const statCards = computed(() => [
                     </CardContent>
                 </Card>
             </div>
+
+            <section id="full-weeks" class="space-y-4 rounded-xl border bg-background p-4">
+                <h2 class="font-semibold">{{ t('fullWeeks.title') }}</h2>
+                <p class="text-sm leading-6 text-muted-foreground">{{ t('fullWeeks.help') }}</p>
+                <div class="grid gap-4 md:grid-cols-2">
+                    <article v-for="(week, index) in weeks" :key="week.start" class="space-y-3 rounded-xl border p-4" :class="!index && 'bg-primary/5'">
+                        <h3 class="flex flex-wrap justify-between gap-2 text-sm font-medium">
+                            <span>{{ t(index ? 'fullWeeks.previous' : 'fullWeeks.last') }}</span>
+                            <bdi>{{ dateShort(week.start) }} – {{ dateShort(week.end) }}</bdi>
+                        </h3>
+                        <dl class="grid grid-cols-2 gap-3 text-sm">
+                            <dt>{{ t('fullWeeks.value') }}</dt>
+                            <dd class="text-end font-semibold">{{ price(week.value) }}</dd>
+                            <dt>{{ t('fullWeeks.done') }}</dt>
+                            <dd class="text-end">{{ num(week.completed) }}</dd>
+                            <dt>{{ t('fullWeeks.return') }}</dt>
+                            <dd class="text-end">{{ num(week.returning) }}</dd>
+                            <dt>{{ t('fullWeeks.missed') }}</dt>
+                            <dd class="text-end">{{ num(week.missed) }}</dd>
+                            <dt>{{ t('fullWeeks.use') }}</dt>
+                            <dd class="text-end">{{ week.use_percent === null ? '—' : `${num(week.use_percent)}%` }}</dd>
+                        </dl>
+                        <p class="text-xs text-muted-foreground">
+                            {{ t('fullWeeks.minutes', { used: num(week.used_minutes), total: num(week.capacity_minutes) }) }}
+                        </p>
+                    </article>
+                </div>
+            </section>
 
             <div class="grid gap-6 lg:grid-cols-2">
                 <Card>

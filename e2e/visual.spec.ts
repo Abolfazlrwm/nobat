@@ -139,6 +139,21 @@ const english: WizardLabels = {
     slot: /^\s*\d{1,2}:\d{2}/,
 };
 
+test.describe('weekly-report @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+    for (const width of [390, 1280]) {
+        test(`weekly-report at ${width}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.goto('/login');
+            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+            await page.waitForURL(/\/dashboard/);
+            await page.goto('/analytics');
+            await expect(page.locator('#full-weeks')).toBeVisible();
+            await capture(page, `weekly-report-${width}`);
+        });
+    }
+});
+
 async function captureViewport(page: Page, name: string): Promise<void> {
     mkdirSync(dir!, { recursive: true });
     await page.evaluate(() => document.fonts.ready);

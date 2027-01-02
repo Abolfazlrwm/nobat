@@ -153,6 +153,29 @@ it('lets the super admin inspect another business analytics', function () {
         ->assertInertia(fn ($page) => $page->where('stats.bookings', 1)->where('stats.revenue', 500_000));
 });
 
+it('compares closed Saturday weeks without double-counting shifts, visitors or other tenants', function () {
+    $today = CarbonImmutable::parse('2030-01-12 12:00:00');
+    $this->travelTo($today);
+    $business = $this->makeBusiness();
+    $service = $this->serviceOf($business);
+    $staff = $this->addStaff($business);
+    $other = $this->makeBusiness();
+    $business->workingHours()->create(['weekday' => 0, 'starts_at' => '10:00', 'ends_at' => '12:00']);
+    $this->createAppointment($staff, $service, $today->subDays(14)->setTime(9, 0), 'completed');
+    $this->createAppointment($staff, $service, $today->subDays(7)->setTime(9, 0), 'completed');
+    $this->createAppointment($staff, $service, $today->subDays(7)->setTime(10, 0), 'completed');
+    $this->createAppointment($staff, $service, $today->subDays(5)->setTime(11, 0), 'no_show');
+    $this->createAppointment($staff, $service, $today->setTime(9, 0), 'completed');
+    $this->createAppointment($this->addStaff($other), $this->serviceOf($other), $today->subDays(7), 'completed');
+    $this->actingAs($business->owner)->get(route('analytics.index', ['business_id' => $other->id, 'days' => 90]))
+        ->assertInertia(fn ($page) => $page->where('weeks.0.start', '2030-01-05')->where('weeks.0.end', '2030-01-11')
+            ->where('weeks.0.completed', 2)->where('weeks.0.value', 1000000)->where('weeks.0.missed', 1)
+            ->where('weeks.0.returning', 1)->where('weeks.1.returning', 0)->where('weeks.1.completed', 1)
+            ->where('weeks.0.capacity_minutes', 1440)->where('weeks.0.used_minutes', 120)->where('weeks.0.use_percent', 8.3));
+    $business->workingHours()->delete();
+    $this->get(route('analytics.index'))->assertInertia(fn ($page) => $page->where('weeks.0.use_percent', null));
+});
+
 it('requires authentication for the analytics page', function () {
     $this->get(route('analytics.index'))->assertRedirect(route('login'));
 });

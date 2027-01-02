@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Concerns\ResolvesManagedBusiness;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Services\WeeklyPerformance;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class AnalyticsController extends Controller
 
     private const RANGES = [7, 30, 90];
 
-    public function index(Request $request): Response
+    public function index(Request $request, WeeklyPerformance $weekly): Response
     {
         $business = $this->managedBusiness($request, $request->filled('business_id') ? (int) $request->input('business_id') : null);
 
@@ -50,6 +51,7 @@ class AnalyticsController extends Controller
                 'revenue_delta' => $this->deltaPercent($totals['revenue'], $prevRevenue),
                 'bookings_delta' => $this->deltaPercent($totals['bookings'], $prevBookings),
             ],
+            'weeks' => fn () => $weekly->compare($business, $to),
             'series' => $this->dailySeries($business->id, $from, $to),
             'by_status' => $this->statusBreakdown($business->id, $from, $to),
             'top_services' => $this->topServices($business->id, $from, $to),
