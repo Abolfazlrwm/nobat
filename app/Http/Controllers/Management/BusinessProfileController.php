@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Management;
 use App\Http\Controllers\Concerns\ResolvesManagedBusiness;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Management\UpdateBusinessProfileRequest;
-use App\Services\Booking\SlotGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -21,7 +20,7 @@ class BusinessProfileController extends Controller
 {
     use ResolvesManagedBusiness;
 
-    public function edit(Request $request, SlotGenerator $slots): Response
+    public function edit(Request $request, \App\Services\Booking\SlotGenerator $slots): Response
     {
         $business = $this->managedBusiness($request, $request->integer('business_id') ?: null);
         $this->authorize('manage', $business);

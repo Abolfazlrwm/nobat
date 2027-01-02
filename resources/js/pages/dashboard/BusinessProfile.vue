@@ -14,7 +14,6 @@ import { Check, Copy, ExternalLink, QrCode } from 'lucide-vue-next';
 import { computed, onBeforeUnmount, ref } from 'vue';
 
 const props = defineProps<{
-    readiness: { contact: boolean; service: boolean; team: boolean; hours: boolean; sample: string | null; opening: string | null };
     business: {
         id: number;
         name: string;
@@ -27,6 +26,8 @@ const props = defineProps<{
         payment_required: boolean;
         payment_deadline_minutes: number;
     };
+    readiness: { contact: boolean; service: boolean; team: boolean; hours: boolean; sample: string | null; opening: string | null };
+
 }>();
 
 const { t, num, dateTime } = useLocale();

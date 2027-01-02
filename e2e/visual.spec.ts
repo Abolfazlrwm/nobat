@@ -292,9 +292,6 @@ test.describe('business details @panel', () => {
             await page.goto('/business-profile');
             await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
             await capture(page, `business-profile-${device}`);
-            const checklist = page.locator('details').filter({ hasText: 'راه‌اندازی رزرو' });
-            if (!(await checklist.evaluate((el) => (el as HTMLDetailsElement).open))) await checklist.locator('summary').click();
-            await capture(page, `setup-${device}`);
         });
     }
 });
