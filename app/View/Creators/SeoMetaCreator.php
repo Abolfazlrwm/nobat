@@ -34,6 +34,11 @@ class SeoMetaCreator
             $description = __('seo.app_description');
             $image = null;
             $type = 'website';
+        } elseif ($routeName === 'salons') {
+            $title = __('seo.salons_title');
+            $description = __('seo.salons_description');
+            $image = null;
+            $type = 'website';
         } elseif ($routeName === 'bookings.show') {
             $title = __('seo.track_title', ['code' => (string) $request->route('code')]);
             $description = __('seo.app_description');

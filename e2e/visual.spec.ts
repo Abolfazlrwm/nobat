@@ -231,6 +231,28 @@ const viewports = [
 ];
 const landingVariant = process.env.NOBAT_DEMO === 'false' ? '-fresh' : '';
 
+test.describe('salon introduction @landing', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+
+    for (const { device, width, height } of viewports) {
+        test(`salon path on ${device}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto('/');
+            const link = page.locator('#owners a[href$="/salons"]');
+            await expect(link).toBeVisible();
+            await capture(page, `owners-with-salons-${device}${landingVariant}`);
+            await link.click();
+            await page.waitForURL('**/salons');
+            await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+            await expect(page.locator('#sample')).toHaveCount(landingVariant ? 0 : 1);
+            await capture(page, `salons-${device}${landingVariant}`);
+            if (!landingVariant) {
+                await expect(page.locator('#sample a').first()).toHaveAttribute('href', /\/b\/aftab-salon\?service_id=\d+/);
+            }
+        });
+    }
+});
+
 test.describe('landing page end @landing', () => {
     test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
 

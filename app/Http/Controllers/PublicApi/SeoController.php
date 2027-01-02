@@ -60,6 +60,12 @@ class SeoController extends Controller
                 'freq' => 'daily',
                 'priority' => '1.0',
             ],
+            [
+                'loc' => route('salons'),
+                'lastmod' => null,
+                'freq' => 'monthly',
+                'priority' => '0.7',
+            ],
         ];
 
         foreach ($businesses as $business) {

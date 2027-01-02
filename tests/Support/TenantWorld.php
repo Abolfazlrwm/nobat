@@ -50,6 +50,7 @@ final class TenantWorld
     public const ROUTES = [
         // Public: the directory, a business page, the booking flow by secret code, payment, invoices and sign-in.
         'home' => 'public',
+        'salons' => 'public',
         'health' => 'public',
         'robots' => 'public',
         'sitemap' => 'public',

@@ -123,3 +123,21 @@ it('hides category assignment from plain managers', function () {
 
     expect($business->refresh()->category)->toBeNull();
 });
+
+it('limits the salon example to active demo services and never takes tenant ids from the URL', function () {
+    $salon = $this->makeBusiness(['slug' => 'aftab-salon']);
+    $other = $this->makeBusiness();
+    $this->addStaff($salon);
+    $this->addStaff($other);
+    $salon->services()->create(['name' => 'Archived', 'duration_minutes' => 20, 'price' => 100, 'is_active' => false]);
+    $url = route('salons', ['business_id' => $other->id, 'service_id' => $this->serviceOf($other)->id]);
+    config(['nobat.demo' => false]);
+    $this->get($url)->assertOk()->assertInertia(fn ($page) => $page->component('public/Salons')->where('example', null));
+    config(['nobat.demo' => true]);
+    $this->get($url)->assertInertia(fn ($page) => $page->where('example.slug', 'aftab-salon')
+        ->has('example.services', 1)->where('example.services.0.id', $this->serviceOf($salon)->id)
+        ->missing('example.phone')->missing('example.services.0.business_id'));
+    $salon->update(['is_active' => false]);
+    $this->get($url)->assertInertia(fn ($page) => $page->where('example', null));
+    $this->get('/sitemap.xml')->assertSee(route('salons'), false);
+});

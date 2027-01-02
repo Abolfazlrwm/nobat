@@ -11,6 +11,24 @@ use Inertia\Response;
 
 class HomeController extends Controller
 {
+    public function salons(): Response
+    {
+        $salon = config('nobat.demo')
+            ? Business::query()->active()->where('slug', 'aftab-salon')->first()
+            : null;
+        $services = $salon?->activeServices()->orderBy('id')
+            ->limit(3)->get(['id', 'name', 'duration_minutes', 'price']);
+
+        return Inertia::render('public/Salons', [
+            'example' => $salon && $services && $services->isNotEmpty() && $salon->activeStaff()->exists() ? [
+                'name' => $salon->name,
+                'slug' => $salon->slug,
+                'cover' => $salon->coverPhoto()?->url,
+                'services' => $services,
+            ] : null,
+        ]);
+    }
+
     public function index(Request $request): Response
     {
         $businesses = Cache::remember(Business::DIRECTORY_CACHE_KEY, now()->addMinutes(5), function () {

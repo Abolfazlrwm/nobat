@@ -313,7 +313,13 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
         <section id="owners" tabindex="-1" class="scroll-mt-16 border-y bg-background">
             <div class="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 lg:grid-cols-2 lg:gap-16 lg:py-16">
                 <div>
-                    <p class="text-sm font-medium text-primary">{{ t('landing.featuresEyebrow') }}</p>
+                    <div class="flex flex-wrap items-center justify-between gap-3 text-sm font-medium text-primary">
+                        <p>{{ t('landing.featuresEyebrow') }}</p>
+                        <Link :href="route('salons')" class="inline-flex min-h-11 items-center gap-1 underline underline-offset-4">
+                            {{ t('salons.link') }}
+                            <component :is="forwardIcon" class="size-4" aria-hidden="true" />
+                        </Link>
+                    </div>
                     <h2 class="mt-2 text-2xl font-bold tracking-tight text-balance md:text-3xl">{{ t('landing.featuresTitle') }}</h2>
                     <dl class="mt-6 space-y-5">
                         <div v-for="feature in features" :key="feature.title">

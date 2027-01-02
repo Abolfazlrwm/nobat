@@ -44,6 +44,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/salons', [HomeController::class, 'salons'])->name('salons');
 
 // Machine-readable diagnostics for uptime monitors — proves the product is
 // alive (database, storage, scheduler heartbeat), not just PHP. Render's
