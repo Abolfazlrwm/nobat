@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Concerns\ResolvesManagedBusiness;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Payment;
+use App\Models\Refund;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
@@ -36,6 +38,8 @@ class AnalyticsController extends Controller
             ->avg('rating');
 
         return Inertia::render('dashboard/Analytics', [
+            'business_id' => $business->id,
+            'staff_revenue' => $this->staffRevenue($business->id, $from, $to),
             'days' => $days,
             'stats' => [
                 'revenue' => $totals['revenue'],
@@ -76,6 +80,37 @@ class AnalyticsController extends Controller
             ->where('appointments.business_id', $businessId)
             ->whereBetween('appointments.starts_at', [$from->startOfDay(), $to->endOfDay()])
             ->join('services', 'services.id', '=', 'appointments.service_id');
+    }
+
+    /**
+     * Keep payment attempts and refunds out of the appointment count. Each scalar
+     * is scoped by the parent appointment, itself scoped to this business.
+     *
+     * @return list<array{id: int, name: string, visits: int, value: int, online: int}>
+     */
+    private function staffRevenue(int $businessId, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $discount = $this->discountAmountSql();
+        $settled = 'select coalesce(sum(p.amount - (select coalesce(sum(r.amount), 0) from refunds r
+            where r.payment_id = p.id and r.status = ?)), 0) from payments p
+            where p.appointment_id = appointments.id and p.status = ?';
+
+        return $this->windowQuery($businessId, $from, $to)
+            ->join('staff', 'staff.id', '=', 'appointments.staff_id')
+            ->where('staff.business_id', $businessId)->where('services.business_id', $businessId)
+            ->where('appointments.status', Appointment::STATUS_COMPLETED)
+            ->select(['staff.id', 'staff.name'])
+            ->selectRaw('count(*) as visits')
+            ->selectRaw("sum(services.price - {$discount}) as service_value")
+            ->selectRaw("sum(({$settled})) as online", [Refund::STATUS_SUCCEEDED, Payment::STATUS_PAID])
+            ->groupBy('staff.id', 'staff.name')->orderByDesc('service_value')->orderBy('staff.id')
+            ->get()->map(fn (object $row): array => [
+                'id' => (int) $row->id,
+                'name' => $row->name,
+                'visits' => (int) $row->visits,
+                'value' => (int) $row->service_value,
+                'online' => (int) $row->online,
+            ])->values()->all();
     }
 
     /**

@@ -26,6 +26,8 @@ interface ServiceRow {
 }
 
 const props = defineProps<{
+    business_id: number;
+    staff_revenue: { id: number; name: string; visits: number; value: number; online: number }[];
     days: number;
     stats: AnalyticsStats;
     series: AnalyticsPoint[];
@@ -50,7 +52,7 @@ const EN_WEEKDAYS = ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 function pickRange(days: number): void {
     if (days === props.days) return;
 
-    router.get(route('analytics.index'), { days }, { preserveState: true });
+    router.get(route('analytics.index'), { days, business_id: props.business_id }, { preserveState: true });
 }
 
 function deltaBadge(delta: number | null) {
@@ -381,6 +383,32 @@ const statCards = computed(() => [
                     </CardContent>
                 </Card>
             </div>
+
+            <Card id="staff-revenue">
+                <CardHeader>
+                    <CardTitle class="text-base">{{ t('teamValue.title') }} · {{ rangeLabel }}</CardTitle>
+                    <CardDescription class="leading-6">{{ t('teamValue.basis') }}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p v-if="!staff_revenue.length" class="text-sm text-muted-foreground">{{ t('teamValue.empty') }}</p>
+                    <ul class="divide-y">
+                        <li v-for="member in staff_revenue" :key="member.id" class="grid gap-3 py-4 text-sm sm:grid-cols-3">
+                            <div>
+                                <bdi class="font-semibold">{{ member.name }}</bdi>
+                                <p class="text-muted-foreground">{{ t('teamValue.count', { n: num(member.visits) }) }}</p>
+                            </div>
+                            <div class="flex flex-wrap justify-between gap-1 sm:flex-col">
+                                <span class="text-muted-foreground">{{ t('teamValue.estimated') }}</span>
+                                <bdi>{{ price(member.value) }}</bdi>
+                            </div>
+                            <div class="flex flex-wrap justify-between gap-1 sm:flex-col">
+                                <span class="text-muted-foreground">{{ t('teamValue.paid') }}</span>
+                                <bdi class="font-semibold text-primary">{{ price(member.online) }}</bdi>
+                            </div>
+                        </li>
+                    </ul>
+                </CardContent>
+            </Card>
         </div>
     </AppLayout>
 </template>

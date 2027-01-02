@@ -39,6 +39,9 @@ it('shows analytics kpis with discount-aware revenue for the manager', function 
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('dashboard/Analytics')
+            ->where('staff_revenue.0.value', 900_000)
+            ->where('staff_revenue.0.visits', 2)
+            ->where('staff_revenue.0.online', 0)
             ->where('stats.revenue', 900_000)
             ->where('stats.bookings', 3)
             ->where('stats.completed', 2)
@@ -155,4 +158,27 @@ it('lets the super admin inspect another business analytics', function () {
 
 it('requires authentication for the analytics page', function () {
     $this->get(route('analytics.index'))->assertRedirect(route('login'));
+});
+
+it('separates namesakes, businesses and refunded amounts without counting failed attempts', function () {
+    $shop = $this->makeBusiness();
+    $other = $this->makeBusiness();
+    $a = $this->addStaff($shop);
+    $b = $this->addStaff($shop);
+    $date = CarbonImmutable::yesterday();
+    $visit = $this->createAppointment($a, $this->serviceOf($shop), $date, 'completed');
+    $this->createAppointment($b, $this->serviceOf($shop), $date, 'completed');
+    $this->createAppointment($a, $this->serviceOf($shop), $date->subDays(10), 'completed');
+    $this->createAppointment($this->addStaff($other), $this->serviceOf($other), $date, 'completed');
+    $paid = $this->createPaymentFor($visit, 500_000, 'paid');
+    $this->createPaymentFor($visit, 500_000, 'failed');
+    $this->createPaymentFor($visit, 500_000, 'refunded');
+    foreach (['succeeded', 'failed'] as $status) {
+        \App\Models\Refund::query()->create(['payment_id' => $paid->id, 'amount' => 40_000, 'status' => $status]);
+    }
+    $this->actingAs($shop->owner)->get(route('analytics.index', ['days' => 7, 'business_id' => $other->id]))
+        ->assertInertia(fn ($page) => $page->has('staff_revenue', 2)
+            ->where('staff_revenue.0.id', $a->id)->where('staff_revenue.0.visits', 1)
+            ->where('staff_revenue.0.online', 460_000)->where('staff_revenue.1.id', $b->id)
+            ->where('staff_revenue.1.online', 0));
 });

@@ -292,6 +292,10 @@ test.describe('business details @panel', () => {
             await page.goto('/business-profile');
             await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
             await capture(page, `business-profile-${device}`);
+
+            await page.goto('/analytics');
+            await expect(page.locator('#staff-revenue')).toBeVisible();
+            await capture(page, `staff-value-${device}`);
         });
     }
 });
