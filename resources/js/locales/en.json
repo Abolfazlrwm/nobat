@@ -370,12 +370,6 @@
             "6": "Friday"
         }
     },
-    "langSwitch": {
-        "label": "Change language",
-        "fa": "فارسی",
-        "en": "English",
-        "ar": "العربية"
-    },
     "reception": {
         "title": "Today’s reception",
         "arrive": "Check in",
@@ -385,6 +379,12 @@
         "waiting": "Waiting since {time}",
         "serving": "In service since {time}",
         "refresh": "Refresh queue"
+    },
+    "langSwitch": {
+        "label": "Change language",
+        "fa": "فارسی",
+        "en": "English",
+        "ar": "العربية"
     },
     "theme": {
         "light": "Light",

@@ -53,7 +53,7 @@ function moveVisit(id: number, action: 'arrive' | 'start' | 'complete'): void {
     if (queueState.busy) return;
     queueState.busy = true;
     queueState.error = '';
-    const data = action === 'complete' ? { status: 'completed' } : { reception: action };
+    const data: Record<string, string> = action === 'complete' ? { status: 'completed' } : { reception: action };
     router.patch(route('appointments.status', id), data, {
         preserveScroll: true,
         onError: (errors) => {
@@ -112,6 +112,47 @@ function confirmAbsence(): void {
         <div class="flex-1 space-y-6 p-4 md:p-6">
             <FlashMessages />
 
+            <section v-if="reception" class="rounded-xl border bg-background p-4" aria-labelledby="reception-title">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 id="reception-title" class="font-semibold">{{ t('reception.title') }} · {{ num(reception.length) }}</h2>
+                    <Button variant="outline" :disabled="queueState.busy" @click="router.reload({ only: ['reception'] })">
+                        {{ t('reception.refresh') }}
+                    </Button>
+                </div>
+                <p v-if="queueState.error" role="alert" class="mt-2 text-sm text-destructive">{{ queueState.error }}</p>
+                <p v-if="!reception.length" class="mt-2 text-sm text-muted-foreground">{{ t('reception.empty') }}</p>
+                <ul class="max-h-[55dvh] divide-y overflow-y-auto">
+                    <li v-for="visit in reception" :key="visit.id" class="flex flex-wrap items-center gap-3 py-3 text-sm">
+                        <bdi class="font-mono font-medium">{{ num(visit.time) }}</bdi>
+                        <div class="min-w-36 flex-1">
+                            <p class="font-medium">
+                                <bdi>{{ visit.name }}</bdi>
+                            </p>
+                            <p class="text-muted-foreground">{{ visit.service }} · {{ visit.staff }}</p>
+                            <p v-if="visit.start" class="font-medium text-primary">{{ t('reception.serving', { time: num(visit.start) }) }}</p>
+                            <p v-else-if="visit.arrival" class="font-medium">{{ t('reception.waiting', { time: num(visit.arrival) }) }}</p>
+                        </div>
+                        <Button
+                            class="min-h-11 w-full sm:w-auto"
+                            :disabled="queueState.busy"
+                            @click="moveVisit(visit.id, visit.start ? 'complete' : visit.arrival ? 'start' : 'arrive')"
+                        >
+                            {{ t(visit.start ? 'reception.end' : visit.arrival ? 'reception.start' : 'reception.arrive') }}
+                        </Button>
+                    </li>
+                </ul>
+            </section>
+
+            <ConfirmDialog
+                :open="absence.target !== null"
+                :title="t('absence.title')"
+                :description="absence.target ? t('absence.prompt', { name: absence.target.customer_name, time: dateTime(absence.target.starts_at) }) : ''"
+                :confirm-label="t('absence.confirm')"
+                @update:open="absence.target = null"
+                @confirm="confirmAbsence"
+            />
+            <p v-if="absence.error" role="alert" class="text-sm text-destructive">{{ absence.error }}</p>
+            <p class="text-sm text-muted-foreground">{{ t('absence.rule') }}</p>
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 class="text-xl font-bold">{{ t('panel.appointments.title') }}</h1>
@@ -143,45 +184,6 @@ function confirmAbsence(): void {
                 </div>
             </div>
 
-            <section v-if="reception" class="rounded-xl border bg-background p-4" aria-labelledby="reception-title">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 id="reception-title" class="font-semibold">{{ t('reception.title') }} · {{ num(reception.length) }}</h2>
-                    <Button variant="outline" :disabled="queueState.busy" @click="router.reload({ only: ['reception'] })">
-                        {{ t('reception.refresh') }}
-                    </Button>
-                </div>
-                <p v-if="queueState.error" role="alert" class="mt-2 text-sm text-destructive">{{ queueState.error }}</p>
-                <p v-if="!reception.length" class="mt-2 text-sm text-muted-foreground">{{ t('reception.empty') }}</p>
-                <ul class="max-h-[55dvh] divide-y overflow-y-auto">
-                    <li v-for="visit in reception" :key="visit.id" class="flex flex-wrap items-center gap-3 py-3 text-sm">
-                        <bdi class="font-mono font-medium">{{ num(visit.time) }}</bdi>
-                        <div class="min-w-36 flex-1">
-                            <p class="font-medium"><bdi>{{ visit.name }}</bdi></p>
-                            <p class="text-muted-foreground">{{ visit.service }} · {{ visit.staff }}</p>
-                            <p v-if="visit.start" class="font-medium text-primary">{{ t('reception.serving', { time: num(visit.start) }) }}</p>
-                            <p v-else-if="visit.arrival" class="font-medium">{{ t('reception.waiting', { time: num(visit.arrival) }) }}</p>
-                        </div>
-                        <Button
-                            class="min-h-11 w-full sm:w-auto"
-                            :disabled="queueState.busy"
-                            @click="moveVisit(visit.id, visit.start ? 'complete' : visit.arrival ? 'start' : 'arrive')"
-                        >
-                            {{ t(visit.start ? 'reception.end' : visit.arrival ? 'reception.start' : 'reception.arrive') }}
-                        </Button>
-                    </li>
-                </ul>
-            </section>
-
-            <ConfirmDialog
-                :open="absence.target !== null"
-                :title="t('absence.title')"
-                :description="absence.target ? t('absence.prompt', { name: absence.target.customer_name, time: dateTime(absence.target.starts_at) }) : ''"
-                :confirm-label="t('absence.confirm')"
-                @update:open="absence.target = null"
-                @confirm="confirmAbsence"
-            />
-            <p v-if="absence.error" role="alert" class="text-sm text-destructive">{{ absence.error }}</p>
-            <p class="text-sm text-muted-foreground">{{ t('absence.rule') }}</p>
             <div class="overflow-x-auto rounded-xl border bg-background">
                 <table class="data-table w-full text-sm">
                     <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
