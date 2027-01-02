@@ -216,6 +216,11 @@
             "no_show": "This appointment was closed as a no-show"
         }
     },
+    "assignment": {
+        "title": "Who provides this service",
+        "all": "All active staff, including new members",
+        "unavailable": "No specialist is available for this service."
+    },
     "wizard": {
         "steps": {
             "0": "Service",

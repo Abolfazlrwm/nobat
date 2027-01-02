@@ -66,6 +66,9 @@ class BusinessController extends Controller
                     'id' => $service->id,
                     'name' => $service->name,
                     'duration_minutes' => $service->duration_minutes,
+                    'staff_ids' => $service->staff_ids === null ? null : array_values(array_intersect(
+                        $service->staff_ids, $business->activeStaff->modelKeys(),
+                    )),
                     'price' => $service->price,
                 ]),
                 'staff' => $business->activeStaff->map(fn ($staff) => [

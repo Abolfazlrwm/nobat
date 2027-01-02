@@ -39,6 +39,10 @@ class WaitlistPromotion
         ?Staff $staff,
         CarbonInterface $when,
     ): int {
+        if ($staff !== null && ! $service->allowsStaff($staff)) {
+            return 0;
+        }
+
         $entries = WaitlistEntry::query()
             ->where('business_id', $business->id)
             ->where('service_id', $service->id)

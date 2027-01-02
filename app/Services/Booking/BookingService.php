@@ -244,7 +244,8 @@ class BookingService
 
     private function findFreeStaff(Business $business, Service $service, CarbonImmutable $startsAt, bool $ignoreAdvanceWindow = false): ?Staff
     {
-        $candidates = $business->activeStaff()->orderBy('id')->get();
+        $candidates = $business->activeStaff()->orderBy('id')->get()
+            ->filter(fn (Staff $member) => $service->allowsStaff($member));
 
         foreach ($candidates as $candidate) {
             $this->lockStaff($candidate);

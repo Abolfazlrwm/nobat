@@ -46,6 +46,17 @@ const selectedService = ref<ServiceItem | null>(
     props.preset?.service_id ? (props.business.services.find((service) => service.id === props.preset?.service_id) ?? null) : null,
 );
 const selectedStaffId = ref<number | null>(props.preset?.staff_id ?? null);
+const eligibleStaff = computed(() => {
+    const ids = selectedService.value?.staff_ids;
+    return ids == null ? props.business.staff : props.business.staff.filter((member) => ids.includes(member.id));
+});
+watch(
+    eligibleStaff,
+    (members) => {
+        if (!members.some((member) => member.id === selectedStaffId.value)) selectedStaffId.value = null;
+    },
+    { immediate: true },
+);
 const selectedDate = ref<string | null>(null);
 const selectedSlot = ref<SlotItem | null>(null);
 
@@ -104,7 +115,7 @@ const repeatWeeks = ref(1);
 const seriesTotal = computed(() => payableAmount.value * repeatWeeks.value);
 
 const canContinue = computed(() => {
-    if (step.value === 0) return selectedService.value !== null;
+    if (step.value === 0) return selectedService.value !== null && eligibleStaff.value.length > 0;
     if (step.value === 1) return true; // "any staff" is always allowed
     if (step.value === 2) return selectedSlot.value !== null;
 
@@ -368,6 +379,7 @@ function submit(): void {
                     <button
                         v-for="service in business.services"
                         :key="service.id"
+                        :disabled="!!service.staff_ids && !business.staff.some((member) => service.staff_ids?.includes(member.id))"
                         type="button"
                         :class="[
                             'press relative rounded-xl border p-4 text-start transition-colors hover:bg-accent',
@@ -378,6 +390,9 @@ function submit(): void {
                     >
                         <SelectedMark :on="selectedService?.id === service.id" />
                         <div class="pe-6 font-medium">{{ service.name }}</div>
+                        <span v-if="service.staff_ids && !business.staff.some((member) => service.staff_ids?.includes(member.id))" class="text-sm">
+                            {{ t('assignment.unavailable') }}
+                        </span>
                         <div class="mt-2 flex items-center gap-3 text-sm text-muted-foreground">
                             <span class="inline-flex items-center gap-1">
                                 <Clock class="size-4" />
@@ -410,7 +425,7 @@ function submit(): void {
                     </button>
 
                     <button
-                        v-for="member in business.staff"
+                        v-for="member in eligibleStaff"
                         :key="member.id"
                         type="button"
                         :class="[

@@ -21,6 +21,8 @@ class SaveServiceRequest extends FormRequest
             'duration_minutes' => ['required', 'integer', 'min:5', 'max:480'],
             'price' => ['required', 'integer', 'min:0', 'max:2000000000'],
             'is_active' => ['required', 'boolean'],
+            'staff_ids' => ['sometimes', 'nullable', 'array', 'list', 'max:500'],
+            'staff_ids.*' => ['integer', 'distinct'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:999'],
         ];
     }

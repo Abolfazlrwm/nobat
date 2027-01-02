@@ -85,6 +85,7 @@ export interface BusinessWithServices extends BusinessSummary {
 }
 
 export interface ServiceItem {
+    staff_ids?: number[] | null;
     id: number;
     name: string;
     duration_minutes: number;

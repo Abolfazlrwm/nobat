@@ -73,7 +73,8 @@ class SlotGenerator
             return collect();
         }
 
-        $staffCandidates = $this->staffCandidatesFor($business, $staff);
+        $staffCandidates = $this->staffCandidatesFor($business, $staff)
+            ->filter(fn (Staff $member) => $service->allowsStaff($member))->values();
         if ($staffCandidates->isEmpty()) {
             return collect();
         }

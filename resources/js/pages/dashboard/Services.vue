@@ -15,7 +15,8 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
-defineProps<{
+const props = defineProps<{
+    staff: { id: number; name: string; is_active: boolean }[];
     business: { id: number; name: string };
     services: ServiceItem[];
 }>();
@@ -37,6 +38,8 @@ const form = useForm({
     price: '0',
     is_active: true as boolean,
     sort_order: '0',
+    business_id: props.business.id,
+    staff_ids: null as number[] | null,
 });
 
 function openCreate(): void {
@@ -50,6 +53,7 @@ function openEdit(service: ServiceItem): void {
     editingService.value = service;
     form.clearErrors();
     form.name = service.name;
+    form.staff_ids = service.staff_ids?.filter((id) => props.staff.some((member) => member.id === id)) ?? null;
     form.duration_minutes = String(service.duration_minutes);
     form.price = String(service.price);
     form.is_active = service.is_active ?? true;
@@ -147,7 +151,7 @@ function confirmDestroy(): void {
             </div>
 
             <Dialog v-model:open="showDialog">
-                <DialogContent class="sm:max-w-md">
+                <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>{{ editingService ? t('panel.services.editTitle') : t('panel.services.newTitle') }}</DialogTitle>
                         <DialogDescription>{{ t('panel.services.desc') }}</DialogDescription>
@@ -172,6 +176,27 @@ function confirmDestroy(): void {
                                 <InputError :message="form.errors.price" />
                             </div>
                         </div>
+
+                        <fieldset class="space-y-2 rounded-lg border p-3">
+                            <legend class="px-1 text-sm font-medium">{{ t('assignment.title') }}</legend>
+                            <label class="flex min-h-11 items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    :checked="form.staff_ids === null"
+                                    @change="form.staff_ids = form.staff_ids === null ? [] : null"
+                                />
+                                {{ t('assignment.all') }}
+                            </label>
+                            <div v-if="form.staff_ids !== null" class="max-h-44 overflow-y-auto">
+                                <label v-for="member in staff" :key="member.id" class="flex min-h-11 items-center gap-2 text-sm">
+                                    <input v-model="form.staff_ids" type="checkbox" :value="member.id" />
+                                    {{ member.name }}
+                                    <span v-if="!member.is_active">{{ t('panel.common.inactive') }}</span>
+                                </label>
+                                <p v-if="!form.staff_ids.length" class="text-sm text-muted-foreground">{{ t('assignment.unavailable') }}</p>
+                            </div>
+                            <InputError :message="form.errors.staff_ids" />
+                        </fieldset>
 
                         <div class="flex items-center justify-between">
                             <Label for="active">{{ t('panel.services.isActive') }}</Label>
