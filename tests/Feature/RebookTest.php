@@ -82,3 +82,16 @@ it('ignores a preset pointing at a deactivated service', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('preset.service_id', null));
 });
+
+it('shows a single active specialist and never falls back to a different person', function () {
+    $business = $this->makeBusiness();
+    $staff = $this->addStaff($business);
+    $this->addStaff($business);
+    $foreign = $this->addStaff($this->makeBusiness());
+    $url = fn ($id) => route('businesses.show', ['business' => $business->slug, 'specialist' => $id]);
+    $this->get($url($staff->id))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('specialist.id', $staff->id)->where('preset.staff_id', $staff->id)->has('business.staff', 1));
+    $this->get($url($foreign->id))->assertNotFound();
+    $staff->update(['is_active' => false]);
+    $this->get($url($staff->id))->assertNotFound();
+});

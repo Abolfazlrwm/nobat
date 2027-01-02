@@ -269,6 +269,10 @@
         "suggestedTime": "Selected time: {time}. You can choose a different slot.",
         "waitlistNetworkError": "We couldn’t confirm your waitlist request. Check your connection."
     },
+    "specialist": {
+        "link": "Book with {name}",
+        "all": "See the whole team"
+    },
     "auth": {
         "loginTitle": "Sign in to your account",
         "loginDesc": "Enter your email and password to continue",

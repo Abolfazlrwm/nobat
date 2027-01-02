@@ -43,6 +43,14 @@ class BusinessController extends Controller
                 ->latest('id'),
         ]);
 
+        $specialist = null;
+        if ($request->has('specialist')) {
+            $id = filter_var($request->query('specialist'), FILTER_VALIDATE_INT);
+            $specialist = $id ? $business->activeStaff->firstWhere('id', $id) : null;
+            abort_if($specialist === null, 404);
+            $presetStaff = $specialist;
+        }
+
         $business->loadAvg(['approvedReviews' => fn ($query) => $query->whereNotNull('rating')], 'rating');
         $business->loadCount(['approvedReviews' => fn ($query) => $query->whereNotNull('rating')]);
 
@@ -68,7 +76,7 @@ class BusinessController extends Controller
                     'duration_minutes' => $service->duration_minutes,
                     'price' => $service->price,
                 ]),
-                'staff' => $business->activeStaff->map(fn ($staff) => [
+                'staff' => ($specialist ? collect([$specialist]) : $business->activeStaff)->map(fn ($staff) => [
                     'id' => $staff->id,
                     'name' => $staff->name,
                     'specialty' => $staff->specialty,
@@ -86,6 +94,7 @@ class BusinessController extends Controller
                     'created_at' => $review->created_at?->format('Y-m-d'),
                 ]),
             ],
+            'specialist' => $specialist?->only('id', 'name', 'specialty'),
             'preset' => [
                 'service_id' => $presetService?->id,
                 'staff_id' => $presetStaff?->id,

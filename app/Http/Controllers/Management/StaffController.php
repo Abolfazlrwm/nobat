@@ -34,7 +34,7 @@ class StaffController extends Controller
             ]);
 
         return Inertia::render('dashboard/Staff', [
-            'business' => ['id' => $business->id, 'name' => $business->name],
+            'business' => $business->only('id', 'name', 'slug', 'is_active'),
             'staff' => $staff,
         ]);
     }

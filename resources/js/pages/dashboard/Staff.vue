@@ -16,7 +16,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 defineProps<{
-    business: { id: number; name: string };
+    business: { id: number; name: string; slug: string; is_active: boolean };
     staff: StaffItem[];
 }>();
 
@@ -113,7 +113,18 @@ function confirmDestroy(): void {
                     </thead>
                     <tbody>
                         <tr v-for="member in staff" :key="member.id" class="border-b last:border-0">
-                            <td class="px-4 py-3 font-medium" :data-label="t('panel.staff.thName')">{{ member.name }}</td>
+                            <td class="px-4 py-3 font-medium" :data-label="t('panel.staff.thName')">
+                                {{ member.name }}
+                                <a
+                                    v-if="business.is_active && member.is_active"
+                                    :href="route('businesses.show', { business: business.slug, specialist: member.id })"
+                                    class="block py-2 text-primary underline"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    {{ t('specialist.link', { name: member.name }) }}
+                                </a>
+                            </td>
                             <td class="px-4 py-3" :data-label="t('panel.staff.thSpecialty')">{{ member.specialty ?? '—' }}</td>
                             <td class="px-4 py-3" :data-label="t('panel.staff.thAccount')">
                                 <Badge v-if="member.has_account" variant="secondary">{{ t('panel.common.has') }}</Badge>

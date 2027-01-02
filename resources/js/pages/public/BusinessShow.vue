@@ -12,6 +12,7 @@ import { ChevronLeft, ChevronRight, Clock, MapPin, MessageSquareReply, Phone, St
 import { onMounted, ref } from 'vue';
 
 const props = defineProps<{
+    specialist?: { id: number; name: string; specialty: string | null } | null;
     business: BusinessWithServices;
     preset?: { service_id?: number | null; staff_id?: number | null };
 }>();
@@ -103,7 +104,7 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
 </script>
 
 <template>
-    <Head :title="business.name">
+    <Head :title="specialist ? `${specialist.name} · ${business.name}` : business.name">
         <meta name="description" :content="business.description || business.name" />
         <meta property="og:title" :content="business.name" />
         <meta property="og:description" :content="business.description || ''" />
@@ -190,7 +191,14 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
 
             <div class="mt-6 grid gap-6 lg:grid-cols-3">
                 <div class="lg:col-span-2">
-                    <BookingWizard :business="business" :preset="preset" />
+                    <section v-if="specialist" class="mb-4 rounded-xl border bg-primary/5 p-4">
+                        <h2 class="text-xl font-bold">{{ t('specialist.link', { name: specialist.name }) }}</h2>
+                        <p v-if="specialist.specialty" class="mt-1 text-sm">{{ specialist.specialty }}</p>
+                        <a :href="route('businesses.show', business.slug)" class="inline-block py-3 text-sm text-primary underline">
+                            {{ t('specialist.all') }}
+                        </a>
+                    </section>
+                    <BookingWizard :key="specialist?.id" :business="business" :preset="preset" :specialist="!!specialist" />
                 </div>
 
                 <Card>
@@ -204,6 +212,13 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
                             </span>
                             <span>
                                 <span class="block text-sm font-medium">{{ member.name }}</span>
+                                <a
+                                    v-if="!specialist"
+                                    :href="route('businesses.show', { business: business.slug, specialist: member.id })"
+                                    class="inline-block py-2 text-sm text-primary underline"
+                                >
+                                    {{ t('specialist.link', { name: member.name }) }}
+                                </a>
                                 <span v-if="member.specialty" class="block text-xs text-muted-foreground">
                                     {{ member.specialty }}
                                 </span>

@@ -18,6 +18,7 @@ import { Calendar, Check, CheckCircle2, Clock, CalendarSearch, Hourglass, Loader
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
 const props = defineProps<{
+    specialist?: boolean;
     business: BusinessWithServices;
     // A "book again" click lands with the previous service and staff
     // preselected — the visitor starts at the slot grid, not at square one.
@@ -252,6 +253,7 @@ async function joinWaitlist(): Promise<void> {
             },
             body: JSON.stringify({
                 service_id: selectedService.value.id,
+                staff_id: selectedStaffId.value,
                 desired_date: selectedDate.value,
                 customer_name: waitlistForm.value.customer_name.trim(),
                 customer_phone: phone,
@@ -391,6 +393,7 @@ function submit(): void {
                 <!-- Step 2: staff -->
                 <div v-else-if="step === 1" key="staff" class="grid gap-3 sm:grid-cols-2">
                     <button
+                        v-if="!specialist"
                         type="button"
                         :class="[
                             'press relative flex items-center gap-3 rounded-xl border p-4 text-start transition-colors hover:bg-accent',

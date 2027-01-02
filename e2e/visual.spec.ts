@@ -189,6 +189,9 @@ test.describe('readme screenshots @readme', () => {
             await page.goto('/b/pars-clinic');
             await pickFirstAvailable(page, persian);
             await capturePhone(page, 'readme-booking-fa', persian.step);
+            await page.locator('a[href*="specialist="]').first().click();
+            await expect(page.getByRole('heading', { name: /رزرو با/ })).toBeVisible();
+            await capture(page, 'specialist-phone');
         });
 
         test('booking in English', async ({ page }) => {
