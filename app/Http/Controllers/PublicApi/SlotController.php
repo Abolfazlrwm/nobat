@@ -25,6 +25,7 @@ class SlotController extends Controller
         $data = $request->validate([
             'service_id' => ['required', 'integer'],
             'staff_id' => ['nullable', 'integer'],
+            'after_date' => [Rule::prohibitedIf(! $request->boolean('next_available')), 'date_format:Y-m-d'],
             'next_available' => ['sometimes', 'boolean'],
             'date' => [Rule::requiredIf(! $request->boolean('next_available')), Rule::prohibitedIf($request->boolean('next_available')), 'date_format:Y-m-d'],
         ]);
@@ -38,7 +39,7 @@ class SlotController extends Controller
 
         $nextAvailable = $request->boolean('next_available');
         $slots = $nextAvailable
-            ? $this->slots->firstAvailableDay($business, $service, $staff)
+            ? $this->slots->firstAvailableDay($business, $service, $staff, $data['after_date'] ?? null)
             : $this->slots->generate($business, $service, $staff, CarbonImmutable::parse($data['date']));
 
         return response()->json([

@@ -200,6 +200,10 @@ test.describe('readme screenshots @readme', () => {
             await page.goto('/b/pars-clinic');
             await pickFirstAvailable(page, english);
             await capturePhone(page, 'readme-booking-en', english.step);
+            await page.route('**/slots?**', (route) => route.fulfill({ json: { slots: [] } }), { times: 1 });
+            await page.locator('button[data-iso]:not([data-iso=""]):enabled').first().click();
+            await expect(page.getByRole('button', { name: 'First opening after this day' })).toBeVisible();
+            await capturePhone(page, 'later-opening-en', english.step);
         });
     });
 

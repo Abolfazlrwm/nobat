@@ -162,6 +162,20 @@ describe('booking details', () => {
         expect(wrapper.text()).not.toContain('wizard.discountNetworkError');
     });
 
+    it('keeps the original waitlist when there are no later openings', async () => {
+        await chooseService();
+        request.mockResolvedValueOnce(Response.json({ slots: [] }));
+        await wrapper.get('#day').trigger('click');
+        await flushPromises();
+        request.mockResolvedValueOnce(Response.json({ date: null, slots: [] }));
+        await button('later.find').trigger('click');
+        await flushPromises();
+        expect(String(request.mock.calls[1][0])).toContain('after_date=2030-07-05');
+        expect(wrapper.text()).toContain('later.empty');
+        await button('wizard.waitlistJoin').trigger('click');
+        expect(wrapper.find('form').exists()).toBe(true);
+    });
+
     it('normalizes a waitlist phone and posts only once while pending', async () => {
         await chooseService();
         request.mockResolvedValueOnce(Response.json({ slots: [] }));

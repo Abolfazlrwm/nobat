@@ -56,7 +56,7 @@ const form = ref({
 });
 
 const slots = ref<SlotItem[]>([]);
-type LookupMode = 'day' | 'next';
+type LookupMode = 'day' | 'next' | 'later';
 const lookupMode = ref<LookupMode>('day');
 const lookupState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
 let activeLookup: AbortController | null = null;
@@ -160,8 +160,11 @@ async function loadSlots(mode: LookupMode): Promise<void> {
     activeLookup = controller;
     lookupState.value = 'loading';
     const params = new URLSearchParams({ service_id: String(selectedService.value.id) });
-    if (mode === 'next') params.set('next_available', '1');
-    else params.set('date', selectedDate.value!);
+    if (mode === 'day') params.set('date', selectedDate.value!);
+    else {
+        params.set('next_available', '1');
+        if (mode === 'later' && selectedDate.value) params.set('after_date', selectedDate.value);
+    }
     if (selectedStaffId.value !== null) params.set('staff_id', String(selectedStaffId.value));
 
     try {
@@ -176,7 +179,7 @@ async function loadSlots(mode: LookupMode): Promise<void> {
         // suggestion while the old response body was being read.
         if (activeLookup !== controller) return;
         slots.value = data.slots;
-        if (mode === 'next') {
+        if (mode === 'next' || (mode === 'later' && slots.value.length > 0)) {
             selectedDate.value = data.date;
             selectedSlot.value = slots.value[0] ?? null;
         }
@@ -485,7 +488,7 @@ function submit(): void {
                         </div>
                         <template v-else>
                             <p
-                                v-if="lookupMode === 'next' && selectedSlot"
+                                v-if="lookupMode !== 'day' && selectedSlot"
                                 role="status"
                                 class="mb-3 rounded-lg border-s-2 border-primary bg-primary/5 px-3 py-2 text-sm text-foreground"
                             >
@@ -499,6 +502,11 @@ function submit(): void {
                                     <Hourglass class="size-6 text-muted-foreground" />
                                     <p class="text-sm font-medium">{{ t('wizard.waitlistTitle') }}</p>
                                     <p class="max-w-sm text-sm text-muted-foreground">{{ t('wizard.waitlistHint') }}</p>
+
+                                    <p v-if="lookupMode === 'later'" role="status" class="text-sm">{{ t('later.empty') }}</p>
+                                    <Button v-else-if="!showWaitlistForm && selectedDate" type="button" class="min-h-11" @click="loadSlots('later')">
+                                        {{ t('later.find') }}
+                                    </Button>
 
                                     <Button v-if="!showWaitlistForm" variant="outline" size="sm" class="gap-2" @click="showWaitlistForm = true">
                                         <Hourglass class="size-4" />

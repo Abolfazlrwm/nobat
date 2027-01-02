@@ -54,11 +54,18 @@ class SlotGenerator
      *
      * @return Collection<int, Slot>
      */
-    public function firstAvailableDay(Business $business, Service $service, ?Staff $staff): Collection
+    public function firstAvailableDay(Business $business, Service $service, ?Staff $staff, ?string $after = null): Collection
     {
         $today = CarbonImmutable::today();
 
-        return $this->scan($business, $service, $staff, $today, $today->addDays($this->maxAdvanceDays));
+        // Anchor the horizon to today, never to the requested date.
+        $last = $today->addDays($this->maxAdvanceDays);
+        $first = $after === null ? $today : CarbonImmutable::parse($after, $today->getTimezone())->addDay()->max($today);
+        if ($first->gt($last)) {
+            return collect();
+        }
+
+        return $this->scan($business, $service, $staff, $first, $last);
     }
 
     /**

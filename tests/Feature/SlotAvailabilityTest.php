@@ -227,3 +227,19 @@ it('uses the same bounded number of reads even when only the last day has capaci
 
     expect($slots->first()?->startsAt->toDateString())->toBe('2030-01-17')->and($readCount)->toBe(3);
 });
+
+it('searches after the selected day without changing staff or extending the horizon', function () {
+    $this->travelTo(CarbonImmutable::parse('2030-01-03 07:00:00'));
+    $business = $this->makeBusiness();
+    $staff = $this->addStaff($business);
+    $service = $this->serviceOf($business);
+    $this->addStaff($business);
+    $this->createAppointment($staff, $service, CarbonImmutable::parse('2030-01-05 09:00:00'));
+    $query = ['business' => $business->slug, 'service_id' => $service->id, 'staff_id' => $staff->id, 'next_available' => 1];
+    $this->getJson(route('businesses.slots', $query + ['after_date' => '2030-01-03']))->assertOk()
+        ->assertJsonPath('date', '2030-01-05')->assertJsonPath('slots.0.label', '10:00')->assertJsonPath('slots.0.staff_ids', [$staff->id]);
+    $this->getJson(route('businesses.slots', $query + ['after_date' => '2030-01-17']))->assertJsonCount(0, 'slots');
+    $this->getJson(route('businesses.slots', $query + ['after_date' => 'tomorrow']))->assertJsonValidationErrors('after_date');
+    $foreign = $this->addStaff($this->makeBusiness());
+    $this->getJson(route('businesses.slots', ['staff_id' => $foreign->id, 'after_date' => '2030-01-03'] + $query))->assertNotFound();
+});

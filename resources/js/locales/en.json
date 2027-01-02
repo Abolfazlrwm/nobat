@@ -326,6 +326,10 @@
         "no_show": "No-show",
         "expired": "Expired"
     },
+    "later": {
+        "find": "First opening after this day",
+        "empty": "No later openings in the booking window."
+    },
     "calendar": {
         "prevMonth": "Previous month",
         "nextMonth": "Next month",
