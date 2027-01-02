@@ -56,8 +56,9 @@ const form = ref({
 });
 
 const slots = ref<SlotItem[]>([]);
-type LookupMode = 'day' | 'next' | 'later';
-const lookupMode = ref<LookupMode>('day');
+type LookupMode = 'day' | 'next';
+type SearchMode = LookupMode | 'later';
+const lookupMode = ref<SearchMode>('day');
 const lookupState = ref<'idle' | 'loading' | 'ready' | 'error'>('idle');
 let activeLookup: AbortController | null = null;
 let waitlistContext = 0;
@@ -144,7 +145,7 @@ function chooseDay(date: string): void {
     void loadSlots('day');
 }
 
-async function loadSlots(mode: LookupMode): Promise<void> {
+async function loadSlots(mode: SearchMode): Promise<void> {
     cancelLookup();
     resetWaitlist();
     lookupMode.value = mode;
