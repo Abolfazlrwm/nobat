@@ -143,6 +143,8 @@ class BookingController extends Controller
                 'starts_at' => $appointment->starts_at->format('Y-m-d\TH:i:s'),
                 'payment_expires_at' => $appointment->payment_expires_at?->format('Y-m-d\TH:i:s'),
                 'business' => $appointment->business->only('name', 'slug', 'phone', 'address'),
+                'proposed_at' => $appointment->canOfferTime() && $appointment->proposed_at?->isFuture()
+                    ? $appointment->proposed_at->format('Y-m-d\TH:i:s') : null,
                 'service_id' => $appointment->service_id,
                 'service' => $appointment->service->only('name', 'duration_minutes', 'price'),
                 // staff_id drives the reschedule picker: the move keeps the
@@ -252,6 +254,7 @@ class BookingController extends Controller
     public function reschedule(Request $request, string $code): RedirectResponse
     {
         $validated = $request->validate([
+            'decision' => ['sometimes', 'in:accept,decline'],
             'customer_phone' => ['nullable', 'string'],
             'starts_at' => ['required', 'date_format:Y-m-d\TH:i:s'],
         ]);
@@ -274,10 +277,23 @@ class BookingController extends Controller
             return back()->withErrors(['starts_at' => __('bookings.guest_not_reschedulable')]);
         }
 
+        $decision = $validated['decision'] ?? null;
+        $target = CarbonImmutable::parse($validated['starts_at']);
+        if ($decision !== null) {
+            if (! $appointment->canOfferTime() || ! $appointment->proposed_at?->equalTo($target) || ! $target->isFuture()) {
+                return back()->withErrors(['starts_at' => __('bookings.guest_not_reschedulable')]);
+            }
+            if ($decision === 'decline') {
+                $appointment->business->appointments()->whereKey($appointment->id)
+                    ->where('proposed_at', $target)->update(['proposed_at' => null]);
+
+                return back();
+            }
+        }
         $oldStartsAt = $appointment->starts_at->copy();
 
         try {
-            $this->bookings->reschedule($appointment, CarbonImmutable::parse($validated['starts_at']));
+            $this->bookings->reschedule($appointment, $target, $decision === 'accept');
         } catch (SlotUnavailableException) {
             return back()->withErrors(['starts_at' => __('bookings.slot_unavailable')]);
         } catch (InvalidSlotException) {

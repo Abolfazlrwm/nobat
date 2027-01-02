@@ -110,6 +110,7 @@ export interface SlotItem {
 }
 
 export interface AppointmentItem {
+    offer?: { business: string; service_id: number; staff_id: number; time: string | null } | null;
     id: number;
     code: string;
     customer_name: string;
@@ -203,6 +204,7 @@ export interface PaymentSummary {
 }
 
 export interface BookingConfirmation {
+    proposed_at?: string | null;
     code: string;
     status: string;
     status_label: string;

@@ -96,6 +96,15 @@ const cancelForm = useForm({
 // Self-service reschedule: the same phone proof as cancellation, plus a
 // mini slot picker that only offers the same service and staff member —
 // a move never quietly swaps who serves you.
+const decision = useForm({ decision: '', customer_phone: '', starts_at: '' });
+
+function answerOffer(choice: 'accept' | 'decline'): void {
+    if (!props.appointment.proposed_at || decision.processing) return;
+    decision.decision = choice;
+    decision.starts_at = props.appointment.proposed_at;
+    decision.patch(route('bookings.reschedule', props.appointment.code), { preserveScroll: true });
+}
+
 const rescheduleOpen = ref(false);
 const rescheduleDate = ref('');
 const rescheduleSlots = ref<{ starts_at: string; label: string; ends_label: string }[]>([]);
@@ -305,6 +314,20 @@ function submitReschedule() {
                             />
                         </span>
                     </div>
+
+                    <section v-if="appointment.proposed_at" class="space-y-3 rounded-xl border bg-primary/5 p-4 print:hidden">
+                        <h2 class="font-semibold">{{ t('offer.request') }} · {{ dateTime(appointment.proposed_at) }}</h2>
+                        <p class="text-sm leading-6">{{ t('offer.customer') }}</p>
+                        <label for="offer-phone" class="text-sm">{{ t('booking.cancelPhonePlaceholder') }}</label>
+                        <Input id="offer-phone" v-model="decision.customer_phone" type="tel" autocomplete="off" dir="ltr" />
+                        <InputError :message="decision.errors.customer_phone ?? decision.errors.starts_at" />
+                        <div class="flex flex-wrap gap-2">
+                            <Button class="min-h-11" :disabled="decision.processing" @click="answerOffer('accept')">{{ t('offer.accept') }}</Button>
+                            <Button variant="outline" class="min-h-11" :disabled="decision.processing" @click="answerOffer('decline')">
+                                {{ t('offer.decline') }}
+                            </Button>
+                        </div>
+                    </section>
 
                     <!-- upcoming booking: self-service reschedule -->
                     <div v-if="cancellable" class="rounded-xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-500/30 dark:bg-sky-500/10">

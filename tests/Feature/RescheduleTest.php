@@ -219,3 +219,35 @@ it('shows the reschedule picker its own service and staff ids', function () {
             ->where('appointment.service_id', $appointment->service_id)
             ->where('appointment.staff_id', $staff->id));
 });
+
+it('keeps the original booking until the verified guest accepts an available offer', function () {
+    Queue::fake();
+    $business = $this->makeBusiness();
+    $staff = $this->addStaff($business);
+    $service = $this->serviceOf($business);
+    $day = $this->nextOpenDate();
+    $visit = $this->createAppointment($staff, $service, $day->setTime(9, 0), 'confirmed');
+    $url = route('appointments.propose', $visit);
+    $answer = route('bookings.reschedule', $visit->code);
+    $time = $day->setTime(11, 0)->format('Y-m-d\TH:i:s');
+    $draft = ['proposed_at' => $time];
+    $this->actingAs($this->makeBusiness()->owner)->patch($url, $draft)->assertForbidden();
+    $this->actingAs($business->owner)->patch($url, $draft)->assertSessionHasNoErrors();
+    expect($visit->refresh()->starts_at->hour)->toBe(9);
+    Queue::assertNotPushed(SendRescheduleSms::class);
+    $this->app['auth']->guard()->logout();
+    $data = ['starts_at' => $time, 'customer_phone' => $visit->customer_phone];
+    $this->patch($answer, ['decision' => 'accept', 'starts_at' => $time])->assertSessionHasErrors('customer_phone');
+    $this->patch($answer, ['decision' => 'decline'] + $data)->assertSessionHasNoErrors();
+    expect($visit->refresh()->proposed_at)->toBeNull()->and($visit->starts_at->hour)->toBe(9);
+    $this->patch($answer, ['decision' => 'accept'] + $data)->assertSessionHasErrors('starts_at');
+    $this->actingAs($business->owner)->patch($url, $draft)->assertSessionHasNoErrors();
+    $this->app['auth']->guard()->logout();
+    $taken = $this->createAppointment($staff, $service, $day->setTime(11, 0), 'confirmed');
+    $this->patch($answer, ['decision' => 'accept'] + $data)->assertSessionHasErrors('starts_at');
+    expect($visit->refresh()->starts_at->hour)->toBe(9);
+    $taken->update(['status' => 'cancelled']);
+    $this->patch($answer, ['decision' => 'accept'] + $data)->assertSessionHasNoErrors();
+    expect($visit->refresh()->starts_at->hour)->toBe(11)->and($visit->proposed_at)->toBeNull();
+    Queue::assertPushed(SendRescheduleSms::class, 1);
+});

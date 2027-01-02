@@ -126,6 +126,7 @@ final class TenantWorld
         'api.businesses.index' => 'read',
         'api.appointments.index' => 'read',
         // Changes to the record named in the URL.
+        'appointments.propose' => 'write',
         'appointments.status' => 'write',
         'reviews.approve' => 'write',
         'reviews.reply' => 'write',
@@ -205,6 +206,7 @@ final class TenantWorld
      * validation, so that only authorization can refuse the request.
      */
     public const WRITES = [
+        'appointments.propose' => ['patch', 'appointment', ['proposed_at' => null]],
         'appointments.status' => ['patch', 'appointment', ['status' => Appointment::STATUS_CONFIRMED]],
         'reviews.approve' => ['patch', 'review', []],
         'reviews.reply' => ['patch', 'review', ['reply' => 'alphamark reply']],

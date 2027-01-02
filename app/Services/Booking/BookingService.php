@@ -196,11 +196,19 @@ class BookingService
      * @throws InvalidSlotException when the new start does not match a generated slot
      * @throws SlotUnavailableException when another booking already holds the new window
      */
-    public function reschedule(Appointment $appointment, CarbonImmutable $newStartsAt): Appointment
+    public function reschedule(Appointment $appointment, CarbonImmutable $newStartsAt, bool $acceptProposal = false): Appointment
     {
-        return DB::transaction(function () use ($appointment, $newStartsAt) {
+        return DB::transaction(function () use ($appointment, $newStartsAt, $acceptProposal) {
             $staff = $this->lockStaff($appointment->staff);
 
+            $current = $appointment->business->appointments()->whereKey($appointment->id)->lockForUpdate()->firstOrFail();
+            if (! $current->starts_at->equalTo($appointment->starts_at) || ! $current->isCancellable() || ! $current->starts_at->isFuture()) {
+                throw new InvalidSlotException;
+            }
+            if ($acceptProposal && (! $current->canOfferTime() || ! $current->proposed_at?->equalTo($newStartsAt))) {
+                throw new InvalidSlotException;
+            }
+            $appointment->forceFill(['proposed_at' => null]);
             $newEndsAt = $newStartsAt->addMinutes($appointment->service->duration_minutes);
 
             // Overlap check first, so the error can name the real reason:

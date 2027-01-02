@@ -123,6 +123,22 @@ test.describe('visual capture', () => {
  */
 type WizardLabels = { next: string; anyStaff: string; firstAvailable: string; step: string; slot: RegExp };
 
+test.describe('proposals @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+    for (const width of [390, 1280]) {
+        test(`proposals at ${width}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.goto('/login');
+            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+            await page.waitForURL(/\/dashboard/);
+            await page.goto('/appointments?status=confirmed');
+            const offer = page.getByRole('button', { name: 'پیشنهاد زمان جدید' }).first();
+            if (await offer.count()) await offer.click();
+            await capture(page, `proposals-${width}`);
+        });
+    }
+});
+
 const persian: WizardLabels = {
     next: 'بعدی',
     anyStaff: 'فرقی نمی‌کند',

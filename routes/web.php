@@ -152,6 +152,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('calendar', [CalendarController::class, 'index'])->name('calendar.index');
 
+    Route::patch('appointments/{appointment}/proposal', [AppointmentController::class, 'propose'])->name('appointments.propose');
     Route::get('appointments', [AppointmentController::class, 'index'])->name('appointments.index');
     Route::patch('appointments/{appointment}/status', [AppointmentStatusController::class, 'update'])
         ->name('appointments.status');

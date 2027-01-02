@@ -127,6 +127,7 @@ class Appointment extends Model
             'payment_expires_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
             'review_invited_at' => 'datetime',
+            'proposed_at' => 'datetime',
         ];
     }
 
@@ -260,6 +261,11 @@ class Appointment extends Model
     public function overlaps(\DateTimeInterface $startsAt, \DateTimeInterface $endsAt): bool
     {
         return $this->starts_at < $endsAt && $startsAt < $this->ends_at;
+    }
+
+    public function canOfferTime(): bool
+    {
+        return $this->status === self::STATUS_CONFIRMED && $this->starts_at->isFuture() && ! isset($this->arrived_at);
     }
 
     public function isCancellable(): bool
