@@ -27,6 +27,12 @@
         "docsLink": "API docs",
         "legalColumn": "Legal"
     },
+    "impact": {
+        "note": "Active visits are checked before saving. No visit will be cancelled.",
+        "count": "Affected visits: {n}",
+        "more": "Only the first 30 visits are shown.",
+        "confirm": "Save and keep appointments"
+    },
     "dayRules": {
         "title": "Schedule exceptions",
         "date": "Date",

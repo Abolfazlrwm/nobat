@@ -7,11 +7,16 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import { BreadcrumbItem, WeekdayOption, WindowItem } from '@/types';
 import { Head, useForm } from '@inertiajs/vue3';
 import { Plus, Trash2 } from 'lucide-vue-next';
-import { computed } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 
 const props = defineProps<{
     business: { id: number; name: string };
     windows: WindowItem[];
+    impact?: {
+        version: string;
+        count: number;
+        visits: { id: number; date: string; staff_id: number; start: string; end: string }[];
+    } | null;
     exceptions: DayRule[];
     staff: { id: number; name: string }[];
     weekdays: WeekdayOption[];
@@ -21,6 +26,9 @@ const { t, num, isFa, dateShort } = useLocale();
 type DayRule = { date: string; kind: string; staff_id: number | null; starts_at: string | null; ends_at: string | null };
 const days = useForm({ business_id: props.business.id, exceptions: props.exceptions.map((rule) => ({ ...rule })) });
 
+const reviewed = ref<string | null>(null);
+watch(() => days.exceptions, () => (reviewed.value = null), { deep: true });
+
 function addRule(): void {
     days.exceptions.push({ date: '', kind: 'closed', staff_id: null, starts_at: null, ends_at: null });
 }
@@ -28,13 +36,24 @@ function addRule(): void {
 function saveDays(): void {
     days.transform((data) => ({
         ...data,
+        reviewed: reviewed.value,
         exceptions: data.exceptions.map((rule) => ({
             ...rule,
             staff_id: rule.kind === 'leave' ? rule.staff_id : null,
             starts_at: rule.kind === 'special' ? rule.starts_at : null,
             ends_at: rule.kind === 'special' ? rule.ends_at : null,
         })),
-    })).post(route('working-hours.store'), { preserveScroll: true, onSuccess: () => { days.defaults(); } });
+    })).post(route('working-hours.store'), {
+        preserveScroll: true,
+        onError: async () => {
+            await nextTick();
+            reviewed.value = props.impact?.version ?? null;
+        },
+        onSuccess: () => {
+            reviewed.value = null;
+            days.defaults();
+        },
+    });
 }
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
@@ -162,10 +181,22 @@ function save(): void {
                     </template>
                     <Button type="button" variant="outline" @click="days.exceptions.splice(index, 1)">{{ t('panel.common.delete') }}</Button>
                 </div>
+                <p class="text-sm text-muted-foreground">{{ t('impact.note') }}</p>
+                <section v-if="reviewed && impact" class="rounded-lg border border-amber-500 p-3 text-sm" aria-live="polite">
+                    <h3 class="font-semibold">{{ t('impact.count', { n: num(impact.count) }) }}</h3>
+                    <ul class="max-h-56 divide-y overflow-y-auto">
+                        <li v-for="visit in impact.visits" :key="visit.id" class="flex flex-wrap gap-2 py-2">
+                            <span>{{ dateShort(visit.date) }}</span>
+                            <bdi dir="ltr">{{ num(visit.start) }} – {{ num(visit.end) }}</bdi>
+                            <bdi>{{ staff.find((member) => member.id === visit.staff_id)?.name }}</bdi>
+                        </li>
+                    </ul>
+                    <p v-if="impact.count > impact.visits.length">{{ t('impact.more') }}</p>
+                </section>
                 <p v-for="(error, key) in days.errors" :key="key" role="alert" class="text-sm text-destructive">{{ error }}</p>
                 <div class="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" :disabled="days.exceptions.length >= 120" @click="addRule">{{ t('dayRules.add') }}</Button>
-                    <Button :disabled="!days.isDirty || days.processing">{{ t('dayRules.save') }}</Button>
+                    <Button :disabled="!days.isDirty || days.processing">{{ t(reviewed ? 'impact.confirm' : 'dayRules.save') }}</Button>
                 </div>
             </form>
 

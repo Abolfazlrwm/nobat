@@ -51,6 +51,7 @@
     "discount.deleted": "Discount code removed.",
     "discount.duplicate": "This code is already registered for this business.",
     "discount.has_redemptions": "This code has recorded redemptions and cannot be removed; deactivate it instead.",
+    "hours.review": "This change conflicts with existing appointments and has not been saved.",
     "hours.duplicate_exception": "Only one override per date and target is allowed.",
     "hours.saved": "Working hours saved.",
     "hours.deleted": "Working window removed.",
