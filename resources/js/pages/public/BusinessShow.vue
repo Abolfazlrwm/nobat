@@ -12,9 +12,9 @@ import { ChevronLeft, ChevronRight, Clock, MapPin, MessageSquareReply, Phone, St
 import { onMounted, ref } from 'vue';
 
 const props = defineProps<{
-    specialist?: { id: number; name: string; specialty: string | null } | null;
     business: BusinessWithServices;
-    preset?: { service_id?: number | null; staff_id?: number | null };
+    preset?: { service_id?: number | null; staff_id?: number | null; specialist?: boolean };
+    specialist?: { id: number; name: string; specialty: string | null } | null;
 }>();
 
 const { t, num, dateShort } = useLocale();
@@ -111,7 +111,14 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
         <meta property="og:type" content="business.business" />
     </Head>
 
-    <PublicLayout>
+    <PublicLayout :key="specialist?.id">
+        <section v-if="specialist" class="mx-auto mt-6 max-w-6xl rounded-xl border bg-primary/5 p-4">
+            <h2 class="text-xl font-bold">{{ t('specialist.link', { name: specialist.name }) }}</h2>
+            <p v-if="specialist.specialty" class="mt-1 text-sm">{{ specialist.specialty }}</p>
+            <a :href="route('businesses.show', business.slug)" class="inline-block py-3 text-sm text-primary underline">
+                {{ t('specialist.all') }}
+            </a>
+        </section>
         <section class="mx-auto max-w-6xl px-4 py-8">
             <div class="rounded-2xl border bg-background p-6 shadow-xs">
                 <div class="flex flex-wrap items-start justify-between gap-4">
@@ -191,14 +198,7 @@ function onLightboxKeydown(business: BusinessWithServices, event: KeyboardEvent)
 
             <div class="mt-6 grid gap-6 lg:grid-cols-3">
                 <div class="lg:col-span-2">
-                    <section v-if="specialist" class="mb-4 rounded-xl border bg-primary/5 p-4">
-                        <h2 class="text-xl font-bold">{{ t('specialist.link', { name: specialist.name }) }}</h2>
-                        <p v-if="specialist.specialty" class="mt-1 text-sm">{{ specialist.specialty }}</p>
-                        <a :href="route('businesses.show', business.slug)" class="inline-block py-3 text-sm text-primary underline">
-                            {{ t('specialist.all') }}
-                        </a>
-                    </section>
-                    <BookingWizard :key="specialist?.id" :business="business" :preset="preset" :specialist="!!specialist" />
+                    <BookingWizard :business="business" :preset="preset" />
                 </div>
 
                 <Card>

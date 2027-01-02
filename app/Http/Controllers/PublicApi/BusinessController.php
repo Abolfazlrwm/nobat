@@ -97,6 +97,7 @@ class BusinessController extends Controller
             'specialist' => $specialist?->only('id', 'name', 'specialty'),
             'preset' => [
                 'service_id' => $presetService?->id,
+                'specialist' => $specialist !== null,
                 'staff_id' => $presetStaff?->id,
             ],
         ]);

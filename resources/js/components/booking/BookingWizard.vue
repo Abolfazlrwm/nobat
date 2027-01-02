@@ -18,12 +18,11 @@ import { Calendar, Check, CheckCircle2, Clock, CalendarSearch, Hourglass, Loader
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 
 const props = defineProps<{
-    specialist?: boolean;
     business: BusinessWithServices;
     // A "book again" click lands with the previous service and staff
     // preselected — the visitor starts at the slot grid, not at square one.
     // The controller only ever presets among this business's active rows.
-    preset?: { service_id?: number | null; staff_id?: number | null };
+    preset?: { service_id?: number | null; staff_id?: number | null; specialist?: boolean };
 }>();
 
 const { t, num, price, dateTime } = useLocale();
@@ -393,7 +392,7 @@ function submit(): void {
                 <!-- Step 2: staff -->
                 <div v-else-if="step === 1" key="staff" class="grid gap-3 sm:grid-cols-2">
                     <button
-                        v-if="!specialist"
+                        v-if="!preset?.specialist"
                         type="button"
                         :class="[
                             'press relative flex items-center gap-3 rounded-xl border p-4 text-start transition-colors hover:bg-accent',
