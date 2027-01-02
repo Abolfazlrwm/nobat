@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { BusinessWithServices, ServiceItem, SlotItem } from '@/types';
 import { router } from '@inertiajs/vue3';
 import { Calendar, Check, CheckCircle2, Clock, CalendarSearch, Hourglass, Loader2, Tag, UserRound, X } from 'lucide-vue-next';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps<{
     business: BusinessWithServices;
@@ -126,17 +126,31 @@ function resetWaitlist(): void {
     waitlistError.value = '';
 }
 
+let quickReturn = false;
+const steps = ref<HTMLOListElement>();
+
 watch(step, (value) => {
     cancelLookup();
     if (value !== 3 && activeDiscount) resetQuote(true);
     resetWaitlist();
-    if (value === 2) void loadSlots('day');
+    if (value === 2) void loadSlots(quickReturn ? 'next' : 'day');
+    quickReturn = false;
 });
 
 onBeforeUnmount(() => {
     cancelLookup();
     resetQuote();
     waitlistContext++;
+});
+
+// Only skip both choices when the original pair is still valid. Never submit a booking here.
+onMounted(() => {
+    if (!selectedService.value || !props.preset?.staff_id || selectedStaffId.value !== props.preset.staff_id) return;
+    if (!props.business.staff.some((person) => person.id === props.preset?.staff_id)) return;
+    quickReturn = true;
+    step.value = 2;
+    steps.value?.focus({ preventScroll: true });
+    steps.value?.scrollIntoView?.({ block: 'start' });
 });
 
 function chooseDay(date: string): void {
@@ -334,7 +348,7 @@ function submit(): void {
         <GuidedDemo :booking-step="step" />
         <CardContent class="pt-6">
             <!-- Step indicator -->
-            <ol class="mb-6 flex items-start justify-between gap-2 text-sm">
+            <ol ref="steps" tabindex="-1" class="mb-6 flex scroll-mt-20 items-start justify-between gap-2 text-sm">
                 <li v-for="index in stepCount" :key="index" class="flex flex-1 flex-col items-center gap-1">
                     <div class="flex w-full items-center gap-2">
                         <span

@@ -90,6 +90,23 @@ class MyAppointmentsTest extends TestCase
             );
     }
 
+    public function test_only_completed_visits_with_an_active_pair_get_a_return_link(): void
+    {
+        $customer = User::factory()->create();
+        $this->book($customer, Appointment::STATUS_COMPLETED, startsAt: 'yesterday');
+        $this->book($customer, Appointment::STATUS_CANCELLED, startsAt: '2 days ago');
+        $this->book(User::factory()->create(), Appointment::STATUS_COMPLETED, startsAt: 'yesterday');
+        $url = route('businesses.show', [
+            'business' => $this->business->slug,
+            'service_id' => $this->service->id,
+            'staff_id' => $this->staff->id,
+        ]);
+        $this->actingAs($customer)->get(route('my.appointments'))->assertInertia(fn ($page) => $page
+            ->has('past', 2)->where('past.0.rebook_url', $url)->where('past.1.rebook_url', null));
+        $this->staff->update(['is_active' => false]);
+        $this->get(route('my.appointments'))->assertInertia(fn ($page) => $page->where('past.0.rebook_url', null));
+    }
+
     public function test_history_splits_into_upcoming_and_past(): void
     {
         $mina = User::factory()->create();

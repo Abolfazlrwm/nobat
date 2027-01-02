@@ -54,6 +54,22 @@ function button(label: string) {
     return node;
 }
 
+it('opens the first available time for the saved pair without making a reservation', async () => {
+    request.mockResolvedValueOnce(Response.json(available));
+    const repeat = mount(BookingWizard, {
+        props: { business: { ...business, staff: [{ id: 17, name: 'Team' }] }, preset: { service_id: 2, staff_id: 17 } },
+        global: { stubs: { DatePicker: true } },
+    });
+    await flushPromises();
+    expect(request).toHaveBeenCalledTimes(1);
+    const query = new URL(String(request.mock.calls[0][0]), 'https://example.test').searchParams;
+    expect(query.get('service_id')).toBe('2');
+    expect(query.get('staff_id')).toBe('17');
+    expect(query.get('next_available')).toBe('1');
+    expect(router.post).not.toHaveBeenCalled();
+    repeat.unmount();
+});
+
 async function chooseService(name = 'First') {
     await button(name).trigger('click');
     await button('wizard.next').trigger('click');

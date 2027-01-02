@@ -24,6 +24,7 @@ interface MyAppointment {
     status: string;
     status_label: string;
     cancellable: boolean;
+    rebook_url: string | null;
     business: { name: string; slug: string };
     service_name: string;
     staff_name?: string | null;
@@ -161,7 +162,10 @@ const confirmCancel = (): void => {
                                 — {{ item.service_name }}
                                 <span class="text-muted-foreground" dir="ltr"> · {{ dateTime(item.starts_at) }}</span>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <Button v-if="item.rebook_url" as-child class="min-h-11">
+                                    <Link :href="item.rebook_url">{{ t('booking.rebook') }}</Link>
+                                </Button>
                                 <Badge variant="outline">{{ item.status_label }}</Badge>
                                 <a
                                     v-if="item.invoice_pdf_url"

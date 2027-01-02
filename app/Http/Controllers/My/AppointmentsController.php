@@ -23,7 +23,7 @@ class AppointmentsController extends Controller
     {
         $appointments = Appointment::query()
             ->where('user_id', $request->user()->id)
-            ->with(['business:id,name,slug', 'service:id,name', 'staff:id,name', 'invoice:invoices.id,invoices.appointment_id,invoices.number,invoices.status'])
+            ->with(['business:id,name,slug,is_active', 'service:id,name,is_active,business_id', 'staff:id,name,is_active,business_id', 'invoice:invoices.id,invoices.appointment_id,invoices.number,invoices.status'])
             ->orderBy('starts_at')
             ->get();
 
@@ -65,6 +65,14 @@ class AppointmentsController extends Controller
             'status' => $appointment->status,
             'status_label' => $appointment->localizedStatusLabel(),
             'cancellable' => $this->cancellable($appointment),
+            'rebook_url' => $appointment->status === Appointment::STATUS_COMPLETED
+                && $appointment->business->is_active && $appointment->service->is_active && $appointment->staff?->is_active
+                && $appointment->service->business_id === $appointment->business_id && $appointment->staff->business_id === $appointment->business_id
+                ? route('businesses.show', [
+                    'business' => $appointment->business->slug,
+                    'service_id' => $appointment->service_id,
+                    'staff_id' => $appointment->staff_id,
+                ]) : null,
             'business' => ['name' => $appointment->business->name, 'slug' => $appointment->business->slug],
             'service_name' => $appointment->service->name,
             'staff_name' => $appointment->staff?->name,
