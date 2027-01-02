@@ -273,6 +273,24 @@ test.describe('landing page end @landing', () => {
     }
 });
 
+test.describe('service eligibility @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+
+    for (const { device, width, height } of viewports) {
+        test(`on a ${device}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto('/login');
+            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+            await page.waitForURL(/\/dashboard/);
+
+            await page.goto('/services');
+            await page.locator('tbody button').first().click();
+            await expect(page.getByRole('dialog')).toBeVisible();
+            await capture(page, `service-team-${device}`);
+        });
+    }
+});
+
 /**
  * The business details page of the panel, on a desktop and a phone, for the
  * before and after of changes to it.
@@ -329,24 +347,6 @@ test.describe('optional tour @landing', () => {
             await page.goto('/calendar');
             await expect(page.getByRole('heading', { level: 1, name: 'تقویم نوبت‌ها' })).toBeVisible();
             await captureViewport(page, `tour-manager-${device}-before`);
-        });
-    }
-});
-
-test.describe('service eligibility @panel', () => {
-    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
-
-    for (const { device, width, height } of viewports) {
-        test(`on a ${device}`, async ({ page }) => {
-            await page.setViewportSize({ width, height });
-            await page.goto('/login');
-            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
-            await page.waitForURL(/\/dashboard/);
-
-            await page.goto('/services');
-            await page.locator('tbody button').first().click();
-            await expect(page.getByRole('dialog')).toBeVisible();
-            await capture(page, `service-team-${device}`);
         });
     }
 });

@@ -17,7 +17,7 @@ const business = {
     slug: 'example',
     phone: '',
     name: 'Test',
-    staff: [],
+    staff: [{ id: 11, name: 'Specialist' }],
     services: [
         { id: 1, name: 'First', duration_minutes: 20, price: 100 },
         { id: 2, name: 'Second', duration_minutes: 30, price: 200 },
