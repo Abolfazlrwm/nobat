@@ -179,6 +179,21 @@ async function capturePhone(page: Page, name: string, step: string): Promise<voi
     });
 }
 
+test.describe('clinic-preview @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+    for (const width of [390, 1280]) {
+        test(`clinic-preview at ${width}`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 844 });
+            await page.goto('/');
+            await page.locator('#owners a[href$="/clinics"]').click();
+            await page.waitForURL('**/clinics');
+            await expect(page.locator('#clinic-setup')).toBeVisible();
+            await expect(page.locator('#clinic-preview input')).toHaveCount(0);
+            await capture(page, `clinic-preview-${width}`);
+        });
+    }
+});
+
 test.describe('readme screenshots @readme', () => {
     test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
 

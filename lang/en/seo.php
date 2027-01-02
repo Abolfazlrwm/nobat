@@ -8,6 +8,8 @@ return [
     'suffix' => 'Nobat',
     'app_title' => 'Nobat — online booking for every business',
     'app_description' => 'Book appointments online with SMS reminders, online payments and an analytics dashboard — for salons, clinics and any appointment-based business.',
+    'clinics_title' => 'Booking for clinics',
+    'clinics_description' => 'Share your clinic link. Patients choose a service, practitioner and time, while reception manages the calendar.',
     'business_title' => ':name — book an appointment online | Nobat',
     'business_description' => 'Book your next visit at :name — pick the day, the time and the specialist yourself. No phone call, no waiting.',
     'track_title' => 'Track booking :code | Nobat',

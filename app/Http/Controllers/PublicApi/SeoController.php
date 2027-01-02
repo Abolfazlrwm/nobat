@@ -62,6 +62,8 @@ class SeoController extends Controller
             ],
         ];
 
+        $urls[] = ['loc' => route('clinics'), 'lastmod' => null, 'freq' => 'monthly', 'priority' => '0.7'];
+
         foreach ($businesses as $business) {
             $urls[] = [
                 'loc' => route('businesses.show', $business->slug),

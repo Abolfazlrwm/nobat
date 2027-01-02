@@ -4,6 +4,9 @@ namespace App\Http\Controllers\PublicApi;
 
 use App\Http\Controllers\Controller;
 use App\Models\Business;
+use App\Models\Service;
+use App\Services\Booking\Slot;
+use App\Services\Booking\SlotGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
@@ -72,5 +75,25 @@ class HomeController extends Controller
                 'category' => $category !== '' && in_array($category, Business::CATEGORIES, true) ? $category : null,
             ],
         ]);
+    }
+
+    public function clinics(SlotGenerator $slots): Response
+    {
+        $clinic = config('nobat.demo')
+            ? Business::query()->active()->where('slug', 'pars-clinic')->first()
+            : null;
+        $examples = [];
+        if ($clinic && $clinic->activeStaff()->exists()) {
+            $examples = $clinic->activeServices()->orderBy('id')->limit(4)->get()
+                ->map(fn (Service $service) => [
+                    'id' => $service->id,
+                    'name' => $service->name,
+                    'minutes' => $service->duration_minutes,
+                    'times' => $slots->firstAvailableDay($clinic, $service, null)->take(3)
+                        ->map(fn (Slot $slot) => $slot->startsAt->format('Y-m-d\TH:i:s'))->values(),
+                ])->values();
+        }
+
+        return Inertia::render('public/Clinics', ['examples' => $examples]);
     }
 }

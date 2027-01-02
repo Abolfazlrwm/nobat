@@ -28,6 +28,11 @@ class SeoMetaCreator
                 ?: __('seo.business_description', ['name' => $business->name]);
             $image = $business->coverPhoto()?->url;
             $type = 'business.business';
+        } elseif ($routeName === 'clinics') {
+            $title = __('seo.clinics_title');
+            $description = __('seo.clinics_description');
+            $image = null;
+            $type = 'website';
         } elseif ($routeName === 'legal.privacy' || $routeName === 'legal.terms') {
             $doc = $routeName === 'legal.privacy' ? 'privacy' : 'terms';
             $title = __('legal.'.$doc.'.title').' | '.__('seo.suffix');

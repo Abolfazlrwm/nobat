@@ -48,6 +48,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 // Machine-readable diagnostics for uptime monitors — proves the product is
 // alive (database, storage, scheduler heartbeat), not just PHP. Render's
 // healthCheckPath points here too.
+Route::get('clinics', [HomeController::class, 'clinics'])->name('clinics');
 Route::get('health', HealthController::class)->name('health');
 
 // Crawler entry points — the static public/robots.txt was retired so the

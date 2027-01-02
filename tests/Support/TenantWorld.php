@@ -53,6 +53,7 @@ final class TenantWorld
         'health' => 'public',
         'robots' => 'public',
         'sitemap' => 'public',
+        'clinics' => 'public',
         'docs.page' => 'public',
         'docs.spec' => 'public',
         'locale.switch' => 'public',

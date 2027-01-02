@@ -44,6 +44,24 @@ it('filters the directory by a free-text query across name, description and addr
     expect($salon->refresh()->name)->toBe('سالن آفتاب');
 });
 
+it('previews only public demo clinic times and never creates a visit', function () {
+    $clinic = $this->makeBusiness(['slug' => 'pars-clinic']);
+    $this->addStaff($clinic);
+    $other = $this->makeBusiness();
+    $this->addStaff($other);
+    $url = route('clinics', ['business_id' => $other->id, 'service_id' => $this->serviceOf($other)->id]);
+    config(['nobat.demo' => false]);
+    $this->get($url)->assertInertia(fn ($page) => $page->component('public/Clinics')->has('examples', 0));
+    config(['nobat.demo' => true]);
+    $this->travelTo($this->nextOpenDate()->setTime(5, 0));
+    $this->get($url)->assertInertia(fn ($page) => $page->has('examples', 1)->where('examples.0.id', $this->serviceOf($clinic)->id)
+        ->has('examples.0.times')->missing('examples.0.staff')->missing('examples.0.customer_phone')->missing('examples.0.customer_name'));
+    $clinic->update(['is_active' => false]);
+    $this->get($url)->assertInertia(fn ($page) => $page->has('examples', 0));
+    $this->assertDatabaseCount('appointments', 0);
+    $this->get('/sitemap.xml')->assertSee(route('clinics'), false);
+});
+
 it('filters the directory by category', function () {
     $salon = directoryBusiness('سالن آفتاب', ['category' => Business::CATEGORY_BEAUTY]);
     directoryBusiness('کلینیک مهر', ['category' => Business::CATEGORY_MEDICAL]);

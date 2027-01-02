@@ -324,6 +324,10 @@ const isEmail = computed(() => /^mailto:/i.test(contactLink.value?.href ?? ''));
                             <dd class="mt-1 ps-8 text-sm leading-7 text-muted-foreground">{{ feature.description }}</dd>
                         </div>
                     </dl>
+                    <Link :href="route('clinics')" class="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-primary underline">
+                        {{ t('clinic.link') }}
+                        <component :is="forwardIcon" class="size-4" aria-hidden="true" />
+                    </Link>
                     <div class="mt-6 grid gap-3 sm:flex sm:flex-wrap">
                         <Button v-if="contactLink" as-child class="press h-12 px-5">
                             <a href="#contact">{{ t('landing.setup') }}</a>
