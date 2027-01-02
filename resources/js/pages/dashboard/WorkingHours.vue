@@ -12,10 +12,30 @@ import { computed } from 'vue';
 const props = defineProps<{
     business: { id: number; name: string };
     windows: WindowItem[];
+    exceptions: DayRule[];
+    staff: { id: number; name: string }[];
     weekdays: WeekdayOption[];
 }>();
 
-const { t, num, isFa } = useLocale();
+const { t, num, isFa, dateShort } = useLocale();
+type DayRule = { date: string; kind: string; staff_id: number | null; starts_at: string | null; ends_at: string | null };
+const days = useForm({ business_id: props.business.id, exceptions: props.exceptions.map((rule) => ({ ...rule })) });
+
+function addRule(): void {
+    days.exceptions.push({ date: '', kind: 'closed', staff_id: null, starts_at: null, ends_at: null });
+}
+
+function saveDays(): void {
+    days.transform((data) => ({
+        ...data,
+        exceptions: data.exceptions.map((rule) => ({
+            ...rule,
+            staff_id: rule.kind === 'leave' ? rule.staff_id : null,
+            starts_at: rule.kind === 'special' ? rule.starts_at : null,
+            ends_at: rule.kind === 'special' ? rule.ends_at : null,
+        })),
+    })).post(route('working-hours.store'), { preserveScroll: true, onSuccess: () => { days.defaults(); } });
+}
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: t('panel.dashboard.title'), href: '/dashboard' },
@@ -122,6 +142,32 @@ function save(): void {
                     </Button>
                 </div>
             </div>
+
+            <form class="space-y-3 rounded-xl border bg-background p-4" @submit.prevent="saveDays">
+                <h2 class="font-semibold">{{ t('dayRules.title') }}</h2>
+                <p class="text-sm text-muted-foreground">{{ t('dayRules.help') }}</p>
+                <div v-for="(rule, index) in days.exceptions" :key="index" class="flex flex-wrap items-center gap-2 border-t pt-3">
+                    <input v-model="rule.date" required type="date" class="h-11 rounded-md border px-2" :aria-label="t('dayRules.date')" />
+                    <span v-if="rule.date" class="text-sm">{{ dateShort(rule.date) }}</span>
+                    <select v-model="rule.kind" class="h-11 rounded-md border bg-background px-2" :aria-label="t('dayRules.title')">
+                        <option v-for="kind in ['closed', 'special', 'leave']" :key="kind" :value="kind">{{ t(`dayRules.${kind}`) }}</option>
+                    </select>
+                    <select v-if="rule.kind === 'leave'" v-model="rule.staff_id" required class="h-11 border" :aria-label="t('booking.staff')">
+                        <option disabled :value="null">{{ t('booking.staff') }}</option>
+                        <option v-for="person in staff" :key="person.id" :value="person.id">{{ person.name }}</option>
+                    </select>
+                    <template v-if="rule.kind === 'special'">
+                        <input v-model="rule.starts_at" type="time" required class="h-11 border" :aria-label="t('dayRules.start')" />
+                        <input v-model="rule.ends_at" type="time" required class="h-11 border" :aria-label="t('dayRules.end')" />
+                    </template>
+                    <Button type="button" variant="outline" @click="days.exceptions.splice(index, 1)">{{ t('panel.common.delete') }}</Button>
+                </div>
+                <p v-for="(error, key) in days.errors" :key="key" role="alert" class="text-sm text-destructive">{{ error }}</p>
+                <div class="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" :disabled="days.exceptions.length >= 120" @click="addRule">{{ t('dayRules.add') }}</Button>
+                    <Button :disabled="!days.isDirty || days.processing">{{ t('dayRules.save') }}</Button>
+                </div>
+            </form>
 
             <div class="rounded-xl border bg-background p-4">
                 <h2 class="mb-3 text-sm font-medium">{{ t('panel.workingHours.currentWindows') }}</h2>

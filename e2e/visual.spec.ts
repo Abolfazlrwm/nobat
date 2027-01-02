@@ -209,6 +209,9 @@ test.describe('readme screenshots @readme', () => {
         await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
         await page.waitForURL(/\/dashboard/);
 
+        await page.goto('/working-hours');
+        await capture(page, 'schedule-exceptions');
+
         await page.goto('/calendar');
         await expect(page.getByRole('heading', { level: 1, name: 'تقویم نوبت‌ها' })).toBeVisible();
         await page.waitForLoadState('networkidle');

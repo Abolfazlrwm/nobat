@@ -16,6 +16,19 @@ class SaveWorkingHoursRequest extends FormRequest
      */
     public function rules(): array
     {
+        if ($this->has('exceptions')) {
+            return [
+                'windows' => ['prohibited'],
+                'exceptions' => ['present', 'array', 'list', 'max:120'],
+                'exceptions.*' => ['array:date,kind,staff_id,starts_at,ends_at'],
+                'exceptions.*.date' => ['required', 'date_format:Y-m-d'],
+                'exceptions.*.kind' => ['required', 'in:closed,special,leave'],
+                'exceptions.*.staff_id' => ['required_if:exceptions.*.kind,leave', 'nullable', 'integer'],
+                'exceptions.*.starts_at' => ['required_if:exceptions.*.kind,special', 'nullable', 'date_format:H:i'],
+                'exceptions.*.ends_at' => ['required_if:exceptions.*.kind,special', 'nullable', 'date_format:H:i', 'after:exceptions.*.starts_at'],
+            ];
+        }
+
         return [
             'windows' => ['required', 'array', 'max:28'],
             'windows.*.weekday' => ['required', 'integer', 'between:0,6'],

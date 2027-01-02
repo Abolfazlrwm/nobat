@@ -56,6 +56,7 @@ class Business extends Model
         return [
             'is_active' => 'boolean',
             'payment_required' => 'boolean',
+            'schedule_exceptions' => 'array',
         ];
     }
 

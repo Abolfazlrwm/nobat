@@ -84,7 +84,11 @@ class SlotGenerator
             ->where(fn ($query) => $query->whereNull('staff_id')->orWhereIn('staff_id', $staffCandidates->pluck('id')))
             ->orderBy('starts_at')
             ->get();
-        if ($windows->isEmpty()) {
+        $overrides = [];
+        foreach ($business->schedule_exceptions ?? [] as $rule) {
+            $overrides[$rule['date']][$rule['staff_id'] ?? 0] = $rule;
+        }
+        if ($windows->isEmpty() && $overrides === []) {
             return collect();
         }
 
@@ -97,6 +101,23 @@ class SlotGenerator
         $earliestStart = CarbonImmutable::now()->addMinutes($this->leadTimeMinutes);
         for ($day = $from; $day->lte($until); $day = $day->addDay()) {
             $schedule = $hours[WorkingHour::weekdayFromCarbon($day)] ?? [];
+            $changes = $overrides[$day->toDateString()] ?? [];
+            $general = $changes[0] ?? null;
+            if ($general !== null) {
+                if ($general['kind'] === 'closed') {
+                    continue;
+                }
+                // A special day replaces the regular grid, even on a weekly day off.
+                $schedule = [0 => [new WorkingHour([
+                    'starts_at' => $general['starts_at'],
+                    'ends_at' => $general['ends_at'],
+                ])]];
+            }
+            foreach ($changes as $staffId => $rule) {
+                if ($staffId !== 0) {
+                    $schedule[$staffId] = [];
+                }
+            }
             if ($schedule === []) {
                 continue;
             }

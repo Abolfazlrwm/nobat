@@ -21,3 +21,29 @@ it('renders the working-hours board with hydrated time windows', function () {
 it('keeps guests away from the working-hours board', function () {
     $this->get(route('working-hours.index'))->assertRedirect(route('login'));
 });
+
+it('overrides only the selected date, honours staff leave and keeps existing visits', function () {
+    $business = $this->makeBusiness();
+    $service = $this->serviceOf($business);
+    $away = $this->addStaff($business);
+    $available = $this->addStaff($business);
+    $day = $this->nextOpenDate();
+    $visit = $this->createAppointment($available, $service, $day->setTime(10, 0));
+    $url = route('working-hours.store');
+    $this->actingAs($business->owner)->post($url, ['exceptions' => [
+        ['kind' => 'special', 'date' => $day->toDateString(), 'starts_at' => '16:00', 'ends_at' => '17:00'],
+        ['kind' => 'leave', 'date' => $day->toDateString(), 'staff_id' => $away->id],
+    ]])->assertSessionHasNoErrors();
+    $slot = generator()->generate($business->refresh(), $service, null, $day)->sole();
+    expect($slot->startsAt->format('H:i'))->toBe('16:00')->and($slot->staffIds)->toBe([$available->id]);
+    $closed = ['date' => $day->toDateString(), 'kind' => 'closed'];
+    $this->post($url, ['exceptions' => [$closed]])->assertSessionHasNoErrors();
+    expect(generator()->generate($business->refresh(), $service, null, $day))->toBeEmpty()
+        ->and($visit->fresh())->not->toBeNull();
+    $this->post($url, ['exceptions' => [$closed, $closed]])->assertSessionHasErrors('exceptions.1.date');
+    $foreign = $this->addStaff($this->makeBusiness());
+    $this->post($url, ['exceptions' => [['kind' => 'leave', 'date' => $day->toDateString(), 'staff_id' => $foreign->id]]])
+        ->assertSessionHasErrors('exceptions.0.staff_id');
+    $this->post($url, ['exceptions' => []])->assertSessionHasNoErrors();
+    expect(generator()->generate($business->refresh(), $service, $away, $day))->toHaveCount(4);
+});

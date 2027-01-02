@@ -27,6 +27,18 @@
         "docsLink": "API docs",
         "legalColumn": "Legal"
     },
+    "dayRules": {
+        "title": "Schedule exceptions",
+        "date": "Date",
+        "start": "Starts",
+        "end": "Ends",
+        "help": "Special hours replace that day’s shifts. Existing visits are not cancelled.",
+        "closed": "Closed",
+        "special": "Special hours",
+        "leave": "Staff leave",
+        "add": "Add date",
+        "save": "Save exceptions"
+    },
     "tour": {
         "privacy": "This is a shared demo. Do not enter real names or phone numbers.",
         "customer": "Customer tour",

@@ -8,6 +8,7 @@ use App\Http\Requests\Management\SaveWorkingHoursRequest;
 use App\Models\WorkingHour;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -34,6 +35,8 @@ class WorkingHourController extends Controller
 
         return Inertia::render('dashboard/WorkingHours', [
             'business' => ['id' => $business->id, 'name' => $business->name],
+            'exceptions' => $business->schedule_exceptions ?? [],
+            'staff' => $business->staff()->orderBy('name')->get(['id', 'name']),
             'windows' => $windows,
             'weekdays' => collect(WorkingHour::WEEKDAY_NAMES)
                 ->map(fn (string $name, int $value) => ['value' => $value, 'label' => $name])
@@ -48,6 +51,32 @@ class WorkingHourController extends Controller
     {
         $business = $this->managedBusiness($request, $request->integer('business_id') ?: null);
         $this->authorize('manage', $business);
+
+        if ($request->has('exceptions')) {
+            $staff = $business->staff()->pluck('id');
+            $rules = [];
+            foreach ($request->validated('exceptions') as $index => $row) {
+                $id = $row['kind'] === 'leave' ? (int) $row['staff_id'] : null;
+                if ($id !== null && ! $staff->containsStrict($id)) {
+                    throw ValidationException::withMessages(["exceptions.{$index}.staff_id" => __('validation.exists', ['attribute' => 'staff'])]);
+                }
+                $key = $row['date'].'/'.($id ?? 'all');
+                if (isset($rules[$key])) {
+                    throw ValidationException::withMessages(["exceptions.{$index}.date" => __('hours.duplicate_exception')]);
+                }
+                $rules[$key] = [
+                    'date' => $row['date'],
+                    'kind' => $row['kind'],
+                    'staff_id' => $id,
+                    'starts_at' => $row['kind'] === 'special' ? $row['starts_at'] : null,
+                    'ends_at' => $row['kind'] === 'special' ? $row['ends_at'] : null,
+                ];
+            }
+            ksort($rules);
+            $business->forceFill(['schedule_exceptions' => array_values($rules)])->save();
+
+            return back()->with('success', __('hours.saved'));
+        }
 
         $windows = collect($request->validated('windows'));
 
