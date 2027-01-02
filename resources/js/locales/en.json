@@ -326,14 +326,6 @@
         "no_show": "No-show",
         "expired": "Expired"
     },
-    "teamValue": {
-        "title": "Revenue by specialist",
-        "basis": "Completed visits in this period only. Estimates use current prices less discounts. Online receipts exclude successful refunds and cash.",
-        "empty": "No completed visits in this period.",
-        "count": "Completed visits: {n}",
-        "estimated": "Estimated service value",
-        "paid": "Net online receipts"
-    },
     "calendar": {
         "prevMonth": "Previous month",
         "nextMonth": "Next month",
@@ -391,6 +383,14 @@
             "lajvard": "Lapis",
             "khonsa": "Graphite"
         }
+    },
+    "teamValue": {
+        "title": "Revenue by specialist",
+        "basis": "Completed visits in this period only. Estimates use current prices less discounts. Online receipts exclude successful refunds and cash.",
+        "empty": "No completed visits in this period.",
+        "count": "Completed visits: {n}",
+        "estimated": "Estimated service value",
+        "paid": "Net online receipts"
     },
     "panel": {
         "common": {

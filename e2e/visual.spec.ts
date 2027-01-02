@@ -292,6 +292,19 @@ test.describe('business details @panel', () => {
             await page.goto('/business-profile');
             await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
             await capture(page, `business-profile-${device}`);
+        });
+    }
+});
+
+test.describe('specialist revenue @panel', () => {
+    test.use({ reducedMotion: 'reduce', colorScheme: 'light' });
+
+    for (const { device, width, height } of viewports) {
+        test(`on a ${device}`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await page.goto('/login');
+            await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
+            await page.waitForURL(/\/dashboard/);
 
             await page.goto('/analytics');
             await expect(page.locator('#staff-revenue')).toBeVisible();

@@ -101,7 +101,7 @@ class AnalyticsController extends Controller
             ->where('appointments.status', Appointment::STATUS_COMPLETED)
             ->select(['staff.id', 'staff.name'])
             ->selectRaw('count(*) as visits')
-            ->selectRaw("sum(services.price - {$discount}) as service_value")
+            ->selectRaw("sum(cast(services.price as decimal(20, 0)) - {$discount}) as service_value")
             ->selectRaw("sum(({$settled})) as online", [Refund::STATUS_SUCCEEDED, Payment::STATUS_PAID])
             ->groupBy('staff.id', 'staff.name')->orderByDesc('service_value')->orderBy('staff.id')
             ->get()->map(fn (object $row): array => [
