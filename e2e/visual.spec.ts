@@ -289,13 +289,13 @@ test.describe('business details @panel', () => {
             await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
             await page.waitForURL(/\/dashboard/);
 
-            await page.goto('/business-profile');
-            await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
-            await capture(page, `business-profile-${device}`);
-
             await page.goto('/appointments');
             await expect(page.locator('#reception-title')).toBeVisible();
             await capture(page, `queue-${device}`);
+
+            await page.goto('/business-profile');
+            await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
+            await capture(page, `business-profile-${device}`);
         });
     }
 });

@@ -362,12 +362,6 @@
             "6": "جمعه"
         }
     },
-    "langSwitch": {
-        "label": "تغییر زبان",
-        "fa": "فارسی",
-        "en": "English",
-        "ar": "العربية"
-    },
     "reception": {
         "title": "پذیرش امروز",
         "arrive": "ثبت ورود",
@@ -377,6 +371,12 @@
         "waiting": "در انتظار از {time}",
         "serving": "در حال خدمت از {time}",
         "refresh": "تازه‌سازی صف"
+    },
+    "langSwitch": {
+        "label": "تغییر زبان",
+        "fa": "فارسی",
+        "en": "English",
+        "ar": "العربية"
     },
     "theme": {
         "light": "روشن",
