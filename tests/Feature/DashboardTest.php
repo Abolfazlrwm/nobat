@@ -135,3 +135,24 @@ it('orders check-ins, restricts the queue and prevents two simultaneous services
     $this->patch($url($a), $start)->assertSessionHasNoErrors();
     expect($a->refresh()->service_started_at)->not->toBeNull()->and($b->refresh()->status)->toBe('completed');
 });
+
+it('records only missed confirmed visits and filters no-shows within the current team', function () {
+    $business = $this->makeBusiness();
+    $other = $this->makeBusiness();
+    $staff = $this->addStaff($business);
+    $day = $this->nextOpenDate();
+    $visit = $this->createAppointment($staff, $this->serviceOf($business), $day->setTime(9, 0), 'confirmed');
+    $pending = $this->createAppointment($staff, $this->serviceOf($business), $day->setTime(10, 0));
+    $this->createAppointment($this->addStaff($other), $this->serviceOf($other), $day->setTime(9, 0), 'no_show');
+    $url = route('appointments.status', $visit);
+    $data = ['status' => 'no_show'];
+    $this->actingAs($business->owner)->patch($url, $data)->assertSessionHasErrors('status');
+    $this->travelTo($day->setTime(11, 0));
+    $this->actingAs($other->owner)->patch($url, $data)->assertForbidden();
+    $this->actingAs($business->owner)->patch(route('appointments.status', $pending), $data)->assertSessionHasErrors('status');
+    $this->patch($url, $data)->assertSessionHasNoErrors();
+    $this->patch($url, $data)->assertSessionHasErrors('status');
+    $this->get(route('appointments.index', $data))->assertInertia(fn ($page) => $page
+        ->where('appointments.total', 1)->where('appointments.data.0.id', $visit->id)
+        ->where('appointments.data.0.can_mark_absent', false));
+});

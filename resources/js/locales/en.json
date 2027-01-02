@@ -317,6 +317,14 @@
         "verifyResend": "Resend verification email",
         "logout": "Log out"
     },
+    "absence": {
+        "title": "Record a no-show?",
+        "prompt": "Mark {name} absent for {time}. This is final.",
+        "confirm": "Record no-show",
+        "rule": "Only confirmed visits past their start without a check-in can be marked absent.",
+        "rate": "No-shows: {n} of {total} visits ({rate}%)",
+        "basis": "Rate based only on completed visits and no-shows in this period."
+    },
     "status": {
         "pending": "Pending approval",
         "pending_payment": "Awaiting payment",

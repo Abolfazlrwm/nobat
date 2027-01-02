@@ -41,10 +41,10 @@ class AppointmentController extends Controller
 
         $query = Appointment::query()
             ->visibleTo($user)
-            ->with(['service:id,name,duration_minutes', 'staff:id,name', 'business:id,name']);
+            ->with(['service:id,name,duration_minutes', 'staff:id,name,user_id', 'business:id,name,owner_id']);
 
-        if ($request->filled('status') && in_array($request->string('status'), Appointment::STATUSES, true)) {
-            $query->where('status', $request->string('status'));
+        if ($request->filled('status') && in_array($request->string('status')->toString(), Appointment::STATUSES, true)) {
+            $query->where('status', $request->string('status')->toString());
         }
 
         if ($request->filled('date')) {
@@ -66,6 +66,7 @@ class AppointmentController extends Controller
                 'customer_phone' => $appointment->customer_phone,
                 'starts_at' => $appointment->starts_at->format('Y-m-d\TH:i:s'),
                 'status' => $appointment->status,
+                'can_mark_absent' => $appointment->canTransitionTo(Appointment::STATUS_NO_SHOW) && $user->can('changeStatus', $appointment),
                 'status_label' => Appointment::STATUS_LABELS[$appointment->status] ?? $appointment->status,
                 'service_name' => $appointment->service?->name,
                 'staff_name' => $appointment->staff?->name,

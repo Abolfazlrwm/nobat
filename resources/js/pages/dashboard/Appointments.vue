@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import FlashMessages from '@/components/FlashMessages.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
@@ -76,8 +77,31 @@ function applyFilters(): void {
     );
 }
 
+const absence = reactive<{ target: AppointmentItem | null; error: string }>({ target: null, error: '' });
+
 function setStatus(appointment: AppointmentItem, status: string): void {
+    absence.error = '';
+    if (status === 'no_show') {
+        absence.target = appointment;
+        return;
+    }
     router.patch(route('appointments.status', appointment.id), { status }, { preserveScroll: true });
+}
+
+function confirmAbsence(): void {
+    if (!absence.target) return;
+    const id = absence.target.id;
+    absence.target = null;
+    router.patch(
+        route('appointments.status', id),
+        { status: 'no_show' },
+        {
+            preserveScroll: true,
+            onError: (errors) => {
+                absence.error = errors.status ?? t('absence.rule');
+            },
+        },
+    );
 }
 </script>
 
@@ -148,6 +172,16 @@ function setStatus(appointment: AppointmentItem, status: string): void {
                 </ul>
             </section>
 
+            <ConfirmDialog
+                :open="absence.target !== null"
+                :title="t('absence.title')"
+                :description="absence.target ? t('absence.prompt', { name: absence.target.customer_name, time: dateTime(absence.target.starts_at) }) : ''"
+                :confirm-label="t('absence.confirm')"
+                @update:open="absence.target = null"
+                @confirm="confirmAbsence"
+            />
+            <p v-if="absence.error" role="alert" class="text-sm text-destructive">{{ absence.error }}</p>
+            <p class="text-sm text-muted-foreground">{{ t('absence.rule') }}</p>
             <div class="overflow-x-auto rounded-xl border bg-background">
                 <table class="data-table w-full text-sm">
                     <thead class="border-b bg-muted/50 text-start text-xs text-muted-foreground">
@@ -187,7 +221,7 @@ function setStatus(appointment: AppointmentItem, status: string): void {
                                         <DropdownMenuItem
                                             v-for="status in statuses"
                                             :key="status.value"
-                                            :disabled="status.value === appointment.status"
+                                            :disabled="status.value === appointment.status || (status.value === 'no_show' && !appointment.can_mark_absent)"
                                             @click="setStatus(appointment, status.value)"
                                         >
                                             {{ statusLabel(status.value, status.label) }}

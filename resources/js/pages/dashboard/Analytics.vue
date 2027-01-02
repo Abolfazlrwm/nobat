@@ -42,6 +42,10 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
     { title: t('panel.analytics.title'), href: '/analytics' },
 ]);
 
+const missed = computed(() => props.by_status.find((row) => row.status === 'no_show')?.count ?? 0);
+const attendanceTotal = computed(() => missed.value + props.stats.completed);
+const missedRate = computed(() => (attendanceTotal.value ? num(((100 * missed.value) / attendanceTotal.value).toFixed(1)) : null));
+
 const RANGES = [7, 30, 90];
 
 // Iranian weekday rows (شنبه = 0); English abbreviations share the same order.
@@ -309,6 +313,10 @@ const statCards = computed(() => [
                     <CardHeader>
                         <CardTitle class="text-base">{{ t('panel.analytics.statusSplit') }}</CardTitle>
                         <CardDescription>{{ t('panel.analytics.statusSplitDesc') }}</CardDescription>
+                        <p v-if="missedRate !== null" class="pt-2 text-sm font-medium">
+                            {{ t('absence.rate', { n: num(missed), total: num(attendanceTotal), rate: missedRate }) }}
+                        </p>
+                        <p class="text-xs leading-5 text-muted-foreground">{{ t('absence.basis') }}</p>
                     </CardHeader>
                     <CardContent class="space-y-3">
                         <div v-for="row in by_status" :key="row.status" class="flex items-center justify-between text-sm">

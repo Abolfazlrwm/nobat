@@ -87,7 +87,16 @@ class AppointmentStatusController extends Controller
 
         $previousStatus = $appointment->status;
 
-        if ($status === Appointment::STATUS_COMPLETED && $appointment->service_started_at !== null) {
+        if ($status === Appointment::STATUS_NO_SHOW) {
+            // A check-in racing this request wins if it reached the database first.
+            $changed = $appointment->business->appointments()->whereKey($appointment->id)
+                ->where('staff_id', $appointment->staff_id)->where('status', Appointment::STATUS_CONFIRMED)
+                ->where('starts_at', '<=', now())->whereNull('arrived_at')->update(['status' => $status]);
+            if (! $changed) {
+                return back()->withErrors(['status' => __('reception.unavailable')]);
+            }
+            $appointment->refresh();
+        } elseif ($status === Appointment::STATUS_COMPLETED && $appointment->service_started_at !== null) {
             $changed = $appointment->business->appointments()->whereKey($appointment->id)
                 ->where('status', Appointment::STATUS_CONFIRMED)->whereNotNull('service_started_at')->update(['status' => $status]);
             if (! $changed) {

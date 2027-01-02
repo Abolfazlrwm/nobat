@@ -110,6 +110,7 @@ export interface SlotItem {
 }
 
 export interface AppointmentItem {
+    can_mark_absent?: boolean;
     id: number;
     code: string;
     customer_name: string;

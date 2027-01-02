@@ -282,6 +282,10 @@ class Appointment extends Model
      */
     public function canTransitionTo(string $status): bool
     {
+        if ($status === self::STATUS_NO_SHOW) {
+            return $this->status === self::STATUS_CONFIRMED && $this->arrived_at === null && $this->starts_at->lte(now());
+        }
+
         if ($this->arrived_at !== null && ! in_array($status, [self::STATUS_COMPLETED, self::STATUS_CANCELLED], true)) {
             return false;
         }

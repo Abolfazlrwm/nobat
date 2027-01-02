@@ -66,9 +66,11 @@ it('does not invite after a cancellation or a no-show', function () {
     $this->actingAs($manager)
         ->patch(route('appointments.status', $cancelled), ['status' => Appointment::STATUS_CANCELLED])
         ->assertRedirect();
+    $this->travelTo($day->setTime(11, 15));
     $this->actingAs($manager)
         ->patch(route('appointments.status', $noShow), ['status' => Appointment::STATUS_NO_SHOW])
-        ->assertRedirect();
+        ->assertSessionHasNoErrors();
+    expect($noShow->refresh()->status)->toBe(Appointment::STATUS_NO_SHOW);
 
     Queue::assertNotPushed(SendReviewInviteSms::class);
 });

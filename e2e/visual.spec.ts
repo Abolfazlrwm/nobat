@@ -296,6 +296,9 @@ test.describe('business details @panel', () => {
             await page.goto('/appointments');
             await expect(page.locator('#reception-title')).toBeVisible();
             await capture(page, `queue-${device}`);
+
+            await page.goto('/analytics');
+            await capture(page, `attendance-${device}`);
         });
     }
 });
