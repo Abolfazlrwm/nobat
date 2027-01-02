@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BusinessStory from '@/components/BusinessStory.vue';
 import InputError from '@/components/InputError.vue';
 import ReceptionQr from '@/components/ReceptionQr.vue';
 import { Badge } from '@/components/ui/badge';
@@ -174,6 +175,7 @@ const paymentLabel = computed(() => {
                                 </a>
                             </Button>
                         </div>
+                        <BusinessStory v-if="business.is_active" :key="business.id" :business="business" :dirty="form.isDirty" />
                         <p v-if="!business.is_active" class="mt-3 text-xs leading-6 text-muted-foreground">
                             {{ t('panel.businessProfile.inactiveNote') }}
                         </p>

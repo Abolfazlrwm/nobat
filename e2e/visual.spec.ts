@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
@@ -291,6 +291,18 @@ test.describe('business details @panel', () => {
 
             await page.goto('/business-profile');
             await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
+            await page.getByRole('button', { name: 'کارت استوری رزرو' }).click();
+            const image = page.locator('[data-story-preview]');
+            await expect(image).toBeVisible();
+            await image.evaluate((node) => (node as HTMLImageElement).decode());
+            await captureViewport(page, `story-${device}`);
+            if (device === 'phone') {
+                const src = await image.getAttribute('src');
+                writeFileSync(join(dir!, 'story-card.png'), Buffer.from(src!.split(',')[1], 'base64'));
+            }
+            await page.keyboard.press('Escape');
+            await expect(image).toHaveCount(0);
+            await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
             await capture(page, `business-profile-${device}`);
         });
     }
