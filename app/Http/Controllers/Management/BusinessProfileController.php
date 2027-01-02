@@ -37,6 +37,7 @@ class BusinessProfileController extends Controller
                 'is_active' => $business->is_active,
                 'payment_required' => $business->payment_required,
                 'payment_deadline_minutes' => $business->payment_deadline_minutes,
+                ...$business->booking_timezone->calendarContext(),
             ],
         ]);
     }

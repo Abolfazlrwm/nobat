@@ -21,6 +21,19 @@ enum BookingClock: string
         return CarbonImmutable::today($this->value);
     }
 
+    /**
+     * The public page and the owner's preview must agree even around midnight.
+     *
+     * @return array{timezone: string, booking_today: string}
+     */
+    public function calendarContext(): array
+    {
+        return [
+            'timezone' => $this->value,
+            'booking_today' => $this->today()->toDateString(),
+        ];
+    }
+
     public function parse(string $wallTime): CarbonImmutable
     {
         return CarbonImmutable::parse($wallTime, $this->value)->setTimezone($this->value);

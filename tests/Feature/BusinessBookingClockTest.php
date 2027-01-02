@@ -57,6 +57,22 @@ it('applies notice and the booking horizon per business without changing the wor
         ->assertOk()->assertJsonPath('timezone', 'UTC')->assertJsonPath('slots.0.label', '09:00');
 });
 
+it('shares the clinic day with its preview and ignores another business in a manager request', function () {
+    $other = $this->makeBusiness();
+    $this->get(route('businesses.show', $other->slug))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('business.timezone', 'UTC')
+        ->where('business.booking_today', '2030-01-04'));
+
+    $clinicDay = fn (AssertableInertia $page) => $page
+        ->where('business.id', $this->clinic->id)
+        ->where('business.timezone', 'Asia/Tehran')
+        ->where('business.booking_today', '2030-01-05');
+    $this->get(route('businesses.show', $this->clinic->slug))->assertInertia($clinicDay);
+    $this->actingAs($this->clinic->owner)
+        ->get(route('business-profile.edit', ['business_id' => $other->id]))
+        ->assertInertia($clinicDay);
+});
+
 it('rejects elapsed local times and offset-bearing labels on local schedules', function () {
     foreach (['2030-01-05T00:00:00', '2030-01-05T01:00:00Z'] as $label) {
         $this->post(route('bookings.store', $this->clinic->slug), ['starts_at' => $label] + $this->payload)
@@ -75,7 +91,13 @@ it('keeps recurring wall times, stores UTC and exports the same instant to calen
         ->and($visits[0]->ends_at->toDateTimeString())->toBe('2030-01-04 22:30:00')
         ->and($visits[1]->starts_at->toDateTimeString())->toBe('2030-01-11 21:30:00');
 
+    // A series identifier alone must never pull another tenant's visit into the receipt.
+    $other = $this->makeBusiness();
+    $foreign = $this->createAppointment($this->addStaff($other), $this->serviceOf($other), CarbonImmutable::parse('2030-01-07 09:00:00', 'UTC'));
+    $foreign->forceFill(['series_token' => $visits[0]->series_token])->save();
+
     $this->get(route('bookings.show', $visits[0]->code))->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('series', 1)
         ->where('appointment.timezone', 'Asia/Tehran')
         ->where('appointment.starts_at', '2030-01-05T01:00:00')
         ->where('series.0.starts_at', '2030-01-12T01:00:00')
