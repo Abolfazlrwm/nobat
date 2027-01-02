@@ -289,6 +289,10 @@ test.describe('business details @panel', () => {
             await page.getByRole('button', { name: /مدیر کسب‌وکار/ }).click();
             await page.waitForURL(/\/dashboard/);
 
+            await page.goto('/appointments');
+            await page.locator('main details summary').filter({ hasText: 'پذیرش حضوری' }).click();
+            await capture(page, `front-desk-${device}`);
+
             await page.goto('/business-profile');
             await expect(page.getByRole('heading', { level: 1, name: 'اطلاعات کسب‌وکار' })).toBeVisible();
             await capture(page, `business-profile-${device}`);

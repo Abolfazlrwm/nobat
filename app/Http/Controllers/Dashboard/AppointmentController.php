@@ -48,8 +48,10 @@ class AppointmentController extends Controller
                 'business_name' => $appointment->business?->name,
             ]);
 
+        $owned = $user->ownedBusinesses()->orderBy('id')->first();
+        $desk = $owned ?? $user->staffProfiles()->active()->orderBy('id')->first()?->business;
         $staffOptions = Staff::query()
-            ->where('business_id', $user->ownedBusinesses()->first()?->id)
+            ->where('business_id', $owned?->id)
             ->orderBy('name')
             ->get(['id', 'name']);
 
@@ -64,6 +66,14 @@ class AppointmentController extends Controller
                 ->map(fn (string $status) => ['value' => $status, 'label' => Appointment::STATUS_LABELS[$status]])
                 ->values(),
             'staff_options' => $staffOptions,
+            'desk' => $desk?->is_active ? [
+                'slug' => $desk->slug,
+                'name' => $desk->name,
+                'services' => $desk->activeServices()->orderBy('name')->get(['id', 'name']),
+                'staff' => $desk->activeStaff()
+                    ->when(! $owned, fn ($query) => $query->where('user_id', $user->id))
+                    ->orderBy('name')->get(['id', 'name']),
+            ] : null,
         ]);
     }
 }

@@ -118,3 +118,21 @@ it('attaches validation errors in persian', function () {
     $response->assertSessionHasErrors('customer_name');
     expect(session('errors')->first('customer_name'))->toContain('الزامی');
 });
+
+it('limits guest entry to the owner or the assigned active staff and never adopts the guest', function () {
+    $clinic = $this->makeBusiness(['payment_required' => true]);
+    $operator = User::factory()->create();
+    $operator->assignRole(User::ROLE_STAFF);
+    $staff = $this->addStaff($clinic, user: $operator);
+    $other = $this->addStaff($clinic);
+    $url = route('bookings.store', $clinic->slug);
+    $data = $this->validBookingPayload($clinic, $this->serviceOf($clinic), $this->nextOpenDate()->setTime(10, 0), $staff->id) + ['front_desk' => true];
+    $this->post($url, $data)->assertForbidden();
+    $this->actingAs($this->makeBusiness()->owner)->post($url, $data)->assertForbidden();
+    $this->actingAs($operator)->post($url, ['staff_id' => $other->id] + $data)->assertForbidden();
+    $this->post($url, $data)->assertSessionHasNoErrors();
+    $visit = $clinic->appointments()->sole();
+    expect($visit->user_id)->toBeNull()->and($visit->status)->toBe(Appointment::STATUS_PENDING_PAYMENT);
+    $this->actingAs($clinic->owner)->post($url, $data)->assertSessionHasErrors('starts_at');
+    expect($clinic->appointments()->count())->toBe(1);
+});

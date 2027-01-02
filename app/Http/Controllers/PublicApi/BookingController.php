@@ -36,6 +36,16 @@ class BookingController extends Controller
 
     public function store(StoreBookingRequest $request, Business $business): RedirectResponse
     {
+        $customer = $request->user();
+        if ($request->boolean('front_desk')) {
+            abort_unless($customer !== null && $business->is_active && $request->filled('staff_id'), 403);
+            $operator = $business->owner_id === $customer->id || $business->activeStaff()
+                ->whereKey($request->integer('staff_id'))->where('user_id', $customer->id)->exists();
+            abort_unless($operator, 403);
+            // The operator is not the customer. A guest can claim their own booking later.
+            $customer = null;
+        }
+
         $service = $business->services()->active()->findOrFail($request->integer('service_id'));
 
         $staff = null;
@@ -73,7 +83,7 @@ class BookingController extends Controller
                     customerPhone: $request->string('customer_phone')->toString(),
                     firstStartsAt: CarbonImmutable::parse($request->input('starts_at')),
                     weeks: (int) $request->input('repeat_weeks'),
-                    customer: $request->user(),
+                    customer: $customer,
                     notes: $request->input('notes'),
                     discount: $discount,
                 );
@@ -87,7 +97,7 @@ class BookingController extends Controller
                     customerName: $request->string('customer_name')->toString(),
                     customerPhone: $request->string('customer_phone')->toString(),
                     startsAt: CarbonImmutable::parse($request->input('starts_at')),
-                    customer: $request->user(),
+                    customer: $customer,
                     notes: $request->input('notes'),
                     discount: $discount,
                 );

@@ -7,6 +7,17 @@
         "logout": "Sign out",
         "themeToggle": "Toggle dark mode"
     },
+    "desk": {
+        "title": "Front desk",
+        "info": "Book for a guest. Standard payment and approval rules apply.",
+        "date": "Day (leave blank for first opening)",
+        "name": "Guest name",
+        "phone": "Guest mobile",
+        "save": "Book for guest",
+        "retry": "Retry",
+        "setup": "An active service and staff member are required.",
+        "empty": "No openings"
+    },
     "footer": {
         "tagline": "The open-source online booking platform for clinics, salons and any appointment-driven business — with the Jalali calendar, SMS reminders and real-time reservations.",
         "system": "Platform",
