@@ -22,6 +22,31 @@ it('generates one slot per hour inside a four-hour window', function () {
         ->and($slots->last()->startsAt->format('H:i'))->toBe('12:00');
 });
 
+it('scopes service assignments and enforces them for explicit and automatic booking', function () {
+    $business = $this->makeBusiness();
+    $service = $this->serviceOf($business);
+    $other = $this->addStaff($business);
+    $assigned = $this->addStaff($business);
+    $foreign = $this->addStaff($this->makeBusiness());
+    $url = route('services.update', $service);
+    $fields = $service->only('name', 'duration_minutes', 'price', 'is_active');
+    $this->actingAs($business->owner)->put($url, $fields + ['staff_ids' => [$foreign->id]])->assertSessionHasErrors('staff_ids');
+    expect($service->refresh()->staff_ids)->toBeNull();
+    $this->put($url, $fields + ['staff_ids' => [$assigned->id]])->assertSessionHasNoErrors();
+    $date = $this->nextOpenDate();
+    $params = ['business' => $business->slug, 'service_id' => $service->id, 'date' => $date->toDateString()];
+    $this->getJson(route('businesses.slots', $params))->assertJsonPath('slots.0.staff_ids', [$assigned->id]);
+    $this->getJson(route('businesses.slots', $params + ['staff_id' => $other->id]))->assertJsonCount(0, 'slots');
+    $payload = $this->validBookingPayload($business, $service, $date->setTime(10, 0), $other->id);
+    $this->post(route('bookings.store', $business->slug), $payload)->assertSessionHasErrors('starts_at');
+    $this->post(route('bookings.store', $business->slug), ['staff_id' => null] + $payload)->assertSessionHasNoErrors();
+    expect($business->appointments()->sole()->staff_id)->toBe($assigned->id);
+    $this->put($url, $fields + ['staff_ids' => []])->assertSessionHasNoErrors();
+    $this->getJson(route('businesses.slots', $params))->assertJsonCount(0, 'slots');
+    $this->put($url, $fields + ['staff_ids' => null])->assertSessionHasNoErrors();
+    $this->getJson(route('businesses.slots', $params))->assertJsonCount(2, 'slots.0.staff_ids');
+});
+
 it('returns no slots on the weekly day off', function () {
     $business = $this->makeBusiness();
     $service = $this->serviceOf($business);
@@ -226,29 +251,4 @@ it('uses the same bounded number of reads even when only the last day has capaci
     }
 
     expect($slots->first()?->startsAt->toDateString())->toBe('2030-01-17')->and($readCount)->toBe(3);
-});
-
-it('scopes service assignments and enforces them for explicit and automatic booking', function () {
-    $business = $this->makeBusiness();
-    $service = $this->serviceOf($business);
-    $other = $this->addStaff($business);
-    $assigned = $this->addStaff($business);
-    $foreign = $this->addStaff($this->makeBusiness());
-    $url = route('services.update', $service);
-    $fields = $service->only('name', 'duration_minutes', 'price', 'is_active');
-    $this->actingAs($business->owner)->put($url, $fields + ['staff_ids' => [$foreign->id]])->assertSessionHasErrors('staff_ids');
-    expect($service->refresh()->staff_ids)->toBeNull();
-    $this->put($url, $fields + ['staff_ids' => [$assigned->id]])->assertSessionHasNoErrors();
-    $date = $this->nextOpenDate();
-    $params = ['business' => $business->slug, 'service_id' => $service->id, 'date' => $date->toDateString()];
-    $this->getJson(route('businesses.slots', $params))->assertJsonPath('slots.0.staff_ids', [$assigned->id]);
-    $this->getJson(route('businesses.slots', $params + ['staff_id' => $other->id]))->assertJsonCount(0, 'slots');
-    $payload = $this->validBookingPayload($business, $service, $date->setTime(10, 0), $other->id);
-    $this->post(route('bookings.store', $business->slug), $payload)->assertSessionHasErrors('starts_at');
-    $this->post(route('bookings.store', $business->slug), ['staff_id' => null] + $payload)->assertSessionHasNoErrors();
-    expect($business->appointments()->sole()->staff_id)->toBe($assigned->id);
-    $this->put($url, $fields + ['staff_ids' => []])->assertSessionHasNoErrors();
-    $this->getJson(route('businesses.slots', $params))->assertJsonCount(0, 'slots');
-    $this->put($url, $fields + ['staff_ids' => null])->assertSessionHasNoErrors();
-    $this->getJson(route('businesses.slots', $params))->assertJsonCount(2, 'slots.0.staff_ids');
 });

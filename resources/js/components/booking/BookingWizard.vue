@@ -46,6 +46,10 @@ const selectedService = ref<ServiceItem | null>(
     props.preset?.service_id ? (props.business.services.find((service) => service.id === props.preset?.service_id) ?? null) : null,
 );
 const selectedStaffId = ref<number | null>(props.preset?.staff_id ?? null);
+function availableForTeam(service: ServiceItem): boolean {
+    return service.staff_ids == null || props.business.staff.some((member) => service.staff_ids?.includes(member.id));
+}
+
 const eligibleStaff = computed(() => {
     const ids = selectedService.value?.staff_ids;
     return ids == null ? props.business.staff : props.business.staff.filter((member) => ids.includes(member.id));
@@ -379,7 +383,7 @@ function submit(): void {
                     <button
                         v-for="service in business.services"
                         :key="service.id"
-                        :disabled="!!service.staff_ids && !business.staff.some((member) => service.staff_ids?.includes(member.id))"
+                        :disabled="!availableForTeam(service)"
                         type="button"
                         :class="[
                             'press relative rounded-xl border p-4 text-start transition-colors hover:bg-accent',
@@ -390,7 +394,7 @@ function submit(): void {
                     >
                         <SelectedMark :on="selectedService?.id === service.id" />
                         <div class="pe-6 font-medium">{{ service.name }}</div>
-                        <span v-if="service.staff_ids && !business.staff.some((member) => service.staff_ids?.includes(member.id))" class="text-sm">
+                        <span v-if="!availableForTeam(service)" class="text-sm">
                             {{ t('assignment.unavailable') }}
                         </span>
                         <div class="mt-2 flex items-center gap-3 text-sm text-muted-foreground">

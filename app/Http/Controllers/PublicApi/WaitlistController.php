@@ -40,11 +40,6 @@ class WaitlistController extends Controller
 
         $service = $business->services()->active()->findOrFail($data['service_id']);
 
-        $requestedStaff = $request->filled('staff_id')
-            ? $business->activeStaff()->findOrFail($request->integer('staff_id'))
-            : null;
-        abort_if($requestedStaff !== null && ! $service->allowsStaff($requestedStaff), 404);
-
         // Two requests from the same phone for the same day used to both
         // pass the exists() check and create duplicate waitlist rows. Hold
         // a per-phone-per-date lock for ten seconds — long enough to
@@ -57,6 +52,11 @@ class WaitlistController extends Controller
         }
 
         try {
+            $requestedStaff = $request->filled('staff_id')
+                ? $business->activeStaff()->findOrFail($request->integer('staff_id'))
+                : null;
+            abort_if($requestedStaff !== null && ! $service->allowsStaff($requestedStaff), 404);
+
             $alreadyWaiting = $business->waitlistEntries()
                 ->where('service_id', $service->id)
                 ->where('customer_phone', $data['customer_phone'])

@@ -242,3 +242,17 @@ it('refuses to collect phone numbers for a deactivated business', function () {
 
     expect(WaitlistEntry::count())->toBe(0);
 });
+
+it('does not take a waitlist request for an unassigned team member', function () {
+    $business = $this->makeBusiness();
+    $service = $this->serviceOf($business);
+    $assigned = $this->addStaff($business);
+    $other = $this->addStaff($business);
+    $service->update(['staff_ids' => [$assigned->id]]);
+    $data = waitlistPayload($business, $service, $this->nextOpenDate()->toDateString());
+    $url = route('waitlist.store', $business->slug);
+    $this->postJson($url, $data + ['staff_id' => $other->id])->assertNotFound();
+    expect($business->waitlistEntries()->count())->toBe(0);
+    $this->postJson($url, $data + ['staff_id' => $assigned->id])->assertSuccessful();
+    expect($business->waitlistEntries()->sole()->staff_id)->toBe($assigned->id);
+});
