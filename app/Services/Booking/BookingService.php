@@ -200,6 +200,9 @@ class BookingService
     {
         return DB::transaction(function () use ($appointment, $newStartsAt) {
             $staff = $this->lockStaff($appointment->staff);
+            if ($appointment->refresh()->arrived_at !== null) {
+                throw new InvalidSlotException;
+            }
 
             $newEndsAt = $newStartsAt->addMinutes($appointment->service->duration_minutes);
 

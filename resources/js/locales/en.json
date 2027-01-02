@@ -368,6 +368,16 @@
         "en": "English",
         "ar": "العربية"
     },
+    "reception": {
+        "title": "Today’s reception",
+        "arrive": "Check in",
+        "start": "Start service",
+        "end": "Complete visit",
+        "empty": "No confirmed visits in today’s queue.",
+        "waiting": "Waiting since {time}",
+        "serving": "In service since {time}",
+        "refresh": "Refresh queue"
+    },
     "theme": {
         "light": "Light",
         "dark": "Dark",

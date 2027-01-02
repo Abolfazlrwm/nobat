@@ -15,6 +15,30 @@ class AppointmentController extends Controller
     {
         $user = $request->user();
 
+        $ownerId = $user->ownedBusinesses()->orderBy('id')->value('id');
+        $teamId = $ownerId ?? $user->staffProfiles()->active()->orderBy('id')->value('business_id');
+        $queue = $teamId === null ? null : Appointment::query()
+            ->where('business_id', $teamId)
+            ->whereHas('staff', function ($query) use ($teamId, $ownerId, $user) {
+                $query->where('business_id', $teamId)->active();
+                if ($ownerId === null) {
+                    $query->where('user_id', $user->id);
+                }
+            })
+            ->where('status', Appointment::STATUS_CONFIRMED)->onDate(today()->toDateString())
+            ->with(['staff:id,name', 'service:id,name'])
+            ->orderByRaw('case when service_started_at is not null then 0 when arrived_at is not null then 1 else 2 end')
+            ->orderBy('arrived_at')->orderBy('starts_at')->orderBy('id')->get()
+            ->map(fn (Appointment $visit) => [
+                'id' => $visit->id,
+                'name' => $visit->customer_name,
+                'staff' => $visit->staff?->name,
+                'service' => $visit->service?->name,
+                'time' => $visit->starts_at->format('H:i'),
+                'arrival' => $visit->arrived_at?->format('H:i'),
+                'start' => $visit->service_started_at?->format('H:i'),
+            ]);
+
         $query = Appointment::query()
             ->visibleTo($user)
             ->with(['service:id,name,duration_minutes', 'staff:id,name', 'business:id,name']);
@@ -54,6 +78,7 @@ class AppointmentController extends Controller
             ->get(['id', 'name']);
 
         return Inertia::render('dashboard/Appointments', [
+            'reception' => $queue,
             'appointments' => $appointments,
             'filters' => [
                 'status' => $request->string('status')->toString() ?: null,

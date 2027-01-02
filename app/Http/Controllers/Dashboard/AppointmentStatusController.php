@@ -14,6 +14,7 @@ use App\Services\Payment\PaymentService;
 use App\Services\Webhook\WebhookDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class AppointmentStatusController extends Controller
@@ -23,9 +24,38 @@ class AppointmentStatusController extends Controller
         private readonly WaitlistPromotion $waitlist,
     ) {}
 
+    private function moveInQueue(Appointment $appointment, string $action): RedirectResponse
+    {
+        $changed = DB::transaction(function () use ($appointment, $action) {
+            $staff = $appointment->business->activeStaff()->whereKey($appointment->staff_id)->lockForUpdate()->firstOrFail();
+            $today = $staff->appointments()->where('business_id', $appointment->business_id)
+                ->where('status', Appointment::STATUS_CONFIRMED)->onDate(today()->toDateString());
+            $target = (clone $today)->whereKey($appointment->id)->whereNull('service_started_at');
+            if ($action === 'arrive') {
+                return $target->whereNull('arrived_at')->update(['arrived_at' => now()]);
+            }
+            if ($today->whereNotNull('service_started_at')->exists()) {
+                return 0;
+            }
+
+            return $target->whereNotNull('arrived_at')->update(['service_started_at' => now()]);
+        });
+
+        return $changed === 1 ? back()->with('success', __('reception.saved')) : back()->withErrors(['reception' => __('reception.unavailable')]);
+    }
+
     public function update(Request $request, Appointment $appointment): RedirectResponse
     {
         $this->authorize('changeStatus', $appointment);
+
+        if ($request->has('reception')) {
+            $data = $request->validate([
+                'reception' => ['required', Rule::in(['arrive', 'start'])],
+                'status' => ['prohibited'],
+            ]);
+
+            return $this->moveInQueue($appointment, $data['reception']);
+        }
 
         $validated = $request->validate([
             'status' => ['required', Rule::in(Appointment::STATUSES)],
@@ -57,7 +87,16 @@ class AppointmentStatusController extends Controller
 
         $previousStatus = $appointment->status;
 
-        $appointment->update(['status' => $status]);
+        if ($status === Appointment::STATUS_COMPLETED && $appointment->service_started_at !== null) {
+            $changed = $appointment->business->appointments()->whereKey($appointment->id)
+                ->where('status', Appointment::STATUS_CONFIRMED)->whereNotNull('service_started_at')->update(['status' => $status]);
+            if (! $changed) {
+                return back()->withErrors(['reception' => __('reception.unavailable')]);
+            }
+            $appointment->refresh();
+        } else {
+            $appointment->update(['status' => $status]);
+        }
 
         app(WebhookDispatcher::class)
             ->dispatch(

@@ -124,6 +124,8 @@ class Appointment extends Model
         return [
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
+            'arrived_at' => 'datetime',
+            'service_started_at' => 'datetime',
             'payment_expires_at' => 'datetime',
             'reminder_sent_at' => 'datetime',
             'review_invited_at' => 'datetime',
@@ -280,6 +282,13 @@ class Appointment extends Model
      */
     public function canTransitionTo(string $status): bool
     {
+        if ($this->arrived_at !== null && ! in_array($status, [self::STATUS_COMPLETED, self::STATUS_CANCELLED], true)) {
+            return false;
+        }
+        if ($this->arrived_at !== null && $this->service_started_at === null && $status === self::STATUS_COMPLETED) {
+            return false;
+        }
+
         if (! in_array($status, self::STATUSES, true) || $status === $this->status) {
             return false;
         }

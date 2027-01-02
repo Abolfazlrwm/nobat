@@ -53,6 +53,8 @@
     "discount.has_redemptions": "This code has recorded redemptions and cannot be removed; deactivate it instead.",
     "hours.saved": "Working hours saved.",
     "hours.deleted": "Working window removed.",
+    "reception.saved": "Today’s queue was updated.",
+    "reception.unavailable": "The visit changed or the specialist is busy. Refresh the queue.",
     "appointment.status_changed": "The appointment status has been updated.",
     "appointment.status_invalid": "The status cannot change from “:from” to the requested status.",
     "appointment.status_required": "The new status is required.",

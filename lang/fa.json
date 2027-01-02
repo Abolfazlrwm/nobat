@@ -53,6 +53,8 @@
     "discount.has_redemptions": "به دلیل وجود استفاده‌ی ثبت‌شده، امکان حذف این کد نیست؛ آن را غیرفعال کنید.",
     "hours.saved": "ساعات کاری ذخیره شد.",
     "hours.deleted": "بازه کاری حذف شد.",
+    "reception.saved": "صف امروز به‌روز شد.",
+    "reception.unavailable": "وضعیت نوبت عوض شده یا متخصص هنوز مشغول است. صف را تازه کن.",
     "appointment.status_changed": "وضعیت نوبت با موفقیت تغییر کرد.",
     "appointment.status_invalid": "تغییر وضعیت از «:from» به وضعیت درخواستی امکان‌پذیر نیست.",
     "appointment.status_required": "وضعیت جدید الزامی است.",
